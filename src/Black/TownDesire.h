@@ -16,13 +16,9 @@ struct MapCoords;
 class Town;
 class Villager;
 
-typedef float (Town::*TownDesireCalculation)();
-typedef uint32_t (Town::*TownDesireAmount)();
-typedef float (Town::*TownDesireVillagerModification)(TOWN_DESIRE_INFO);
-
-static_assert(sizeof(TownDesireCalculation) == 0x10, "Data type is of wrong size");
-static_assert(sizeof(TownDesireAmount) == 0x10, "Data type is of wrong size");
-static_assert(sizeof(TownDesireVillagerModification) == 0x10, "Data type is of wrong size");
+static_assert(sizeof(float (Town::*)()) == 0x10 && sizeof(uint32_t (Town::*)()) == 0x10 &&
+                  sizeof(float (Town::*)(TOWN_DESIRE_INFO)) == 0x10,
+              "Town desire callbacks use the original 16-byte representation");
 
 struct DesireSort
 {

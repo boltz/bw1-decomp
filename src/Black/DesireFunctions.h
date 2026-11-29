@@ -6,19 +6,19 @@
 
 #include <chlasm/Enum.h> /* For TOWN_DESIRE_INFO_LAST */
 
-#include "TownDesire.h"
+class Town;
 
 class DesireFunctions
 {
 public:
-	char*                          Name;
-	uint8_t                        field_0x4[0xc];
-	TownDesireCalculation          CalculateDesire;
-	TownDesireAmount               CalculateActualAmount;
-	TownDesireAmount               CalculateDesiredAmount;
-	uint8_t                        field_0x40[0x10];
-	TownDesireVillagerModification GetVillagerModification;
-	uint8_t                        field_0x60[0x8];
+	char*   Name;
+	uint8_t field_0x4[0xc];
+	float (Town::*CalculateDesire)();
+	uint32_t (Town::*CalculateActualAmount)();
+	uint32_t (Town::*CalculateDesiredAmount)();
+	uint8_t field_0x40[0x10];
+	float (Town::*GetVillagerModification)(TOWN_DESIRE_INFO);
+	uint8_t field_0x60[0x8];
 
 	// Static data
 
