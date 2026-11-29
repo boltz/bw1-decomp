@@ -120,7 +120,8 @@ void TownDesire::ProcessDesire(unsigned long desire)
 		DesireFunctionMaximum[desire] = (receiver.*functions->CalculateDesiredAmount)();
 	}
 	Desire[desire] = CallDesireFunction(desire);
-	Town::CheckSum = static_cast<int>(static_cast<int>(Town::CheckSum) + Desire[desire]);
+	const int signedChecksum = static_cast<int>(Town::CheckSum);
+	Town::CheckSum = static_cast<int>(signedChecksum + Desire[desire]);
 }
 
 float TownDesire::CallDesireFunction(uint32_t desire)
@@ -316,17 +317,17 @@ HELP_TEXT TownDesireFlags::GetToolTipForFlagDesire()
 	case TOWN_DESIRE_INFO_FOR_FOOD:
 		return (HELP_TEXT)HELP_TEXT_TOOLTIP_FOOD_DESIRE;
 	case TOWN_DESIRE_INFO_FOR_WOOD:
-		return (HELP_TEXT)HELP_TEXT_TOOLTIP_93;
+		return (HELP_TEXT)HELP_TEXT_TOOLTIP_WOOD_DESIRE;
 	case TOWN_DESIRE_INFO_FOR_ABODES:
-		return (HELP_TEXT)HELP_TEXT_TOOLTIP_97;
+		return (HELP_TEXT)HELP_TEXT_TOOLTIP_EXPANSION_DESIRE;
 	case TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING:
-		return (HELP_TEXT)HELP_TEXT_TOOLTIP_98;
+		return (HELP_TEXT)HELP_TEXT_TOOLTIP_CIVIC_BUILDING_DESIRE;
 	case TOWN_DESIRE_INFO_FOR_PROTECTION:
-		return (HELP_TEXT)HELP_TEXT_TOOLTIP_95;
+		return (HELP_TEXT)HELP_TEXT_TOOLTIP_PROTECTION_DESIRE;
 	case TOWN_DESIRE_INFO_FOR_MERCY:
-		return (HELP_TEXT)HELP_TEXT_TOOLTIP_96;
+		return (HELP_TEXT)HELP_TEXT_TOOLTIP_MERCY_DESIRE;
 	case TOWN_DESIRE_INFO_FOR_CHILDREN:
-		return (HELP_TEXT)HELP_TEXT_TOOLTIP_100;
+		return (HELP_TEXT)HELP_TEXT_TOOLTIP_CHILDREN_DESIRE;
 	}
 	return HELP_TEXT_NONE;
 }
@@ -615,6 +616,7 @@ float Town::CalculateDesireForMercy()
 
 float Town::CalculateDesireForPlaytime()
 {
+	const uint32_t playtimeStartTurn = 4000;
 	if (GetDesire(TOWN_DESIRE_INFO_FOR_FOOD) <
 	        desire.GetInfo(TOWN_DESIRE_INFO_FOR_FOOD)->DesireTriggersVillagerAction &&
 	    GetDesire(TOWN_DESIRE_INFO_FOR_WOOD) <
@@ -625,7 +627,7 @@ float Town::CalculateDesireForPlaytime()
 	        desire.GetInfo(TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING)->DesireTriggersVillagerAction &&
 	    GetDesire(TOWN_DESIRE_INFO_TO_BUILD) <
 	        desire.GetInfo(TOWN_DESIRE_INFO_TO_BUILD)->DesireTriggersVillagerAction &&
-	    GGame::g_game->data.GetGameTurn() > TOWN_PLAYTIME_START_TURN)
+	    GGame::g_game->data.GetGameTurn() > playtimeStartTurn)
 	{
 		return 0.1f;
 	}
