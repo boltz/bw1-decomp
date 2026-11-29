@@ -19319,6 +19319,7 @@ fn_0073BD40 = .text:0x0073BD40; // type:function size:0x10
 ?CalculateActualNumberOfBuildings@Town@@QAEIXZ = .text:0x0073BEB0; // type:function size:0x10
 ?CalculateDesiredNumberOfBuildings@Town@@QAEIXZ = .text:0x0073BEC0; // type:function size:0x40
 fn_0073C030 = .text:0x0073C030; // type:function size:0xC0
+?GetBestRepairBuildingSite@Town@@QAEPAVBuildingSite@@XZ = .text:0x0073C0F0; // type:function size:0x54 scope:global
 ?CalculateDesireForFood@Town@@UAEMXZ = .text:0x0073C150; // type:function size:0xF0
 ?Draw@Town@@QAEXXZ = .text:0x0073CC10; // type:function size:0x10
 fn_0073CC20 = .text:0x0073CC20; // type:function size:0x20

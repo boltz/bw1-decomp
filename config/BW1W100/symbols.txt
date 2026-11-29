@@ -17010,6 +17010,7 @@ fn_006D9500 = .text:0x006D9500; // type:function size:0x40
 ?CalculateActualAmountOfFood@Town@@QAEHXZ = .text:0x006D9590; // type:function size:0x60
 fn_006D95F0 = .text:0x006D95F0; // type:function size:0x10
 fn_006D9860 = .text:0x006D9860; // type:function size:0xC0
+?GetBestRepairBuildingSite@Town@@QAEPAVBuildingSite@@XZ = .text:0x006D9920; // type:function size:0x54 scope:global
 ?CalculateDesireForFood@Town@@UAEMXZ = .text:0x006D9980; // type:function size:0xF0
 ?GetTimeToBank@Animal@@UAEMXZ = .text:0x006DA0C0; // type:label scope:global alias
 ?GetHoldLoweringMultiplier@Object@@UAEMXZ = .text:0x006DA0C0; // type:label scope:global alias
