@@ -40,7 +40,8 @@ public:
 	float    MinimumWoodReserve;
 	float    MaximumWoodReserve;
 	float    BuildingsPerWoodReserve;
-	uint8_t  field_0xec[0x8];
+	float    RelaxationTimeBeforeDusk;
+	uint8_t  field_0xf0[0x4];
 	int      DefaultVillagerCapacity;
 	float    ResourceBeliefMultiplier;
 	float    ForeignResourceBeliefMultiplier;
