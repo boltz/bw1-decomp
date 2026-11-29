@@ -2,13 +2,26 @@
 #include "TownDesire.h"
 #include "TownDesireFlags.h"
 #include "TownDesireInfo.h"
+#include "Abode.h"
+#include "Artifact.h"
+#include "Creche.h"
 #include "DesireFunctions.h"
+#include "Game.h"
 #include "Game3DObject.h"
 #include "GameOSFile.h"
 #include "Landscape.h"
+#include "PlannedMultiMapFixed.h"
+#include "Pot.h"
+#include "Player.h"
 #include "PrayerSiteInfo.h"
 #include "Setup.h"
+#include "StoragePit.h"
 #include "Town.h"
+#include "TownCentre.h"
+#include "TownSpellIcon.h"
+#include "Utils.h"
+#include "VillagerInfo.h"
+#include "WorshipSite.h"
 #include <stdlib.h>   /* For qsort */
 #include <stdio.h>    /* For sprintf */
 #include <string.h>   /* For _stricmp, strlen */
@@ -177,17 +190,17 @@ float TownDesire::CalculateAverageTownNeeds()
 	return needs;
 }
 
-int TownDesire::GetDesireFromText(char* text)
+int TownDesire::GetDesireFromText(char* desireName)
 {
-	int index = 0;
-	for (DesireFunctions* functions = DesireFunctions::GetInfo();
-	     functions < &DesireFunctions::GetInfo()[TOWN_DESIRE_INFO_LAST]; functions++)
+	int desireIndex = 0;
+	for (const DesireFunctions* entry = DesireFunctions::GetInfo();
+	     entry < &DesireFunctions::GetInfo()[TOWN_DESIRE_INFO_LAST]; ++entry)
 	{
-		if (_stricmp(text, functions->Name) == 0)
+		if (_stricmp(desireName, entry->Name) == 0)
 		{
-			return index;
+			return desireIndex;
 		}
-		index++;
+		++desireIndex;
 	}
 	return TOWN_DESIRE_INFO_NONE;
 }
@@ -327,6 +340,361 @@ TownDesireFlags* TownDesireFlags::Create(Town* town, TOWN_DESIRE_INFO type, unsi
 	return NULL;
 }
 
+float Town::FoodGetDesireVillagerModification(TOWN_DESIRE_INFO desire_type)
+{
+	const float epsilon = 0.0001f;
+	float       food = GVillagerInfo::GetInfo()[VILLAGER_INFO_AFRICAN_FARMER_MALE].MaxFoodCarried *
+	                       desire.VillagerStateAmount[desire_type] +
+	                   epsilon;
+	food += GetStoragePit() != NULL ? GetStoragePit()->GetResource(RESOURCE_TYPE_FOOD) : 0.0f;
+	float ratio = food / (CalculateFoodNeededForWholeTown() + epsilon);
+	return 1.0f - min(1.0f, ratio);
+}
+
+float Town::WoodGetDesireVillagerModification(TOWN_DESIRE_INFO desire_type)
+{
+	const float epsilon = 0.0001f;
+	float       wood = GVillagerInfo::GetInfo()[VILLAGER_INFO_AFRICAN_FARMER_MALE].MaxWoodCarried *
+	                       desire.VillagerStateAmount[desire_type] +
+	                   epsilon;
+	wood += GetStoragePit() != NULL ? GetStoragePit()->GetResource(RESOURCE_TYPE_WOOD) : 0.0f;
+	float ratio = wood / (CalculateMaximumWoodNeededForWholeTown() + epsilon);
+	return 1.0f - min(1.0f, ratio);
+}
+
+void Town::ProcessSpellIcons()
+{
+	FOREACH_LH_LIST_HEAD(TownSpellIcon, icon, SpellIconList)
+	{
+		icon->Process();
+	}
+}
+
+void Town::Draw()
+{
+	DrawTownArtifacts();
+}
+
+void Town::DrawTownArtifacts()
+{
+	FOREACH_LH_LIST_HEAD(TownArtifact, artifact, ArtifactList)
+	{
+		artifact->Draw();
+	}
+}
+
+void Town::ProcessTownArtifacts()
+{
+	FOREACH_LH_LIST_HEAD_SAFE(TownArtifact, artifact, ArtifactList)
+	{
+		artifact->Process();
+	}
+}
+
+float Town::CalculateInfluence(const MapCoords& pos, int)
+{
+	float distance = Pos.GetDistance(pos);
+	if (distance < GetInfluence())
+	{
+		return GetInfluence();
+	}
+	return 0.0f;
+}
+
+int Town::CalculateFoodSpareForWorship()
+{
+	int food = 0;
+	if (GetStoragePit() != NULL)
+	{
+		food = static_cast<int>(static_cast<float>(GetStoragePit()->GetResource(RESOURCE_TYPE_FOOD)) -
+		                        stats.FoodReqiredForDinner);
+		if (food < 0)
+		{
+			food = 0;
+		}
+	}
+	return food;
+}
+
+int Town::CalculateActualAmountOfFood()
+{
+	int food = static_cast<int>(stats.TotalFood);
+	if (GetStoragePit() != NULL)
+	{
+		food += GetStoragePit()->GetResource(RESOURCE_TYPE_FOOD);
+	}
+	else if (TemporaryResourceStorePots[RESOURCE_TYPE_FOOD] != NULL)
+	{
+		food += TemporaryResourceStorePots[RESOURCE_TYPE_FOOD]->GetResource(RESOURCE_TYPE_FOOD);
+	}
+	return food;
+}
+
+uint32_t Town::CalculateActualAmountForSupplyWorship()
+{
+	StoragePit* storagePit = GetStoragePit();
+	if (storagePit != NULL)
+	{
+		WorshipSite* site = GetWorshipSite();
+		if (site != NULL)
+		{
+			site->GetWorshipSpeed();
+			return static_cast<uint32_t>(static_cast<float>(storagePit->GetResource(RESOURCE_TYPE_FOOD)));
+		}
+	}
+	return 0;
+}
+
+uint32_t Town::CalculateDesiredAmountForSupplyWorship()
+{
+	return GetFoodNeededByWorshipSite();
+}
+
+uint32_t Town::CalculateActualNumberOfBuildings()
+{
+	return AbodeList.count;
+}
+
+#if !defined(VERSION_BW1W100)
+uint32_t Town::CalculateDesiredNumberOfBuildings()
+{
+	if (NearestTown != NULL)
+	{
+		uint32_t actualBuildings = CalculateActualNumberOfBuildings();
+		uint32_t neighborBuildings = static_cast<Town*>(NearestTown)->CalculateActualNumberOfBuildings();
+		if (neighborBuildings > actualBuildings)
+		{
+			return neighborBuildings;
+		}
+		return actualBuildings;
+	}
+	return CalculateActualNumberOfBuildings();
+}
+#endif
+
+uint32_t Town::CalculateActualNumberOfAbodes()
+{
+	return stats.NumAbodes;
+}
+
+uint32_t Town::CalculateActualNumberOfCivicBuildings()
+{
+	return stats.NumCivicBuildings;
+}
+
+uint32_t Town::CalculateDesiredNumberOfCivicBuildings()
+{
+	return stats.NumPlannedCivicBuildings;
+}
+
+float Town::CalculateDesireToSupplyWorkshop()
+{
+	return 0.0f;
+}
+
+float Town::CalculateDesireForSun()
+{
+	return 0.0f;
+}
+
+float Town::CalculateDesireForRain()
+{
+	return 0.0f;
+}
+
+float Town::CalculateDesireForSupplyWorship()
+{
+	return 0.0f;
+}
+
+float Town::CalculateDesireForProtection()
+{
+	return OtherInteractionTotal;
+}
+
+float Town::CalculateDesireForMercy()
+{
+	return OwnerInteractionTotal;
+}
+
+float Town::CalculateDesireForPlaytime()
+{
+	const uint32_t playtimeStartTurn = 4000;
+	if (GetDesire(TOWN_DESIRE_INFO_FOR_FOOD) <
+	        desire.GetInfo(TOWN_DESIRE_INFO_FOR_FOOD)->DesireTriggersVillagerAction &&
+	    GetDesire(TOWN_DESIRE_INFO_FOR_WOOD) <
+	        desire.GetInfo(TOWN_DESIRE_INFO_FOR_WOOD)->DesireTriggersVillagerAction &&
+	    GetDesire(TOWN_DESIRE_INFO_FOR_ABODES) <
+	        desire.GetInfo(TOWN_DESIRE_INFO_FOR_ABODES)->DesireTriggersVillagerAction &&
+	    GetDesire(TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING) <
+	        desire.GetInfo(TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING)->DesireTriggersVillagerAction &&
+	    GetDesire(TOWN_DESIRE_INFO_TO_BUILD) <
+	        desire.GetInfo(TOWN_DESIRE_INFO_TO_BUILD)->DesireTriggersVillagerAction &&
+	    GGame::g_game->data.GetGameTurn() > playtimeStartTurn)
+	{
+		return 0.1f;
+	}
+	return 0.0f;
+}
+
+float Town::CalculateDesireForChildren()
+{
+	float need = 1.0f;
+	float foodNeed = min(GetRawDesire(TOWN_DESIRE_INFO_FOR_FOOD), 1.0f);
+	if (foodNeed > 0.0f)
+	{
+		need *= 1.0f - foodNeed;
+	}
+	float childRoom = stats.NumChildren < stats.MaxChildrenInAbodes ? 1.0f : 0.0f;
+	float adultRoom = stats.NumAdults < stats.MaxVillagersInAbodes ? 1.0f : 0.5f;
+	float protection = max(GetDesire(TOWN_DESIRE_INFO_FOR_PROTECTION), 0.0f);
+	float mercy = max(GetDesire(TOWN_DESIRE_INFO_FOR_MERCY), 0.0f);
+	float security = (1.0f - mercy) * (1.0f - protection);
+	float alignment = GetPlayer() != NULL ? POWER(GetPlayer()->GetAlignmentValue(), 3) * 0.5f : 0.0f;
+	need = (1.0f + alignment) * GetTribalPower(TRIBE_TYPE_INDIAN) * security * adultRoom * childRoom * need;
+	if (creche == NULL || creche->IsFunctional() != true)
+	{
+		need *= 0.5f;
+	}
+	if (need < 0.0f)
+	{
+		return 0.0f;
+	}
+	if (need > 1.0f)
+	{
+		return 1.0f;
+	}
+	return need;
+}
+
+float Town::CalculateDesireForWonder()
+{
+	float belief = GetBeliefInPlayer(GetPlayer());
+	float otherNeeds = GetDesire(TOWN_DESIRE_INFO_FOR_ABODES);
+	otherNeeds += GetDesire(TOWN_DESIRE_INFO_FOR_WOOD);
+	otherNeeds += GetDesire(TOWN_DESIRE_INFO_FOR_FOOD);
+	return (1.0f - min(otherNeeds * 0.5f, 0.5f)) * belief;
+}
+
+void Town::ProcessTownEmergency()
+{
+	if (IsInStateOfEmergency())
+	{
+		if (LastAttackedTurn == GGame::g_game->data.GetGameTurn())
+		{
+			SetInStateOfEmergency();
+		}
+		if (worship_percentage != 0.0f)
+		{
+			WorshipPercentageBeforeEmergency = worship_percentage;
+			SetWorshipPercentage(0.0f);
+		}
+	}
+	else
+	{
+		StoragePit* storagePit = GetStoragePit();
+		TownCentre* centre = GetTownCentre();
+		if ((storagePit != NULL && storagePit->IsOnFire()) || (centre != NULL && centre->IsOnFire()))
+		{
+			SetInStateOfEmergency();
+		}
+		else
+		{
+			float previousWorship = WorshipPercentageBeforeEmergency;
+			if (previousWorship != 0.0f && worship_percentage == 0.0f)
+			{
+				SetWorshipPercentage(previousWorship);
+			}
+			WorshipPercentageBeforeEmergency = 0.0f;
+			EmergencyStartTurn = 0;
+		}
+	}
+}
+
+void Town::ProcessTownRepairs()
+{
+	float                 mostNeeded = 0.0f;
+	Abode*                bestAbode = NULL;
+	PlannedMultiMapFixed* bestPlanned = NULL;
+	for (PlannedMultiMapFixed* planned = PlannedList.Get(); planned != NULL; planned = planned->next.Get())
+	{
+		if (planned->WasConstructed)
+		{
+			float need = planned->GetDesireToBeRepaired();
+			if (need > mostNeeded)
+			{
+				mostNeeded = need;
+				bestPlanned = planned;
+			}
+		}
+	}
+	for (Abode* abode = AbodeList.Get(); abode != NULL; abode = abode->next.Get())
+	{
+		if (abode->GetBuildingSite() == NULL && !abode->Damaged)
+		{
+			float need = abode->GetDesireToBeRepaired();
+			if (need > mostNeeded)
+			{
+				mostNeeded = need;
+				bestAbode = abode;
+			}
+		}
+	}
+	if (bestAbode != NULL)
+	{
+		bestAbode->Damaged = true;
+		AddBuildingSite(bestAbode);
+	}
+	else if (bestPlanned != NULL)
+	{
+		AddBuildingSite(bestPlanned);
+	}
+}
+
+float Town::CalculateDesireToBuild()
+{
+	float need = 0.0f;
+	for (LHLinkedNode<BuildingSite*>* node = BuildingSiteList.GetStart(); node != NULL; node = node->next.Get())
+	{
+		need += node->payload->GetDesireForVillagers();
+	}
+	return min(1.0f, need);
+}
+
+float Town::CalculateDesireToRepair()
+{
+	float need = 0.0f;
+	for (Abode* abode = AbodeList.Get(); abode != NULL; abode = abode->next.Get())
+	{
+		need += abode->GetDesireToBeRepaired();
+	}
+	for (PlannedMultiMapFixed* planned = PlannedList.Get(); planned != NULL; planned = planned->next.Get())
+	{
+		need += planned->GetDesireToBeRepaired();
+	}
+	return min(1.0f, need);
+}
+
+float Town::BuildGetDesireVillagerModification(TOWN_DESIRE_INFO)
+{
+	float workers = 0.0001f;
+	float maximumWorkers = 0.0001f;
+	for (LHLinkedNode<BuildingSite*>* node = BuildingSiteList.GetStart(); node != NULL; node = node->next.Get())
+	{
+		workers += node->payload->BuildingWorkerCount;
+		maximumWorkers += node->payload->GetMaxVillagersNeededToBuild();
+	}
+	float ratio = workers / maximumWorkers;
+	return 1.0f - min(1.0f, ratio);
+}
+
+float Town::DefaultGetDesireVillagerModification(TOWN_DESIRE_INFO desire_type)
+{
+	float population = GetPopulation() + 0.00001;
+	float ratio = desire.VillagerStateAmount[desire_type] / population;
+	return 1.0f - min(1.0f, ratio);
+}
+
 float TownDesire::GetTemporaryDesireVillagerModification(TOWN_DESIRE_INFO desire)
 {
 	float population = town->stats.NumAdults + town->stats.NumChildren + 0.00001;
@@ -342,8 +710,9 @@ uint32_t TownDesire::SaveObject(LHOSFile& file, const MapCoords& offset)
 	{
 		if (DesireBoost[i] != 0.0f)
 		{
-			sprintf(text, GSetup::GetCommandAsText(SCRIPT_FEATURE_COMMANDS_TOWN_DESIRE_BOOST), townID,
-			        DesireFunctions::GetInfo()[i].Name, DesireBoost[i]);
+			const char* desireName = DesireFunctions::GetInfo()[i].Name;
+			sprintf(text, GSetup::GetCommandAsText(SCRIPT_FEATURE_COMMANDS_TOWN_DESIRE_BOOST), townID, desireName,
+			        DesireBoost[i]);
 			GSetup::WriteToFile(this, file, text, strlen(text));
 		}
 	}
