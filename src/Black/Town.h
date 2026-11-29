@@ -78,6 +78,7 @@ class WorshipSite;
 #define TOWN_NEAR_MIN_DISTANCE        2.0f
 #define TOWN_TENTLESS_WANDER_DISTANCE 20.0f
 #define TOWN_TENTLESS_MIN_DISTANCE    10.0f
+#define TOWN_PLAYTIME_START_TURN      4000
 
 struct PlayerTownInteract
 {

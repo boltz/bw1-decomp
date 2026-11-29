@@ -128,6 +128,10 @@ block_relocations:
   - source: 0x0085C008
 
 add_relocations:
+  - source: 0x0073B4CF
+    type: x86_abs32
+    target: '?Infos@DesireFunctions@@2PAV1@A'
+    addend: 0x6E8
 # GAbodeInfo::Find compares against AbodeInfos' tribe_type field one past the end.
   - source: 0x004059B1
     type: x86_abs32
@@ -400,6 +404,12 @@ add_relocations:
     type: x86_abs32
     target: '?Bans@BWGameSpy@@2PAY0CA@DA'
     addend: -0x20
+
+  - source: 0x0073B514
+    type: x86_abs32
+    target: '?Infos@DesireFunctions@@2PAV1@A'
+    addend: 0x6E8
+
   - source: 0x008B70A4
     type: x86_abs32
     target: '??_EMPFEMessageObject@@UAEPAXI@Z'

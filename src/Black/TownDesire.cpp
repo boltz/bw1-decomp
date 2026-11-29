@@ -3,6 +3,7 @@
 #include "TownDesireFlags.h"
 #include "TownDesireInfo.h"
 #include "Abode.h"
+#include "AlignmentHistory.h"
 #include "Artifact.h"
 #include "Creche.h"
 #include "DesireFunctions.h"
@@ -18,7 +19,9 @@
 #include "StoragePit.h"
 #include "Town.h"
 #include "TownCentre.h"
+#include "TownInfo.h"
 #include "TownSpellIcon.h"
+#include "TribeInfo.h"
 #include "Utils.h"
 #include "VillagerInfo.h"
 #include "WorshipSite.h"
@@ -71,6 +74,8 @@ static SafeDiscRecord Record = {
 };
 #endif
 
+GTownDesireInfo GTownDesireInfo::InfoList[TOWN_DESIRE_INFO_LAST];
+
 bool TownDesireFlags::InteractsWithPhysicsObjects()
 {
 	return false;
@@ -92,6 +97,49 @@ TownDesire::~TownDesire() {}
 void TownDesire::Init(Town* town)
 {
 	this->town = town;
+}
+
+void TownDesire::ProcessDesire(unsigned long desire)
+{
+	if (VillagerStateAmount[desire] < 0.0f)
+	{
+		VillagerStateAmount[desire] = 0.0f;
+	}
+	PreviousVillagerStateAmount[desire] = VillagerStateAmount[desire];
+	PreviousVillagerStateCount[desire] = VillagerStateCount[desire];
+
+	DesireFunctions* functions = GetInfo(desire)->GetDesireFunctions();
+	if (functions->CalculateActualAmount != NULL)
+	{
+		Town& receiver = *town;
+		DesireFunctionMinimum[desire] = (receiver.*functions->CalculateActualAmount)();
+	}
+	if (functions->CalculateDesiredAmount != NULL)
+	{
+		Town& receiver = *town;
+		DesireFunctionMaximum[desire] = (receiver.*functions->CalculateDesiredAmount)();
+	}
+	Desire[desire] = CallDesireFunction(desire);
+	Town::CheckSum = static_cast<int>(static_cast<int>(Town::CheckSum) + Desire[desire]);
+}
+
+float TownDesire::CallDesireFunction(uint32_t desire)
+{
+	GetInfo(desire);
+	DesireFunctions* functions = GetInfo(desire)->GetDesireFunctions();
+	if (functions->CalculateDesire != NULL)
+	{
+		Town&           receiver = *town;
+		const float     baseDesire = (receiver.*functions->CalculateDesire)();
+		const ptrdiff_t tribe = town->GetTribe() - GTribeInfo::GetInfo();
+		float           desireValue = GetInfo(desire)->TribeMultiplier[tribe];
+		desireValue *= baseDesire;
+		RawDesire[desire] = desireValue;
+		desireValue *= GetDesireVillagerModification((TOWN_DESIRE_INFO)desire);
+		CLAMP(desireValue, -1.0f, 1.0f);
+		return desireValue;
+	}
+	return 0.0f;
 }
 
 TOWN_DESIRE_INFO TownDesire::GetMostDesired() const
@@ -340,6 +388,12 @@ TownDesireFlags* TownDesireFlags::Create(Town* town, TOWN_DESIRE_INFO type, unsi
 	return NULL;
 }
 
+float TownDesire::GetDesireVillagerModification(TOWN_DESIRE_INFO desire)
+{
+	DesireFunctions* functions = GetInfo(desire)->GetDesireFunctions();
+	return (town->*functions->GetVillagerModification)(desire);
+}
+
 float Town::FoodGetDesireVillagerModification(TOWN_DESIRE_INFO desire_type)
 {
 	const float epsilon = 0.0001f;
@@ -360,6 +414,24 @@ float Town::WoodGetDesireVillagerModification(TOWN_DESIRE_INFO desire_type)
 	wood += GetStoragePit() != NULL ? GetStoragePit()->GetResource(RESOURCE_TYPE_WOOD) : 0.0f;
 	float ratio = wood / (CalculateMaximumWoodNeededForWholeTown() + epsilon);
 	return 1.0f - min(1.0f, ratio);
+}
+
+void Town::ProcessAbodes()
+{
+	if (GGame::g_game->data.GetGameTurn() % GetInfo()->AbodeProcessIntervalInTurns == 0)
+	{
+		FOREACH_LH_LIST_HEAD(Abode, abode, AbodeList)
+		{
+			abode->Process();
+#ifndef VERSION_BW1W100
+			if (ZeroBaseInfluence)
+			{
+				continue;
+			}
+#endif
+			influence += abode->GetInfluence();
+		}
+	}
 }
 
 void Town::ProcessSpellIcons()
@@ -450,6 +522,23 @@ uint32_t Town::CalculateDesiredAmountForSupplyWorship()
 	return GetFoodNeededByWorshipSite();
 }
 
+float Town::CalculateFoodNeededForWholeTown()
+{
+	return GetInfo()->DinnerFoodReserveMultiplier * stats.FoodReqiredForDinner;
+}
+
+float Town::CalculateMaximumWoodNeededForWholeTown()
+{
+	return max(CalculateActualNumberOfBuildings() / GetInfo()->BuildingsPerWoodReserve, 1.0f) *
+	       GetInfo()->MaximumWoodReserve;
+}
+
+float Town::CalculateMinimumWoodNeededForWholeTown()
+{
+	return max(CalculateActualNumberOfBuildings() / GetInfo()->BuildingsPerWoodReserve, 1.0f) *
+	       GetInfo()->MinimumWoodReserve;
+}
+
 uint32_t Town::CalculateActualNumberOfBuildings()
 {
 	return AbodeList.count;
@@ -475,6 +564,13 @@ uint32_t Town::CalculateDesiredNumberOfBuildings()
 uint32_t Town::CalculateActualNumberOfAbodes()
 {
 	return stats.NumAbodes;
+}
+
+uint32_t Town::CalculateDesiredNumberOfAbodes()
+{
+	const float capacityBias = 0.001f;
+	return (stats.GetAverageAbodeSize() + stats.NumAbodes + capacityBias) /
+	       (stats.TotalSpaceLeftInAbodes + capacityBias);
 }
 
 uint32_t Town::CalculateActualNumberOfCivicBuildings()
@@ -519,7 +615,6 @@ float Town::CalculateDesireForMercy()
 
 float Town::CalculateDesireForPlaytime()
 {
-	const uint32_t playtimeStartTurn = 4000;
 	if (GetDesire(TOWN_DESIRE_INFO_FOR_FOOD) <
 	        desire.GetInfo(TOWN_DESIRE_INFO_FOR_FOOD)->DesireTriggersVillagerAction &&
 	    GetDesire(TOWN_DESIRE_INFO_FOR_WOOD) <
@@ -530,7 +625,7 @@ float Town::CalculateDesireForPlaytime()
 	        desire.GetInfo(TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING)->DesireTriggersVillagerAction &&
 	    GetDesire(TOWN_DESIRE_INFO_TO_BUILD) <
 	        desire.GetInfo(TOWN_DESIRE_INFO_TO_BUILD)->DesireTriggersVillagerAction &&
-	    GGame::g_game->data.GetGameTurn() > playtimeStartTurn)
+	    GGame::g_game->data.GetGameTurn() > TOWN_PLAYTIME_START_TURN)
 	{
 		return 0.1f;
 	}
@@ -651,6 +746,32 @@ void Town::ProcessTownRepairs()
 	}
 }
 
+BuildingSite* Town::GetBestRepairBuildingSite()
+{
+	float         bestDesire = 0.0f;
+	BuildingSite* bestSite = NULL;
+	for (LHLinkedNode<BuildingSite*>* node = BuildingSiteList.GetStart(); node != NULL; node = node->next.Get())
+	{
+		BuildingSite* site = node->payload;
+		if (site->WasConstructed)
+		{
+			float desire = site->GetDesireToBeRepaired();
+			if (desire > bestDesire)
+			{
+				bestDesire = desire;
+				bestSite = site;
+			}
+		}
+	}
+	return bestSite;
+}
+
+bool32_t Town::IsInStateOfEmergency()
+{
+	return EmergencyStartTurn != 0 &&
+	       GGame::g_game->data.GetGameTurn() - EmergencyStartTurn < GetInfo()->EmergencyDurationInTurns;
+}
+
 float Town::CalculateDesireToBuild()
 {
 	float need = 0.0f;
@@ -700,6 +821,48 @@ float TownDesire::GetTemporaryDesireVillagerModification(TOWN_DESIRE_INFO desire
 	float population = town->stats.NumAdults + town->stats.NumChildren + 0.00001;
 	float ratio = max(0.0f, VillagerStateAmount[desire] - PreviousVillagerStateAmount[desire]) / population;
 	return 1.0f - min(1.0f, ratio);
+}
+
+float TownDesire::GetAlignmentChange()
+{
+	float alignmentChange = 0.0f;
+	for (unsigned long i = 0; i < TOWN_DESIRE_INFO_LAST; ++i)
+	{
+		float desire = DesireCheat[i] + Desire[i] + DesireBoost[i];
+		if (desire > GetInfo(i)->DesireAffectsAlignmentAfter)
+		{
+			++AlignmentChangeCount[i];
+			float boundedProgress =
+				min(1.0f, (float)AlignmentChangeCount[i] / (float)GetInfo(i)->MaxTimeForAlignmentChange);
+			float         progress = POWER(boundedProgress, 3);
+			unsigned long population = 0;
+			for (GPlayer* player = GGame::g_game->GetNextActivePlayerAndNeutral(NULL); player != NULL;
+			     player = GGame::g_game->GetNextActivePlayerAndNeutral(player))
+			{
+				population += player->GetTotalPopulation();
+			}
+			if (population != 0)
+			{
+				float populationShare = (double)town->GetPopulation() / (double)population;
+				float change = progress * GetInfo(i)->HowImportantDesireIsToAlignment * populationShare * desire;
+				CAlignmentHistory::History.Add(town, (TOWN_DESIRE_INFO)i, change);
+				alignmentChange += change;
+			}
+		}
+		else if (AlignmentChangeCount[i] != 0)
+		{
+			--AlignmentChangeCount[i];
+		}
+	}
+	if (alignmentChange < -1.0f)
+	{
+		alignmentChange = -1.0f;
+	}
+	else if (alignmentChange > 1.0f)
+	{
+		alignmentChange = 1.0f;
+	}
+	return alignmentChange * town->GetInfo()->DesireAlignmentScale;
 }
 
 uint32_t TownDesire::SaveObject(LHOSFile& file, const MapCoords& offset)

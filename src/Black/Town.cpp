@@ -3256,7 +3256,7 @@ float Town::GetBaseInfluence()
 #endif
 	if (GGame::g_game->LandNumber)
 	{
-		return GetInfo()->BaseInfluenceByLand[GGame::g_game->LandNumber];
+		return GetInfo()->BaseInfluenceByLand[GGame::g_game->LandNumber - 1];
 	}
 	return GetInfo()->BaseInfluence;
 }
