@@ -16,6 +16,14 @@ struct MapCoords;
 class Town;
 class Villager;
 
+typedef float (Town::*TownDesireCalculation)();
+typedef uint32_t (Town::*TownDesireAmount)();
+typedef float (Town::*TownDesireVillagerModification)(TOWN_DESIRE_INFO);
+
+static_assert(sizeof(TownDesireCalculation) == 0x10, "Data type is of wrong size");
+static_assert(sizeof(TownDesireAmount) == 0x10, "Data type is of wrong size");
+static_assert(sizeof(TownDesireVillagerModification) == 0x10, "Data type is of wrong size");
+
 struct DesireSort
 {
 	float                 Modifier;

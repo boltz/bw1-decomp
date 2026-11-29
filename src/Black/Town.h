@@ -26,7 +26,6 @@
 #include "TownSpellIcon.h"        /* For struct TownSpellIcon */
 #include "TownStats.h"            /* For struct TownStats */
 #include "Villager.h"             /* For struct Villager */
-#include "DesireFunctions.h"
 
 // Forward Declares
 
