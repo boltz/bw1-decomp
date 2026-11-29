@@ -347,7 +347,7 @@ bool32_t Villager::CheckSatisfyToRepair()
 	Town* town = GetTown();
 	if (town != NULL)
 	{
-		BuildingSite* site = (BuildingSite*)town->GetBestRepairBuildingSite();
+		BuildingSite* site = town->GetBestRepairBuildingSite();
 		if (site != NULL && SetupBuildingObject(site) == 1)
 			return true;
 	}
