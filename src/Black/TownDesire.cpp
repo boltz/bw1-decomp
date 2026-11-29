@@ -427,14 +427,13 @@ float Town::WoodGetDesireVillagerModification(TOWN_DESIRE_INFO desire_type)
 
 void Town::ProcessDying()
 {
-	const GAME_RETURNS toBeDeleted = static_cast<GAME_RETURNS>(5);
-	Villager*          villager = ExtraVillagerList.Get();
+	Villager* villager = ExtraVillagerList.Get();
 	while (villager != NULL)
 	{
 		Villager* next = villager->next.Get();
 		if (villager->IsAvailable())
 		{
-			if (villager->CallState() == toBeDeleted)
+			if (villager->CallState() == GAME_RETURNS_TO_BE_DELETED)
 			{
 				ExtraVillagerList.Remove(villager);
 				villager->ToBeDeleted(false);

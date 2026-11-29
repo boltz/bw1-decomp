@@ -41,7 +41,7 @@ public:
 	float    MaximumWoodReserve;
 	float    BuildingsPerWoodReserve;
 	float    RelaxationTimeBeforeDusk;
-	uint8_t  field_0xf0[0x4];
+	float    StartingBeliefForCreatedTown;
 	int      DefaultVillagerCapacity;
 	float    ResourceBeliefMultiplier;
 	float    ForeignResourceBeliefMultiplier;
