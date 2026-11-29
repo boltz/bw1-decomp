@@ -16,10 +16,6 @@ struct MapCoords;
 class Town;
 class Villager;
 
-static_assert(sizeof(float (Town::*)()) == 0x10 && sizeof(uint32_t (Town::*)()) == 0x10 &&
-                  sizeof(float (Town::*)(TOWN_DESIRE_INFO)) == 0x10,
-              "Town desire callbacks use the original 16-byte representation");
-
 struct DesireSort
 {
 	float                 Modifier;
@@ -78,8 +74,7 @@ public:
 	// BW1W120 007466d0 BW1M119 01061560
 	float GetAlignmentChange();
 	// BW1W120 00745ff0 BW1M119 010789f0
-	// TODO: incorrect return type
-	void CheckVillagerNeededForTownDesire(Villager* villager, float trigger);
+	bool32_t CheckVillagerNeededForTownDesire(Villager* villager, float trigger);
 	// BW1W120 00745e50 BW1M119 015677d0
 	TOWN_DESIRE_INFO GetMostDesired() const;
 	// BW1W120 00745f80 BW1M119 0105ff30

@@ -5,8 +5,10 @@
 #include <stdint.h> /* For uint8_t */
 
 #include <chlasm/Enum.h> /* For TOWN_DESIRE_INFO_LAST */
+#include <re_common.h>
 
 class Town;
+class Villager;
 
 class DesireFunctions
 {
@@ -16,9 +18,10 @@ public:
 	float (Town::*CalculateDesire)();
 	uint32_t (Town::*CalculateActualAmount)();
 	uint32_t (Town::*CalculateDesiredAmount)();
-	uint8_t field_0x40[0x10];
+	bool32_t (Villager::*CheckSatisfyDesire)();
 	float (Town::*GetVillagerModification)(TOWN_DESIRE_INFO);
-	uint8_t field_0x60[0x8];
+	bool32_t AllowChildren;
+	uint8_t  field_0x64[0x4];
 
 	// Static data
 
