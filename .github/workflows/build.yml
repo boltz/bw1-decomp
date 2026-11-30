@@ -9,9 +9,18 @@ on:
 
 jobs:
   build:
+    if: github.repository != 'boltz/bw1-decomp' || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      packages: read
+
     # This is a *private* build container.
     # See docs/github_actions.md for more information.
-    container: ghcr.io/openblack/bw1-build:main
+    container:
+      image: ${{ vars.BW1_BUILD_IMAGE || 'ghcr.io/openblack/bw1-build:main' }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
 
     runs-on: ubuntu-latest
     strategy:
