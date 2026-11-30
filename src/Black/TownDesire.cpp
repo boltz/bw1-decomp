@@ -602,8 +602,8 @@ uint32_t Town::CalculateActualNumberOfAbodes()
 uint32_t Town::CalculateDesiredNumberOfAbodes()
 {
 	const float capacityBias = 0.001f;
-	return static_cast<uint32_t>((stats.GetAverageAbodeSize() + stats.NumAbodes + capacityBias) /
-	                             (stats.TotalSpaceLeftInAbodes + capacityBias));
+	return static_cast<uint32_t>((stats.GetAverageAbodeSize() + static_cast<float>(stats.NumAbodes) + capacityBias) /
+	                             (static_cast<float>(stats.TotalSpaceLeftInAbodes) + capacityBias));
 }
 
 uint32_t Town::CalculateActualNumberOfCivicBuildings()
