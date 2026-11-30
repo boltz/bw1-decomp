@@ -506,31 +506,32 @@ float Town::CalculateInfluence(const MapCoords& pos, int)
 
 int Town::CalculateFoodSpareForWorship()
 {
-	int food = 0;
+	int spareFood = 0;
 	if (GetStoragePit() != NULL)
 	{
-		food = static_cast<int>(static_cast<float>(GetStoragePit()->GetResource(RESOURCE_TYPE_FOOD)) -
-		                        stats.FoodReqiredForDinner);
-		if (food < 0)
+		const float storedFood = static_cast<float>(GetStoragePit()->GetResource(RESOURCE_TYPE_FOOD));
+		spareFood = static_cast<int>(storedFood - stats.FoodReqiredForDinner);
+		if (spareFood < 0)
 		{
-			food = 0;
+			spareFood = 0;
 		}
 	}
-	return food;
+	return spareFood;
 }
 
 int Town::CalculateActualAmountOfFood()
 {
-	int food = static_cast<int>(stats.TotalFood);
+	const int townFood = static_cast<int>(stats.TotalFood);
+	uint32_t  availableFood = static_cast<uint32_t>(townFood);
 	if (GetStoragePit() != NULL)
 	{
-		food += GetStoragePit()->GetResource(RESOURCE_TYPE_FOOD);
+		availableFood += GetStoragePit()->GetResource(RESOURCE_TYPE_FOOD);
 	}
 	else if (TemporaryResourceStorePots[RESOURCE_TYPE_FOOD] != NULL)
 	{
-		food += TemporaryResourceStorePots[RESOURCE_TYPE_FOOD]->GetResource(RESOURCE_TYPE_FOOD);
+		availableFood += TemporaryResourceStorePots[RESOURCE_TYPE_FOOD]->GetResource(RESOURCE_TYPE_FOOD);
 	}
-	return food;
+	return static_cast<int>(availableFood);
 }
 
 uint32_t Town::CalculateActualAmountForSupplyWorship()
@@ -551,7 +552,7 @@ uint32_t Town::CalculateActualAmountForSupplyWorship()
 
 uint32_t Town::CalculateDesiredAmountForSupplyWorship()
 {
-	return GetFoodNeededByWorshipSite();
+	return static_cast<uint32_t>(GetFoodNeededByWorshipSite());
 }
 
 float Town::CalculateFoodNeededForWholeTown()
@@ -648,17 +649,20 @@ float Town::CalculateDesireForMercy()
 float Town::CalculateDesireForPlaytime()
 {
 	const uint32_t playtimeStartTurn = 4000;
-	if (GetDesire(TOWN_DESIRE_INFO_FOR_FOOD) <
-	        desire.GetInfo(TOWN_DESIRE_INFO_FOR_FOOD)->DesireTriggersVillagerAction &&
-	    GetDesire(TOWN_DESIRE_INFO_FOR_WOOD) <
-	        desire.GetInfo(TOWN_DESIRE_INFO_FOR_WOOD)->DesireTriggersVillagerAction &&
-	    GetDesire(TOWN_DESIRE_INFO_FOR_ABODES) <
-	        desire.GetInfo(TOWN_DESIRE_INFO_FOR_ABODES)->DesireTriggersVillagerAction &&
-	    GetDesire(TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING) <
-	        desire.GetInfo(TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING)->DesireTriggersVillagerAction &&
-	    GetDesire(TOWN_DESIRE_INFO_TO_BUILD) <
-	        desire.GetInfo(TOWN_DESIRE_INFO_TO_BUILD)->DesireTriggersVillagerAction &&
-	    GGame::g_game->data.GetGameTurn() > playtimeStartTurn)
+	if (!(GetDesire(TOWN_DESIRE_INFO_FOR_FOOD) <
+	          desire.GetInfo(TOWN_DESIRE_INFO_FOR_FOOD)->DesireTriggersVillagerAction &&
+	      GetDesire(TOWN_DESIRE_INFO_FOR_WOOD) <
+	          desire.GetInfo(TOWN_DESIRE_INFO_FOR_WOOD)->DesireTriggersVillagerAction &&
+	      GetDesire(TOWN_DESIRE_INFO_FOR_ABODES) <
+	          desire.GetInfo(TOWN_DESIRE_INFO_FOR_ABODES)->DesireTriggersVillagerAction &&
+	      GetDesire(TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING) <
+	          desire.GetInfo(TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING)->DesireTriggersVillagerAction &&
+	      GetDesire(TOWN_DESIRE_INFO_TO_BUILD) <
+	          desire.GetInfo(TOWN_DESIRE_INFO_TO_BUILD)->DesireTriggersVillagerAction))
+	{
+		return 0.0f;
+	}
+	if (GGame::g_game->data.GetGameTurn() > playtimeStartTurn)
 	{
 		return 0.1f;
 	}
@@ -766,8 +770,9 @@ void Town::ProcessTownRepairs()
 	{
 		bestAbode->Damaged = true;
 		AddBuildingSite(bestAbode);
+		return;
 	}
-	else if (bestPlanned != NULL)
+	if (bestPlanned != NULL)
 	{
 		AddBuildingSite(bestPlanned);
 	}
@@ -825,8 +830,9 @@ float Town::CalculateDesireToRepair()
 
 float Town::BuildGetDesireVillagerModification(TOWN_DESIRE_INFO)
 {
-	float workers = 0.0001f;
-	float maximumWorkers = 0.0001f;
+	const float workerCountBias = 0.0001f;
+	float       workers = workerCountBias;
+	float       maximumWorkers = workerCountBias;
 	for (LHLinkedNode<BuildingSite*>* node = BuildingSiteList.GetStart(); node != NULL; node = node->next.Get())
 	{
 		workers += node->payload->BuildingWorkerCount;
@@ -868,16 +874,16 @@ float TownDesire::GetAlignmentChange()
 			{
 				totalPopulation += player->GetTotalPopulation();
 			}
-			if (totalPopulation != 0)
+			if (totalPopulation == 0)
 			{
-				float populationShare = static_cast<float>(static_cast<double>(town->GetPopulation()) /
-				                                           static_cast<double>(totalPopulation));
-				float desireAlignmentChange = alignmentProgress *
-				                              GetInfo(desireIndex)->HowImportantDesireIsToAlignment * populationShare *
-				                              combinedDesire;
-				CAlignmentHistory::History.Add(town, static_cast<TOWN_DESIRE_INFO>(desireIndex), desireAlignmentChange);
-				alignmentChange += desireAlignmentChange;
+				continue;
 			}
+			float populationShare =
+				static_cast<float>(static_cast<double>(town->GetPopulation()) / static_cast<double>(totalPopulation));
+			float desireAlignmentChange = alignmentProgress * GetInfo(desireIndex)->HowImportantDesireIsToAlignment *
+			                              populationShare * combinedDesire;
+			CAlignmentHistory::History.Add(town, static_cast<TOWN_DESIRE_INFO>(desireIndex), desireAlignmentChange);
+			alignmentChange += desireAlignmentChange;
 		}
 		else if (AlignmentChangeCount[desireIndex] != 0)
 		{
@@ -888,18 +894,18 @@ float TownDesire::GetAlignmentChange()
 	return alignmentChange * town->GetInfo()->DesireAlignmentScale;
 }
 
-uint32_t TownDesire::SaveObject(LHOSFile& file, const MapCoords& offset)
+uint32_t TownDesire::SaveObject(LHOSFile& file, const MapCoords&)
 {
-	char     text[200];
-	uint32_t townID = town->ID;
-	for (uint32_t i = 0; i < TOWN_DESIRE_INFO_LAST; i++)
+	char           commandText[200];
+	const uint32_t townId = town->ID;
+	for (uint32_t desireIndex = 0; desireIndex < TOWN_DESIRE_INFO_LAST; desireIndex++)
 	{
-		if (DesireBoost[i] != 0.0f)
+		if (DesireBoost[desireIndex] != 0.0f)
 		{
-			const char* desireName = DesireFunctions::GetInfo()[i].Name;
-			sprintf(text, GSetup::GetCommandAsText(SCRIPT_FEATURE_COMMANDS_TOWN_DESIRE_BOOST), townID, desireName,
-			        DesireBoost[i]);
-			GSetup::WriteToFile(this, file, text, strlen(text));
+			const char* desireName = DesireFunctions::GetInfo()[desireIndex].Name;
+			sprintf(commandText, GSetup::GetCommandAsText(SCRIPT_FEATURE_COMMANDS_TOWN_DESIRE_BOOST), townId,
+			        desireName, DesireBoost[desireIndex]);
+			GSetup::WriteToFile(this, file, commandText, strlen(commandText));
 		}
 	}
 	return true;
