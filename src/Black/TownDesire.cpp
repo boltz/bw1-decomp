@@ -117,13 +117,15 @@ void TownDesire::ProcessDesire(unsigned long desire)
 	DesireFunctions* functions = GetInfo(desire)->GetDesireFunctions();
 	if (functions->CalculateActualAmount != NULL)
 	{
-		Town& receiver = *town;
-		DesireFunctionMinimum[desire] = (receiver.*functions->CalculateActualAmount)();
+		Town&          receiver = *town;
+		const uint32_t actualAmount = (receiver.*functions->CalculateActualAmount)();
+		DesireFunctionMinimum[desire] = static_cast<float>(actualAmount);
 	}
 	if (functions->CalculateDesiredAmount != NULL)
 	{
-		Town& receiver = *town;
-		DesireFunctionMaximum[desire] = (receiver.*functions->CalculateDesiredAmount)();
+		Town&          receiver = *town;
+		const uint32_t desiredAmount = (receiver.*functions->CalculateDesiredAmount)();
+		DesireFunctionMaximum[desire] = static_cast<float>(desiredAmount);
 	}
 	const float calculatedDesire = CallDesireFunction(desire);
 	Desire[desire] = calculatedDesire;
@@ -323,19 +325,19 @@ HELP_TEXT TownDesireFlags::GetToolTipForFlagDesire()
 	switch (DesireType)
 	{
 	case TOWN_DESIRE_INFO_FOR_FOOD:
-		return (HELP_TEXT)HELP_TEXT_TOOLTIP_FOOD_DESIRE;
+		return static_cast<HELP_TEXT>(HELP_TEXT_TOOLTIP_FOOD_DESIRE);
 	case TOWN_DESIRE_INFO_FOR_WOOD:
-		return (HELP_TEXT)HELP_TEXT_TOOLTIP_WOOD_DESIRE;
+		return static_cast<HELP_TEXT>(HELP_TEXT_TOOLTIP_WOOD_DESIRE);
 	case TOWN_DESIRE_INFO_FOR_ABODES:
-		return (HELP_TEXT)HELP_TEXT_TOOLTIP_EXPANSION_DESIRE;
+		return static_cast<HELP_TEXT>(HELP_TEXT_TOOLTIP_EXPANSION_DESIRE);
 	case TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING:
-		return (HELP_TEXT)HELP_TEXT_TOOLTIP_CIVIC_BUILDING_DESIRE;
+		return static_cast<HELP_TEXT>(HELP_TEXT_TOOLTIP_CIVIC_BUILDING_DESIRE);
 	case TOWN_DESIRE_INFO_FOR_PROTECTION:
-		return (HELP_TEXT)HELP_TEXT_TOOLTIP_PROTECTION_DESIRE;
+		return static_cast<HELP_TEXT>(HELP_TEXT_TOOLTIP_PROTECTION_DESIRE);
 	case TOWN_DESIRE_INFO_FOR_MERCY:
-		return (HELP_TEXT)HELP_TEXT_TOOLTIP_MERCY_DESIRE;
+		return static_cast<HELP_TEXT>(HELP_TEXT_TOOLTIP_MERCY_DESIRE);
 	case TOWN_DESIRE_INFO_FOR_CHILDREN:
-		return (HELP_TEXT)HELP_TEXT_TOOLTIP_CHILDREN_DESIRE;
+		return static_cast<HELP_TEXT>(HELP_TEXT_TOOLTIP_CHILDREN_DESIRE);
 	}
 	return HELP_TEXT_NONE;
 }
@@ -405,24 +407,22 @@ float TownDesire::GetDesireVillagerModification(TOWN_DESIRE_INFO desire)
 
 float Town::FoodGetDesireVillagerModification(TOWN_DESIRE_INFO desire_type)
 {
-	const float epsilon = 0.0001f;
-	float       food = GVillagerInfo::GetInfo()[VILLAGER_INFO_AFRICAN_FARMER_MALE].MaxFoodCarried *
-	                       desire.VillagerStateAmount[desire_type] +
-	                   epsilon;
-	food += GetStoragePit() != NULL ? GetStoragePit()->GetResource(RESOURCE_TYPE_FOOD) : 0.0f;
-	float ratio = food / (CalculateFoodNeededForWholeTown() + epsilon);
-	return 1.0f - min(1.0f, ratio);
+	const GVillagerInfo& farmerInfo = GVillagerInfo::GetInfo()[VILLAGER_INFO_AFRICAN_FARMER_MALE];
+	const float          supplyBias = 0.0001f;
+	float availableFood = farmerInfo.MaxFoodCarried * desire.VillagerStateAmount[desire_type] + supplyBias;
+	availableFood += GetStoragePit() != NULL ? GetStoragePit()->GetResource(RESOURCE_TYPE_FOOD) : 0.0f;
+	float suppliedFraction = availableFood / (CalculateFoodNeededForWholeTown() + supplyBias);
+	return 1.0f - min(1.0f, suppliedFraction);
 }
 
 float Town::WoodGetDesireVillagerModification(TOWN_DESIRE_INFO desire_type)
 {
-	const float epsilon = 0.0001f;
-	float       wood = GVillagerInfo::GetInfo()[VILLAGER_INFO_AFRICAN_FARMER_MALE].MaxWoodCarried *
-	                       desire.VillagerStateAmount[desire_type] +
-	                   epsilon;
-	wood += GetStoragePit() != NULL ? GetStoragePit()->GetResource(RESOURCE_TYPE_WOOD) : 0.0f;
-	float ratio = wood / (CalculateMaximumWoodNeededForWholeTown() + epsilon);
-	return 1.0f - min(1.0f, ratio);
+	const GVillagerInfo& farmerInfo = GVillagerInfo::GetInfo()[VILLAGER_INFO_AFRICAN_FARMER_MALE];
+	const float          supplyBias = 0.0001f;
+	float availableWood = farmerInfo.MaxWoodCarried * desire.VillagerStateAmount[desire_type] + supplyBias;
+	availableWood += GetStoragePit() != NULL ? GetStoragePit()->GetResource(RESOURCE_TYPE_WOOD) : 0.0f;
+	float suppliedFraction = availableWood / (CalculateMaximumWoodNeededForWholeTown() + supplyBias);
+	return 1.0f - min(1.0f, suppliedFraction);
 }
 
 void Town::ProcessDying()
@@ -649,16 +649,17 @@ float Town::CalculateDesireForMercy()
 float Town::CalculateDesireForPlaytime()
 {
 	const uint32_t playtimeStartTurn = 4000;
-	if (!(GetDesire(TOWN_DESIRE_INFO_FOR_FOOD) <
-	          desire.GetInfo(TOWN_DESIRE_INFO_FOR_FOOD)->DesireTriggersVillagerAction &&
-	      GetDesire(TOWN_DESIRE_INFO_FOR_WOOD) <
-	          desire.GetInfo(TOWN_DESIRE_INFO_FOR_WOOD)->DesireTriggersVillagerAction &&
-	      GetDesire(TOWN_DESIRE_INFO_FOR_ABODES) <
-	          desire.GetInfo(TOWN_DESIRE_INFO_FOR_ABODES)->DesireTriggersVillagerAction &&
-	      GetDesire(TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING) <
-	          desire.GetInfo(TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING)->DesireTriggersVillagerAction &&
-	      GetDesire(TOWN_DESIRE_INFO_TO_BUILD) <
-	          desire.GetInfo(TOWN_DESIRE_INFO_TO_BUILD)->DesireTriggersVillagerAction))
+	const bool32_t needsBelowActionThresholds =
+		GetDesire(TOWN_DESIRE_INFO_FOR_FOOD) <
+			desire.GetInfo(TOWN_DESIRE_INFO_FOR_FOOD)->DesireTriggersVillagerAction &&
+		GetDesire(TOWN_DESIRE_INFO_FOR_WOOD) <
+			desire.GetInfo(TOWN_DESIRE_INFO_FOR_WOOD)->DesireTriggersVillagerAction &&
+		GetDesire(TOWN_DESIRE_INFO_FOR_ABODES) <
+			desire.GetInfo(TOWN_DESIRE_INFO_FOR_ABODES)->DesireTriggersVillagerAction &&
+		GetDesire(TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING) <
+			desire.GetInfo(TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING)->DesireTriggersVillagerAction &&
+		GetDesire(TOWN_DESIRE_INFO_TO_BUILD) < desire.GetInfo(TOWN_DESIRE_INFO_TO_BUILD)->DesireTriggersVillagerAction;
+	if (!needsBelowActionThresholds)
 	{
 		return 0.0f;
 	}
@@ -699,7 +700,8 @@ float Town::CalculateDesireForWonder()
 	float otherNeeds = GetDesire(TOWN_DESIRE_INFO_FOR_ABODES);
 	otherNeeds += GetDesire(TOWN_DESIRE_INFO_FOR_WOOD);
 	otherNeeds += GetDesire(TOWN_DESIRE_INFO_FOR_FOOD);
-	return (1.0f - min(otherNeeds * 0.5f, 0.5f)) * belief;
+	const float needPenalty = min(otherNeeds * 0.5f, 0.5f);
+	return (1.0f - needPenalty) * belief;
 }
 
 void Town::ProcessTownEmergency()
@@ -785,14 +787,15 @@ BuildingSite* Town::GetBestRepairBuildingSite()
 	for (LHLinkedNode<BuildingSite*>* node = BuildingSiteList.GetStart(); node != NULL; node = node->next.Get())
 	{
 		BuildingSite* site = node->payload;
-		if (site->WasConstructed)
+		if (!site->WasConstructed)
 		{
-			float desire = site->GetDesireToBeRepaired();
-			if (desire > bestDesire)
-			{
-				bestDesire = desire;
-				bestSite = site;
-			}
+			continue;
+		}
+		const float repairDesire = site->GetDesireToBeRepaired();
+		if (repairDesire > bestDesire)
+		{
+			bestDesire = repairDesire;
+			bestSite = site;
 		}
 	}
 	return bestSite;
@@ -844,8 +847,9 @@ float Town::BuildGetDesireVillagerModification(TOWN_DESIRE_INFO)
 
 float Town::DefaultGetDesireVillagerModification(TOWN_DESIRE_INFO desire_type)
 {
-	float population = GetPopulation() + 0.00001;
-	float ratio = desire.VillagerStateAmount[desire_type] / population;
+	const double populationBias = 0.00001;
+	float        population = GetPopulation() + populationBias;
+	float        ratio = desire.VillagerStateAmount[desire_type] / population;
 	return 1.0f - min(1.0f, ratio);
 }
 
@@ -900,13 +904,14 @@ uint32_t TownDesire::SaveObject(LHOSFile& file, const MapCoords&)
 	const uint32_t townId = town->ID;
 	for (uint32_t desireIndex = 0; desireIndex < TOWN_DESIRE_INFO_LAST; desireIndex++)
 	{
-		if (DesireBoost[desireIndex] != 0.0f)
+		if (DesireBoost[desireIndex] == 0.0f)
 		{
-			const char* desireName = DesireFunctions::GetInfo()[desireIndex].Name;
-			sprintf(commandText, GSetup::GetCommandAsText(SCRIPT_FEATURE_COMMANDS_TOWN_DESIRE_BOOST), townId,
-			        desireName, DesireBoost[desireIndex]);
-			GSetup::WriteToFile(this, file, commandText, strlen(commandText));
+			continue;
 		}
+		const char* desireName = DesireFunctions::GetInfo()[desireIndex].Name;
+		sprintf(commandText, GSetup::GetCommandAsText(SCRIPT_FEATURE_COMMANDS_TOWN_DESIRE_BOOST), townId, desireName,
+		        DesireBoost[desireIndex]);
+		GSetup::WriteToFile(this, file, commandText, strlen(commandText));
 	}
 	return true;
 }
@@ -928,6 +933,7 @@ float Town::CalculateDesireForSleep()
 	float visualTime = GGameInfo::Info.GetVisualTime();
 	float skyType = LH3DSky::Time2SkyType(visualTime);
 	float beforeDusk = GGameInfo::Info.GetIndexBeforeDusk(1.0f, 0.0f);
-	float sleepDesire = max(skyType + beforeDusk - GetInfo()->SleepDesireThreshold, 0.0f);
+	float sleepSignal = skyType + beforeDusk - GetInfo()->SleepDesireThreshold;
+	float sleepDesire = max(sleepSignal, 0.0f);
 	return POWER(sleepDesire, 2);
 }
