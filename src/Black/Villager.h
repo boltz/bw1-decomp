@@ -245,7 +245,7 @@ public:
 		};
 		struct
 		{
-			JustWholeMapXZ DancePos;
+			JustWholeMapXZ StateMapPos;
 		};
 		struct
 		{
@@ -271,7 +271,7 @@ public:
 		};
 		struct
 		{
-			uint32_t ClearAreaPos[VILLAGER_NUM_CLEAR_AREA_COORDS];
+			uint32_t ClearAreaSaveWords[VILLAGER_NUM_CLEAR_AREA_COORDS];
 			float    ClearAreaRadius;
 		};
 	};

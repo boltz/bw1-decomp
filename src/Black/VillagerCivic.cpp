@@ -468,8 +468,7 @@ bool32_t Villager::CheckForClearArea(const MapCoords& centre, float radius)
 			return true;
 		}
 		SetupMoveToWithHug(g_ClearAreaPoint.BestPos, VILLAGER_STATE_ARRIVE_AT_PUSH_OBJECT);
-		JustWholeMapXZ& clearAreaCentre = *reinterpret_cast<JustWholeMapXZ*>(ClearAreaPos);
-		clearAreaCentre.Init(centre);
+		StateMapPos.Init(centre);
 		ClearAreaRadius = radius;
 		return true;
 	}
@@ -504,7 +503,7 @@ bool32_t ClearAreaPoint::ProcessPoint(const LHPoint& point)
 // BW1W120 007592e0 BW1M119 0157cf30
 bool32_t Villager::ArriveAtPushObject()
 {
-	MapCoords pushPos(reinterpret_cast<JustWholeMapXZ*>(ClearAreaPos));
+	MapCoords pushPos(&StateMapPos);
 	float     radius = ClearAreaRadius;
 	if (CheckForClearArea(pushPos, radius) == true)
 		return true;
