@@ -30,6 +30,10 @@ block_relocations:
   - source: 0x0040BFFD
   - source: 0x0040C08E
   - source: 0x0040CADB
+# Config::ProcessOneGameTurn's LH3DMapCoords(2193.0f, 2359.0f) folds to the 16.16 immediates 0xdb4ccc and 0xebe666,
+# not addresses.
+  - source: 0x0046A473
+  - source: 0x0046A47B
 # Bubble::UpdateAndDraw's 0x7f7f7f colour mask is an immediate, not a pointer into LH3DPrimitive's code.
   - source: 0x0057337D
 # MapCoords::GetNearestTown's starting distance 10000000 is an immediate, not a pointer.
@@ -87,6 +91,9 @@ block_relocations:
   - source: 0x00C1AD9C
 # The country code "DEC\0" in getqloc's locale tables reads as 0x00434544, inside LoadIt<GMagicFireBallInfo>.
   - source: 0x00C1F954
+# LHSystem's IntArcTan2_2048 table holds 16-bit values whose pairs read as code addresses.
+  - source: 0x00C1FDC4
+    end: 0x00C1FFC6
 # MeshLodInfo's triangle tables (LH3DIsland) hold pairs of vertex indices that read as code addresses.
   - source: 0x00C26080
     end: 0x00C26A40
@@ -459,16 +466,39 @@ add_relocations:
     type: x86_abs32
     target: '?MagicActionKnownAboutInfo@CreatureMagicActionKnownAboutEntry@@2PAV1@A'
     addend: 0x1260
+# DeadTree::DeadTree's call to FireEffect::MoveFromObjectToObject (dtk leaves it unrelocated).
+  - source: 0x0050EBC3
+    type: x86_rel32
+    target: '?MoveFromObjectToObject@FireEffect@@SAXPAVObject@@0@Z'
 # MOV ESI is the end of GSingleMapFixedInfo::Infos for its destructor loop, not the next unit's data.
   - source: 0x0052B837
     type: x86_abs32
     target: '?Infos@GSingleMapFixedInfo@@2PAV1@A'
     addend: 0x410
+# HelpProfile::Draw compares against the end of HelpEventNames, which is the start of its first string.
+  - source: 0x005C035D
+    type: x86_abs32
+    target: '_HelpEventNames'
+    addend: 0xC4
 # HelpSystem::ProcessInterfaceMessageSets compares against the end of InterfaceMessageSets, which is the start of the next table.
   - source: 0x005C4402
     type: x86_abs32
     target: '_InterfaceMessageSets'
     addend: 0x38
+# Landscape.cpp: GLandscape::Open clears LH3DIsland::g_index_block up to its end, and GLandscape::Draw's two loops
+# over GWater::g_circle stop at its end (the first one tests the Flags member of each entry).
+  - source: 0x005E05E8
+    type: x86_abs32
+    target: '?g_index_block@LH3DIsland@@2PAY0CA@EA'
+    addend: 0x400
+  - source: 0x005DFEB4
+    type: x86_abs32
+    target: '?g_circle@GWater@@2PAUCircle@1@A'
+    addend: 0xE00C
+  - source: 0x005E00B3
+    type: x86_abs32
+    target: '?g_circle@GWater@@2PAUCircle@1@A'
+    addend: 0xE000
 # MOV ESI is the end of GMobileObjectInfo::InfoList for its destructor loop, not g_MobileObjectCheckSum.
   - source: 0x00601737
     type: x86_abs32
@@ -500,7 +530,7 @@ add_relocations:
     target: '__except_list'
   - source: 0x008963A1
     type: x86_abs32
-    target: '$T99293'
+    target: '$T104036'
   - source: 0x00927EEC
     type: x86_abs32
     target: '??_EParticlePointCreator@@UAEPAXI@Z'
@@ -879,6 +909,20 @@ add_relocations:
     type: x86_abs32
     target: '?InfoList@GTownDesireInfo@@2PAV1@A'
     addend: 0x9C0
+# InfoList cleanup carries the array-end pointer alongside the guard at the same address.
+  - source: 0x00738DE7
+    type: x86_abs32
+    target: '?InfoList@GTownDesireInfo@@2PAV1@A'
+    addend: 0x990
+# TownDesire references to DesireFunctions::Infos and the end of the table.
+  - source: 0x0073B4CF
+    type: x86_abs32
+    target: '?Infos@DesireFunctions@@2PAV1@A'
+    addend: 0x6E8
+  - source: 0x0073B514
+    type: x86_abs32
+    target: '?Infos@DesireFunctions@@2PAV1@A'
+    addend: 0x6E8
 # UniverseRoom::~UniverseRoom's jump to PictureRoomBase::~PictureRoomBase (dtk leaves it unrelocated).
   - source: 0x0078C6E7
     type: x86_rel32
@@ -1307,6 +1351,15 @@ add_relocations:
   - source: 0x00822D65
     type: x86_abs32
     target: '?bits@FontCache@@2PAEA'
+# LH3DSprite::Draw and DrawSpecial1 index utex from one element before it, inside the previous unit's data.
+  - source: 0x008308CA
+    type: x86_abs32
+    target: '?utex@@3PAMA'
+    addend: -0x4
+  - source: 0x00830DCD
+    type: x86_abs32
+    target: '?utex@@3PAMA'
+    addend: -0x4
 # LH3DPrimitive::CalcFogTable's loop compares against the end of g_fog_table, not g_vertex_inside_triangle.
   - source: 0x0083A4C4
     type: x86_abs32
@@ -1754,6 +1807,16 @@ add_relocations:
     type: x86_abs32
     target: '_jinit_color_converter'
     addend: 0x19d
+# WorshipSpellIcon vtable entries.
+  - source: 0x0098D784
+    type: x86_abs32
+    target: '??_EWorshipSpellIcon@@UAEPAXI@Z'
+  - source: 0x0098DB50
+    type: x86_abs32
+    target: '?IsSpellIcon@SpellIcon@@UAEHXZ'
+  - source: 0x0098DF1C
+    type: x86_abs32
+    target: '?InteractsWithPhysicsObjects@SpellIcon@@UAE_NXZ'
   - source: 0x009AEA88
     type: x86_abs32
     target: '$T60142'
@@ -1990,6 +2053,12 @@ modules:
   name: LHLog
   symbols: config/BW1W110/LHLog/symbols.txt
   splits: config/BW1W110/LHLog/splits.txt
+  add_relocations:
+  # SetLocalError stops its search at LocalErrors[LH_LOG_MAX_ERROR_CODES], far past the table.
+    - source: 0x10002E80
+      type: x86_abs32
+      target: _LocalErrors
+      addend: 0x1F40
 
 - object: LHMultiplayerR.dll
   hash: 184601784d2eb1a2f999f79cd032128cf3196b38

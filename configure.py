@@ -319,6 +319,14 @@ if config.version == "BW1W100":
         "__imp_?LHSampleSet3DPosition@LH_AudioSystem@@QAEPAULH_SampleInfo@@PAVLH_AudioBank@@KKMMMH@Z",
     ]:
         config.base_ldflags.append(f"/alternatename:{_dead_import}=__imp__ExitProcess@4")
+    # LHVideoPlayer::InitAudio has no callers in 1.00; /OPT:REF dropped it and the Bink
+    # and LHAudio imports only it calls.
+    for _dead_import in [
+        "__imp__BinkSetSoundSystem@8",
+        "__imp__BinkOpenDirectSound@4",
+        "__imp_?LHWaveGetQMixerDirectSoundObject@LH_AudioSystem@@QAEPAXXZ",
+    ]:
+        config.base_ldflags.append(f"/alternatename:{_dead_import}=__imp__ExitProcess@4")
     # UniverseRoom's destructor has no callers in 1.00; /OPT:REF dropped it and
     # PictureRoomBase's, which only it calls.
     config.base_ldflags.append("/alternatename:??1PictureRoomBase@@QAE@XZ=_abort")
@@ -334,6 +342,21 @@ if config.version == "BW1W100":
         "?EmbossedBox16@LHDraw@@QAE?AW4LH_RETURN@@JJJJVLHPixel16@@0EEK@Z",
     ]:
         config.base_ldflags.append(f"/alternatename:{_dead_function}=_abort")
+    # camerahelp's CameraHelp::DrawStats has no callers in 1.00; /OPT:REF dropped it and
+    # CameraHelpAccumulator::Draw, with the LHDraw boxes only that draws.
+    for _dead_function in [
+        "?Box16@LHDraw@@QAE?AW4LH_RETURN@@JJJJVLHPixel16@@K@Z",
+        "?Box24@LHDraw@@QAE?AW4LH_RETURN@@JJJJULHColor@@K@Z",
+    ]:
+        config.base_ldflags.append(f"/alternatename:{_dead_function}=_abort")
+    # HelpProfile's HelpProfile::Draw has no callers in any version; in 1.00 /OPT:REF
+    # dropped it with the camerahelp members only it calls.
+    for _dead_function in [
+        "?DrawStats@CameraHelp@@SAXHH@Z",
+        "?GetRowHeight@CameraHelpAccumulator@@QAEHXZ",
+        "?Draw@CameraHelpAccumulator@@QAEXPADHH@Z",
+    ]:
+        config.base_ldflags.append(f"/alternatename:{_dead_function}=_abort")
     # Network's UpdateLANPlayerList has no callers in any version; /OPT:REF dropped
     # it and its LHLobby::GetLANPlayers import.
     config.base_ldflags.append(
@@ -345,6 +368,20 @@ if config.version == "BW1W100":
     for _dead_function in [
         "?SetFocus@CameraModeNew3@@QAEXABULHPoint@@@Z",
         "?SetHeadingAndPitch@CameraModeNew3@@QAEXMM@Z",
+    ]:
+        config.base_ldflags.append(f"/alternatename:{_dead_function}=_abort")
+    # LHSystem's MemProfile_BeginEntry and MemProfile_EndEntry have no callers in
+    # any version; 1.00's /OPT:REF dropped them and QueryProcessWorkingSet, the
+    # only user of _getpid and OpenProcess.
+    config.base_ldflags.append("/alternatename:__getpid=_abort")
+    config.base_ldflags.append("/alternatename:__imp__OpenProcess@12=__imp__ExitProcess@4")
+    # LHSprite's sprite-bank draw functions have no callers in 1.00; /OPT:REF dropped
+    # them and the LHDraw blitters only they call.
+    for _dead_function in [
+        "?ScaledSprite16@LHDraw@@QAE?AW4LH_RETURN@@JJKKPAULHSprite@@K@Z",
+        "?ScaledSprite24@LHDraw@@QAE?AW4LH_RETURN@@JJKKPAULHSprite@@K@Z",
+        "?ScaledSprite24To16@LHDraw@@QAE?AW4LH_RETURN@@JJKKPAULHSprite@@K@Z",
+        "?Sprite24To16@LHDraw@@QAE?AW4LH_RETURN@@JJPAULHSprite@@KPAVLHPixel16@@K@Z",
     ]:
         config.base_ldflags.append(f"/alternatename:{_dead_function}=_abort")
 # LHLogR.dll's project links without /DEBUG: unlike LHAudio (but for Creature
@@ -402,6 +439,12 @@ def pe_export_names(path):
     pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_EXPORT"]])
     return [e.name.decode() for e in pe.DIRECTORY_ENTRY_EXPORT.symbols if e.name]
 
+
+# The same holds for LHLogR.dll's recompiled units, whose exports are all C++.
+_lhlog_dll = Path("orig") / config.version / ("lhlogr.dll" if config.version == "BW1W100" else "LHLogR.dll")
+config.module_ldflags["LHLog"] += [
+    f"/include:{_name}" for _name in (pe_export_names(_lhlog_dll) if _lhlog_dll.exists() else []) if _name.startswith("?")
+]
 
 if config.version == "BW1WCI":
     _lhaudio_dll = Path("orig") / config.version / "LHaudiodllR.dll"
@@ -699,8 +742,12 @@ def AudioObject(completed, name, pch=True, **options):
 
 
 # The LHFile library objects runblack links: Lionhead's Gold configuration, with the exception
-# handling and defines LH3DP3's command line shows.
-cflags_lhfile_gold = ["/GX", "/D_GOLD", "/D_GOLD_"]
+# handling and defines LH3DP3's command line shows. Like LHDLL it was built without RTTI: the
+# LHOSFile vftable has no locator in front. 1.00's was built with /Gy too, like LHDLL's: its
+# link dropped the unreferenced LHOSFile::Position.
+cflags_lhfile_gold = ["/GX", "/GR-", "/D_GOLD", "/D_GOLD_"]
+if config.version == "BW1W100":
+    cflags_lhfile_gold.append("/Gy")
 
 # The LHFile library objects LHaudiodllR.dll links.
 cflags_lhfile_audio = [f for f in cflags_lhaudio if f != "/DLH_AUDIO_EXPORTS"]
@@ -816,6 +863,12 @@ lhdialog_pch = PrecompiledHeader("stdafx.h", "src/Lionhead/LHDialogLib/version_1
 # reverse order of first mention, as only /Yu lays them out.
 lhaudio_pch = PrecompiledHeader("LHAudioPCH.h", "src/Lionhead/LHAudio/ver7.0/LHAudioPCH.cpp")
 
+# LHLogR.dll's precompiled header: its units' uninitialised statics sit in .bss in reverse order
+# of first mention, as only /Yu lays them out, in the same order in 1.10 (MSVC 6) and 1.20
+# (MSVC 7.0), whose name hashes differ. MSVC 7.0's /Yc does not run under wibo, so the units
+# 1.20 and 1.30 build from within their directory (cl_dir) go without it.
+lhlog_pch = PrecompiledHeader("LHLogPCH.h", "src/Lionhead/LHLog/ver4.0/LHLogPCH.cpp") if lhlog_compiler_version != msvc70_version else None
+
 
 # An LH3DLib object, compiled with cflags_lh3dlib (Pentium Pro, /G6) and counted
 # in the "sdk" progress category. Built against lh3dlib_pch when `pch` is True.
@@ -901,12 +954,12 @@ config.libs = [
             GameCodeObject(Matching, "Black/CarriedObject.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(NonMatching, "Black/ChallengeRoom.cpp"),
             GameCodeObject(NonMatching, "Black/ChallengeRoomCamera.cpp"),
-            GameCodeObject(NonMatching, "Black/Citadel.cpp"),
+            GameCodeObject(Matching, "Black/Citadel.cpp"),
             GameCodeObject(NonMatching, "Black/CitadelHeart.cpp"),
             GameCodeObject(NonMatching, "Black/CitadelPart.cpp"),
             GameCodeObject(NonMatching, "Black/citadelpeople.cpp"),
             GameCodeObject(NonMatching, "Black/Collide.cpp"),
-            GameCodeObject(NonMatching, "Black/Config.cpp"),
+            GameCodeObject(MatchingFor("BW1W100", "BW1W110", "BW1W120", "BW1W130", "BW1WCI"), "Black/Config.cpp"),
             GameCodeObject(Matching, "Black/Container.cpp", pch=PCH_PENDING),
             GameCodeObject(NonMatching, "Black/ControlHand.cpp"),
             GameCodeObject(NonMatching, "Black/ControlMap.cpp"),
@@ -978,7 +1031,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/DanceLight.cpp"),
             GameCodeObject(NonMatching, "Black/DanceShape.cpp"),
             GameCodeObject(NonMatching, "Black/Data.cpp"),
-            GameCodeObject(NonMatching, "Black/DeadTree.cpp"),
+            GameCodeObject(Matching, "Black/DeadTree.cpp"),
             GameCodeObject(NonMatching, "Black/Debug.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(NonMatching, "Black/DialogBoxBase.cpp"),
             GameCodeObject(NonMatching, "Black/DialogBoxKeyBinding.cpp", pch=PCH_EXCEPT_NO_STRING),
@@ -1037,7 +1090,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/GJVnoise.cpp"),
             GameCodeObject(NonMatching, "Black/Global.cpp"),
             GameCodeObject(MatchingFor("BW1W100", "BW1W110", "BW1W120", "BW1W130"), "Black/GlobalGameList.cpp", pch=PCH_PENDING),
-            GameCodeObject(NonMatching, "Black/GraveYard.cpp"),
+            GameCodeObject(Matching, "Black/GraveYard.cpp"),
             GameCodeObject(NonMatching, "Black/GroupBehaviour.cpp"),
             GameCodeObject(NonMatching, "Black/GSFunctions.cpp"),
             GameCodeObject(NonMatching, "Black/GSLobbybox.cpp"),
@@ -1055,9 +1108,9 @@ config.libs = [
             GameCodeObject(Matching, "Black/HandStateTug.cpp"),
             GameCodeObject(NonMatching, "Black/helpdude.cpp"),
             GameCodeObject(NonMatching, "Black/HelpDudeControl.cpp", pch=PCH_EXCEPT_NO_STRING),
-            GameCodeObject(NonMatching, "Black/HelpDudeLipSync.cpp"),
+            GameCodeObject(Matching, "Black/HelpDudeLipSync.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(NonMatching, "Black/HelpEditor.cpp", pch=PCH_EXCEPT_NO_STRING),
-            GameCodeObject(NonMatching, "Black/HelpProfile.cpp"),
+            GameCodeObject(Matching, "Black/HelpProfile.cpp"),
             GameCodeObject(NonMatching, "Black/HelpSpirit.cpp"),
             GameCodeObject(Matching, "Black/HelpSystem.cpp"),
             GameCodeObject(Matching, "Black/HelpSystemBanter.cpp"),
@@ -1218,7 +1271,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/Rank.cpp"),
             GameCodeObject(NonMatching, "Black/Reaction.cpp"),
             GameCodeObject(NonMatching, "Black/Reward.cpp"),
-            GameCodeObject(NonMatching, "Black/Rock.cpp"),
+            GameCodeObject(Matching, "Black/Rock.cpp"),
             GameCodeObject(NonMatching, "Black/RoutePlan.cpp"),
             GameCodeObject(NonMatching, "Black/SaveGameRoom.cpp"),
             GameCodeObject(Matching, "Black/SaveGameRoomCamera.cpp"),
@@ -1358,7 +1411,7 @@ config.libs = [
             Object(NonMatching, "Lionhead/LHDLL/ver1.0/LHDLL.cpp", progress_category="sdk", extra_cflags=cflags_lhdll),
 
             Object(Matching, "Lionhead/LHFile/ver3.0/LHFile.cpp", progress_category="sdk", extra_cflags=cflags_lhfile_gold),
-            Object(NonMatching, "Lionhead/LHFile/ver3.0/LHOSFile.cpp", progress_category="sdk", extra_cflags=cflags_lhfile_gold),
+            Object(Matching, "Lionhead/LHFile/ver3.0/LHOSFile.cpp", progress_category="sdk", extra_cflags=cflags_lhfile_gold),
 
             Object(MatchingFor("BW1W100", "BW1W110", "BW1W120", "BW1WCI"), "zlib/compress.c", progress_category="sdk"),
             Object(Matching, "zlib/uncompr.c", progress_category="sdk"),
@@ -1634,7 +1687,7 @@ config.libs = [
             LibObject(Matching, "libcmt", "build\\intel\\mt_obj\\setmode.obj", progress_category="sdk"),
 
             # TODO(#298): It's likely that LH3DLib was compiled with `/Gr` that sets __thiscall as __fastcall (e.g. first argument is in edx)
-            Object(NonMatching, "Lionhead/LHLib/ver5.0/LHSystem.cpp", progress_category="sdk"),
+            Object(Matching, "Lionhead/LHLib/ver5.0/LHSystem.cpp", progress_category="sdk"),
             Object(NonMatching, "Lionhead/LHLib/ver5.0/LHWin.cpp", progress_category="sdk", extra_cflags=["/GX"]),
             Object(Matching, "Lionhead/LHLib/ver5.0/LHMem.cpp", progress_category="sdk"),
             Object(NonMatching, "Lionhead/LHLib/ver5.0/LHScreen.cpp", progress_category="sdk"),
@@ -1654,9 +1707,9 @@ config.libs = [
             Object(Matching, "Lionhead/LHLib/ver5.0/LHFlic.cpp", progress_category="sdk"),
             Object(NonMatching, "Lionhead/LHLib/ver5.0/LHSelfMod.cpp", progress_category="sdk"),
             Object(Matching, "Lionhead/LHLib/ver5.0/LHConvert.cpp", progress_category="sdk"),
-            Object(NonMatching, "Lionhead/LHLib/ver5.0/LHSprite.cpp", progress_category="sdk"),
-            Object(NonMatching, "Lionhead/LHLib/ver5.0/TbIME.cpp", progress_category="sdk", extra_cflags=["/GX"]),
-            Object(NonMatching, "Lionhead/LHLib/ver5.0/TbIMEImpl.cpp", progress_category="sdk", extra_cflags=["/GX"]),
+            Object(Matching, "Lionhead/LHLib/ver5.0/LHSprite.cpp", progress_category="sdk"),
+            Object(Matching, "Lionhead/LHLib/ver5.0/TbIME.cpp", progress_category="sdk", extra_cflags=["/GX"]),
+            Object(Matching, "Lionhead/LHLib/ver5.0/TbIMEImpl.cpp", progress_category="sdk", extra_cflags=["/GX", "/GR-"]),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DFragMesh.cpp", extra_cflags=["/GX"]),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DSmoke.cpp", extra_cflags=["/GX"]),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LHMatrix.cpp"),
@@ -1680,21 +1733,21 @@ config.libs = [
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LightSheet.cpp"),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DGJAnimVolFX.cpp", extra_cflags=["/GX"], pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DZSorter.cpp", extra_cflags=["/Gy"] if config.version == "BW1W100" else [], pch=True),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DStorm.cpp"),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DSprite.cpp"),
+            LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DStorm.cpp", extra_cflags=["/GX", "/GR-"], pch=True),
+            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DSprite.cpp", pch=True),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DMath.cpp"),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DMenu.cpp", extra_cflags=["/GR-"], pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DVideo.cpp", pch=True),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DMem.cpp"),
+            LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DMem.cpp"),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DWay.cpp"),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/Font.cpp"),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LHVideoPlayer.cpp"),
+            LH3DLibObject(Matching, "Lionhead/LH3DLib/development/Font.cpp", extra_cflags=["/GX"]),
+            LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LHVideoPlayer.cpp", pch=True),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/Blob.cpp"),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DHair.cpp"),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/Leash.cpp"),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DObjectCollide.cpp"),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DPrimitive.cpp", pch=True),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DVRAMTex.cpp"),
+            LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DVRAMTex.cpp", pch=True),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/CAnim.cpp"),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DHand.cpp", pch=True),
             LH3DLibObject(Matching, "Lionhead/LHLib/ver5.0/RPFollow.cpp", extra_cflags=["/GX", *cflags_route_planner], pch=True),
@@ -1705,7 +1758,7 @@ config.libs = [
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DSky.cpp", pch=True),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/SnowCover.cpp", pch=True),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/DynamicLightAndShadow.cpp", pch=True),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DCamera.cpp", pch=True),
+            LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DCamera.cpp", pch=True),
             LH3DLibObject(NonMatching, "Lionhead/LHLib/ver5.0/RPlan.cpp", extra_cflags=["/GX", *cflags_route_planner], pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LHPoint.cpp", pch=True),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DFade.cpp", pch=True),
@@ -1861,7 +1914,7 @@ config.libs = [
             AudioObject(Matching, "Lionhead/LHAudio/ver7.0/Version.cpp"),
             # LHFile ver3.0, built with asserts, linked from its static library.
             Object(Matching, "LHAudio/LHFile/ver3.0/LHFile.cpp", source="Lionhead/LHFile/ver3.0/LHFile.cpp", cflags=cflags_lhfile_audio),
-            Object(NonMatching, "LHAudio/LHFile/ver3.0/LHOSFile.cpp", source="Lionhead/LHFile/ver3.0/LHOSFile.cpp", cflags=cflags_lhfile_audio),
+            Object(MatchingFor("BW1W100", "BW1W110", "BW1W120", "BW1W130"), "LHAudio/LHFile/ver3.0/LHOSFile.cpp", source="Lionhead/LHFile/ver3.0/LHOSFile.cpp", cflags=cflags_lhfile_audio),
             Object(MatchingFor("BW1W100", "BW1W110", "BW1W120", "BW1W130"), "LHAudio/zlib/uncompr.c", source="zlib/uncompr.c", cflags=cflags_zlib_audio, progress_category="sdk"),
             Object(MatchingFor("BW1W100", "BW1W110", "BW1W120", "BW1W130"), "LHAudio/zlib/inflate.c", source="zlib/inflate.c", cflags=cflags_zlib_audio, progress_category="sdk"),
             Object(MatchingFor("BW1W100", "BW1W110", "BW1W120", "BW1W130"), "LHAudio/zlib/infblock.c", source="zlib/infblock.c", cflags=cflags_zlib_audio, progress_category="sdk"),
@@ -2034,13 +2087,13 @@ config.libs = [
         "cflags": cflags_lhlog,
         "progress_category": "sdk",
         "objects": [
-            Object(NonMatching, "Lionhead/LHLog/ver4.0/ErrorCodes.cpp"),
-            Object(NonMatching, "Lionhead/LHLog/ver4.0/LHAssert.cpp"),
-            Object(NonMatching, "Lionhead/LHLog/ver4.0/LHDebugStack.cpp"),
-            Object(NonMatching, "Lionhead/LHLog/ver4.0/LHGenLog.cpp"),
-            Object(NonMatching, "Lionhead/LHLog/ver4.0/LHLogProps.cpp"),
-            Object(NonMatching, "Lionhead/LHLog/ver4.0/LHVersion.cpp"),
-            Object(NonMatching, "Lionhead/LHLog/ver4.0/LogUtils.cpp"),
+            Object(MatchingFor("BW1W110", "BW1W120"), "Lionhead/LHLog/ver4.0/ErrorCodes.cpp", pch=lhlog_pch),
+            Object(MatchingFor("BW1W110"), "Lionhead/LHLog/ver4.0/LHAssert.cpp", pch=lhlog_pch),
+            Object(MatchingFor("BW1W110", "BW1W120"), "Lionhead/LHLog/ver4.0/LHDebugStack.cpp", pch=lhlog_pch),
+            Object(NonMatching, "Lionhead/LHLog/ver4.0/LHGenLog.cpp", pch=lhlog_pch),
+            Object(MatchingFor("BW1W110", "BW1W120"), "Lionhead/LHLog/ver4.0/LHLogProps.cpp", pch=lhlog_pch),
+            Object(MatchingFor("BW1W110"), "Lionhead/LHLog/ver4.0/LHVersion.cpp", pch=lhlog_pch),
+            Object(NonMatching, "Lionhead/LHLog/ver4.0/LogUtils.cpp", pch=lhlog_pch),
             # libcmt_lhlog: SP4's libcmt in 1.00 and 1.10, Visual Studio .NET 2002's in 1.20.
             LibObject(Matching, "libcmt_lhlog", "build\\intel\\mt_obj\\new.obj", module="LHLog", progress_category="sdk"),
             LibObject(Matching, "libcmt_lhlog", "build\\intel\\mt_obj\\fclose.obj", module="LHLog", progress_category="sdk"),
@@ -2162,7 +2215,7 @@ config.libs = [
             LibObject(Matching, "libcmt_lhlog", "..\\build\\intel\\mt_obj\\tenpow.obj", module="LHLog", progress_category="sdk"),
             LibObject(Matching, "libcmt_lhlog", "build\\intel\\mt_obj\\stricmp.obj", module="LHLog", progress_category="sdk"),
             LibObject(MatchingFor("BW1W100", "BW1W110", "BW1WCI"), "libcmt_lhlog", "build\\intel\\mt_obj\\strnicmp.obj", module="LHLog", progress_category="sdk"),
-            LibObject(MatchingFor("BW1W100", "BW1W110", "BW1WCI"), "libcmt_lhlog", "build\\intel\\mt_obj\\mbsdup.obj", module="LHLog", progress_category="sdk"),
+            LibObject(Matching, "libcmt_lhlog", "build\\intel\\mt_obj\\strdup.obj", module="LHLog", progress_category="sdk"),
             LibObject(Matching, "libcmt_lhlog", "build\\intel\\mt_obj\\crt0init.obj", module="LHLog", progress_category="sdk"),
             LibObject(Matching, "libcmt_lhlog", "build\\intel\\mt_obj\\ctype.obj", module="LHLog", progress_category="sdk"),
             LibObject(Matching, "libcmt_lhlog", "build\\intel\\mt_obj\\nlsdata1.obj", module="LHLog", progress_category="sdk"),
@@ -2191,7 +2244,6 @@ config.libs = [
             LibObject(MatchingFor("BW1W120", "BW1W130"), "libcmt_lhlog", "build\\intel\\mt_obj\\convrtcp.obj", module="LHLog", progress_category="sdk"),
             LibObject(MatchingFor("BW1W120", "BW1W130"), "libcmt_lhlog", "build\\intel\\mt_obj\\_stricmp.obj", module="LHLog", progress_category="sdk"),
             LibObject(MatchingFor("BW1W120", "BW1W130"), "libcmt_lhlog", "build\\intel\\mt_obj\\_strnicm.obj", module="LHLog", progress_category="sdk"),
-            LibObject(MatchingFor("BW1W120", "BW1W130"), "libcmt_lhlog", "build\\intel\\mt_obj\\strdup.obj", module="LHLog", progress_category="sdk"),
             LibObject(MatchingFor("BW1W120", "BW1W130"), "libcmt_lhlog", "build\\intel\\mt_obj\\seccook.obj", module="LHLog", progress_category="sdk"),
         ],
     },

@@ -17,7 +17,7 @@
 #include <Lionhead/LH3DLib/development/LH3DRender.h> /* For RenderLoadingFrame */
 #include <Lionhead/LH3DLib/development/LH3DStorm.h>  /* For LH3DStorm::CreateStorm */
 #include <Lionhead/LH3DLib/development/LH3DText.h>   /* For CHAR2WCHAR */
-#include <Lionhead/LHFile/ver3.0/LHReleasedOSFile.h> /* For class LHReleasedOSFile */
+#include <LHALL/Released/Headers/LHReleasedOSFile.h> /* For class LHReleasedOSFile */
 #include <Lionhead/LHLib/ver5.0/LHSystem.h>          /* For LHSys::TheSystem */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>             /* For LHKeyToAsciiTable, operator new */
 
@@ -1330,7 +1330,7 @@ LH_RETURN __cdecl GSetup::FeatureMapCommandProcess(long command, LHScriptPramX<c
 			LH3DStorm* storm = LH3DStorm::CreateStorm(info);
 			storm->Lifetime = params->flt[2];
 			LastObject = NULL;
-			storm->Radius = params->flt[7];
+			storm->Speed = params->flt[7];
 			LHPoint destination;
 			GLandscape::ConvertMapCoordToLandscapePoint(GetScriptPos(params->text[8]), destination);
 			storm->Destination = destination;
@@ -1914,7 +1914,7 @@ void GSetup::SaveMapCell(LHOSFile& file, MapCell* cell, unsigned long& num_featu
 	     mobileStatic != NULL;
 	     mobileStatic = dynamic_cast<MobileStatic*>(cell->FindTypeOnMap(OBJECT_TYPE_MOBILE_STATIC, mobileStatic)))
 	{
-		if (mobileStatic->Player == NULL)
+		if (mobileStatic->Parent == NULL)
 		{
 			mobileStatic->SaveObject(file, &coords);
 		}

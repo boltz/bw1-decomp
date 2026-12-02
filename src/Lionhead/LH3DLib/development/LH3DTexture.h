@@ -17,6 +17,8 @@ struct TextureFormat
 	int GetHeight();
 	// BW1W120 00838560 BW1M119 010c8b30 (LHCombined Release)
 	int GetMaxMipMapLevel();
+	// BW1W120 inlined BW1M119 010d0b30 (LHCombined Release)
+	int GetPixelFormat();
 };
 static_assert(sizeof(TextureFormat) == 0x4, "Data type is of wrong size");
 
@@ -56,6 +58,7 @@ enum LH3D_TEXTURE_FLAGS
 	LH3D_TEXTURE_FLAGS_TYPE_MASK = 0x3f,
 	LH3D_TEXTURE_FLAGS_ALPHA = 0x40,
 	LH3D_TEXTURE_FLAGS_ALLOC_VRAM = 0x80,
+	LH3D_TEXTURE_FLAGS_HI_COLOUR = 0x100,
 };
 
 class LHReleasedFile;

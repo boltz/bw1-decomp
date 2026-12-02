@@ -633,7 +633,7 @@ void GGame::Update3DInfluence()
 				{
 					InfluenceCircle::Add(playerNumber, citadel->Pos.GetLHPoint(), influence);
 				}
-				citadel->field_0x78 = influence;
+				citadel->LastAddedInfluence = influence;
 			}
 			for (Town* town = player->towns.head; town != NULL; town = town->next)
 			{
@@ -1133,7 +1133,7 @@ GGame::GGame()
 	StartType = GAME_START_TYPE_AUTOSAVE;
 	GameMode = GAME_MODE_RUNNING;
 	InitializeCriticalSection(&VideoTimerSection);
-	InitializeCriticalSection(&LHVideoPlayer::CriticalSection);
+	InitializeCriticalSection(&VideoSection);
 	LH3DRender::RegisterFinishFrameCallback(0x8000, true, LHVideoPlayer::thedraw, NULL);
 	CPController::Init();
 	LHSys::TheSystem.keyboard.Callback = KeyHandler;
@@ -1185,8 +1185,8 @@ void GGame::ClearVariables()
 	field_0x250094 = 0;
 	TotalObjects = 0;
 	camera = NULL;
-	field_0x205d50 = 0;
-	field_0x205d54 = 0;
+	MapEditorActive = false;
+	HelpEditorActive = false;
 	field_0x205d58 = 0;
 	PacketBufferLength = 1;
 	field_0x5979 = 0;
@@ -1234,7 +1234,7 @@ void GGame::ToBeDeleted(int delete_now)
 	LeaveVideoSection();
 	EnterCriticalSection(&VideoTimerSection);
 	LeaveCriticalSection(&VideoTimerSection);
-	DeleteCriticalSection(&LHVideoPlayer::CriticalSection);
+	DeleteCriticalSection(&VideoSection);
 	DeleteCriticalSection(&VideoTimerSection);
 	Flags |= GAME_THING_FLAG_UNAVAILABLE;
 	delete field_0x250094;

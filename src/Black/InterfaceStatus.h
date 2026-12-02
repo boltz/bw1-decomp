@@ -8,6 +8,7 @@
 #include <Lionhead/LH3DLib/development/LHPoint.h> /* For struct LHPoint */
 
 #include "GameThingWithPos.h" /* For struct GameThingWithPos */
+#include "HandPhysicsInfo.h"  /* For struct HandPhysicsInfo */
 #include "MagicHand.h"        /* For struct GMagicHand */
 
 #include <chlasm/Enum.h> /* For enum SPELL_SEED_TYPE */
@@ -27,14 +28,6 @@ class Object;
 struct PSysProcessInfo;
 class Spell;
 class SpellSeed;
-
-struct HandPhysicsInfo
-{
-	LHPoint ThrowVelocity;
-	LHPoint ThrowAngularVelocity;
-	LHPoint HandPos;
-	LHPoint HandAngles;
-};
 
 class GInterfaceStatus : public GameThingWithPos
 {
@@ -120,12 +113,16 @@ public:
 	MapCoords& GetHandCollide() { return Pos; }
 	// BW1W120 inlined BW1M119 01099000
 	LHPoint& GetHandPos() { return ReportedHandPos; }
+	// BW1W120 inlined BW1M119 01091c10
+	LHPoint* GetHandVelocity() { return &HandVelocity; }
 	// BW1W120 inlined BW1M119 01077a90
 	bool ObjectHeldInHand() { return HandHoldingSomething; }
 	// BW1W120 inlined BW1M119 inlined
 	long GetMultiPickupTicks() { return MultiPickupTicks; }
 	// BW1W120 005dba00 BW1M119 01376eb0
 	void SetToZero(GInterface* param_1);
+	// BW1W120 005dbb40 BW1M119 01376d00
+	void SetCameraAndHandToPointToCitadel();
 	// BW1W120 005dc130 BW1M119 01077b40
 	Object* GetFirstObjectInCurrentHand();
 	// BW1W120 005dc2f0 BW1M119 0107d890
