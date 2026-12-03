@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - main
+      - fork-check/lh3dmath-stock-generator-20261203
     paths:
       - '**.hpp'
       - '**.cpp'
