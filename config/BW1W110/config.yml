@@ -127,7 +127,20 @@ block_relocations:
   - source: 0x0085B4DB
   - source: 0x0085C008
 
+# Packed RGB immediates in SmokyStuff::Process.
+  - source: 0x00813E01
+# Packed RGB immediates used by EclairagePublic::DrawAllFinal.
+  - source: 0x0081342E
+  - source: 0x00813450
 add_relocations:
+  - source: 0x0080FA18
+    type: x86_abs32
+    target: '_?s_uv@?1??Open@LH3DFeetShadow@@SAXXZ@4PAY01MA'
+    addend: 0x24
+  - source: 0x0080FA4F
+    type: x86_abs32
+    target: '?g_list_uv@LH3DFeetShadow@@2PAMA'
+    addend: 0x84
 # GAbodeInfo::Find compares against AbodeInfos' tribe_type field one past the end.
   - source: 0x004059B1
     type: x86_abs32
@@ -1817,6 +1830,12 @@ add_relocations:
   - source: 0x0098DF1C
     type: x86_abs32
     target: '?InteractsWithPhysicsObjects@SpellIcon@@UAE_NXZ'
+  - source: 0x009AEA88
+    type: x86_abs32
+    target: '$T60142'
+  - source: 0x0082655F
+    type: x86_abs32
+    target: '__real@4@3ffaa3d70a0000000000'
 # adj_fdiv.obj: references the object relocates but dtk leaves unrelocated.
   - source: 0x00C1EF6E
     type: x86_abs32
@@ -2010,6 +2029,76 @@ add_relocations:
   - source: 0x00C1F06A
     type: x86_abs32
     target: 'label63'
+# LH3DDivers exception-handling unwind maps and their cleanup actions.
+  - source: 0x009AE940
+    type: x86_abs32
+    target: 'lbl_009AE958'
+  - source: 0x009AE95C
+    type: x86_abs32
+    target: 'fn_00897E10'
+  - source: 0x009AE964
+    type: x86_abs32
+    target: 'fn_00897E1B'
+  - source: 0x009AE970
+    type: x86_abs32
+    target: 'lbl_009AE988'
+  - source: 0x009AE98C
+    type: x86_abs32
+    target: 'fn_00897E30'
+  - source: 0x009AE998
+    type: x86_abs32
+    target: 'lbl_009AE9B0'
+  - source: 0x009AE9B4
+    type: x86_abs32
+    target: 'fn_00897E50'
+  - source: 0x009AE9C0
+    type: x86_abs32
+    target: 'lbl_009AE9D8'
+  - source: 0x009AE9DC
+    type: x86_abs32
+    target: 'fn_00897E70'
+  - source: 0x009AE9E4
+    type: x86_abs32
+    target: 'fn_00897E7B'
+  - source: 0x009AE9F0
+    type: x86_abs32
+    target: 'lbl_009AEA08'
+  - source: 0x009AEA0C
+    type: x86_abs32
+    target: 'fn_00897E90'
+  - source: 0x009AEA14
+    type: x86_abs32
+    target: 'fn_00897E9B'
+  - source: 0x009AEA1C
+    type: x86_abs32
+    target: 'fn_00897EA6'
+  - source: 0x009AEA24
+    type: x86_abs32
+    target: 'fn_00897EB1'
+  - source: 0x009AEA30
+    type: x86_abs32
+    target: 'lbl_009AEA48'
+  - source: 0x009AEA4C
+    type: x86_abs32
+    target: 'fn_00897ED0'
+# LH3DWetFeet::Add compares a running corner member pointer against its end.
+  - source: 0x0080F5EB
+    type: x86_abs32
+    target: '_?corners@?4??Add@LH3DWetFeet@@SAXPAULHPoint@@MMJH@Z@4PAU3@A'
+    addend: 0x38
+# The lantern loops compare the offset cursor against the end of g_off.
+  - source: 0x00813212
+    type: x86_abs32
+    target: '?g_off@EclairagePublic@@2PAJA'
+    addend: 0xc
+  - source: 0x0081346D
+    type: x86_abs32
+    target: '?g_off@EclairagePublic@@2PAJA'
+    addend: 0xc
+# Fish::ComputePos multiplies by the packed 25.0f animation speed.
+  - source: 0x00814794
+    type: x86_abs32
+    target: '__real@4@4003c800000000000000'
 force_size: 0x00902a0b
 linker_version: "6.0"
 safe_disc_version: "2.30.33"

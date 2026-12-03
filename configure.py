@@ -164,7 +164,7 @@ if not config.non_matching:
 
 # Tool versions
 config.binutils_tag = "2.42-2"
-config.dtk_tag = "v0.0.35"
+config.dtk_tag = "v0.0.36"
 config.objdiff_tag = "v3.7.2"
 config.sjiswrap_tag = "v1.2.2"
 config.wibo_tag = "1.2.0"
@@ -281,6 +281,7 @@ if config.version == "BW1W100":
         "?GetWorshipSpeed@WorshipSite@@QAEMXZ",
         "?AddVillagerRequestingToGoHome@WorshipSite@@QAEXPAVVillager@@@Z",
         "?WriteSegment@LHFile@@QAEIPAULHSegment@@@Z",
+        "?SetDriver@LHScreen@@QAEXK@Z",
         "?BrushRadius@RandomBuildingPlacement@@2MA",
         "?BrushDepth@RandomBuildingPlacement@@2MA",
         "?BrushWidth@RandomBuildingPlacement@@2MA",
@@ -461,13 +462,18 @@ if config.version == "BW1WCI":
         # ___threadhandle, mlock.obj's _lockerr_exit, winsig.obj's signal,
         # winxfltr.obj's _XcptFilter, a_loc.obj's and w_loc.obj's
         # ___crtGetLocaleInfo, and the math error handlers of fpexcept.obj and
-        # ldexp.obj, which are not linked; and LHFile's AllocSegDataMem, the only
-        # user of LHLog's LH_LOG_NO_MEMORY_TEXT, which the DLL does not import
+        # ldexp.obj, which are not linked; LHFile's AllocSegDataMem, the only
+        # user of LHLog's LH_LOG_NO_MEMORY_TEXT, which the DLL does not import;
+        # and LHOSFile's directory, rename, delete and LHLoadData functions (it was
+        # built with /Gy), which zlib's uncompress, not linked, and the file
+        # functions below only serve
         *(f"/alternatename:{_name}=__imp__ExitProcess@4" for _name in (
             "__imp__CreateThread@24", "__imp__ResumeThread@4", "__imp__GetCurrentThread@0",
             "__imp__FatalAppExitA@8", "__imp__SetConsoleCtrlHandler@8", "__imp__UnhandledExceptionFilter@4",
-            "__imp__GetLocaleInfoA@16", "__imp__GetLocaleInfoW@16", "__imp_?LH_LOG_NO_MEMORY_TEXT@@3PADA")),
-        *(f"/alternatename:{_name}=_abort" for _name in ("__except1", "__except2", "__handle_qnan1", "__handle_qnan2", "_ldexp")),
+            "__imp__GetLocaleInfoA@16", "__imp__GetLocaleInfoW@16", "__imp_?LH_LOG_NO_MEMORY_TEXT@@3PADA",
+            "__imp__FindFirstFileA@8", "__imp__FindNextFileA@8", "__imp__FindClose@4", "__imp__MoveFileA@8",
+            "__imp__DeleteFileA@4", "__imp__CoFileTimeToDosDateTime@12")),
+        *(f"/alternatename:{_name}=_abort" for _name in ("__except1", "__except2", "__handle_qnan1", "__handle_qnan2", "_ldexp", "_uncompress")),
     ]
 # The links whose image link.exe built with /OPT:ICF: LHLog's in every version,
 # runblack 1.00's (built with /Gy, below) and Creature Isle's LHAudio. Every other
@@ -478,6 +484,9 @@ if config.version == "BW1W100":
     config.icf_links.append("runblack")
 if config.version == "BW1WCI":
     config.icf_links.append("LHAudio")
+    # Built with /Gy, the LHFile and LHAudio units' static LHLogDebugBreak copies are COMDATs:
+    # the fold kept LHOSFile's, which every other unit calls.
+    config.icf_static_folds["LHAudio"] = ["?LHLogDebugBreak@@YAXXZ"]
 config.reconfig_deps = []
 
 # Post-link patch: applies version-specific binary fixups after linking,
@@ -492,10 +501,16 @@ _module_patched = [f"{_out}/{m}.dll" for m in _modules]
 # exe so dtk/lld see pristine linker output (see docs/transformations.md).
 _decrypted = f"orig/{config.version}/" + {"BW1WCI": "CreatureIsle-decrypted.exe"}.get(config.version, "runblack-decrypted.exe")
 _preprocessed = f"{_out}/runblack-preprocessed.exe"
+_padding_tables = sorted(p.as_posix() for p in Path("config").glob("*/padding.txt"))
+_predtk_args = ""
+_predtk_deps = ["tools/pre_dtk_patch.py"]
+if config.version == "BW1W130":
+    _predtk_args = " --padding-range config/BW1W130/padding.txt 0x008234B0 0x00830280"
+    _predtk_deps += ["tools/post_link_patch.py", "config/BW1W130/padding.txt"]
 config.custom_build_rules = [
     {
         "name": "predtk",
-        "command": f"$python tools/pre_dtk_patch.py $in $out",
+        "command": f"$python tools/pre_dtk_patch.py $in $out{_predtk_args}",
         "description": "PREDTK $out",
     },
     {
@@ -514,8 +529,6 @@ config.custom_build_rules = [
         "description": "PATCH $in",
     },
 ]
-# post_link_patch.py reads every version's padding table (config/<version>/padding.txt).
-_padding_tables = sorted(p.as_posix() for p in Path("config").glob("*/padding.txt"))
 _msvc_dir = f"{(config.compilers_path or Path('build/compilers')).as_posix()}/{config.linker_version}"
 _patch_stamp = f"{_out}/patched_compiler_headers"
 config.custom_build_steps = {
@@ -524,7 +537,7 @@ config.custom_build_steps = {
             "outputs": _preprocessed,
             "rule": "predtk",
             "inputs": _decrypted,
-            "implicit": ["tools/pre_dtk_patch.py"],
+            "implicit": _predtk_deps,
         },
     ],
     "pre-compile": [
@@ -751,6 +764,10 @@ if config.version == "BW1W100":
 
 # The LHFile library objects LHaudiodllR.dll links.
 cflags_lhfile_audio = [f for f in cflags_lhaudio if f != "/DLH_AUDIO_EXPORTS"]
+# Creature Isle's was built with /Gy: the DLL's /OPT:REF link dropped every LHOSFile function
+# nothing calls (Position, Seek, Write, the directory functions, LHLoadData and LHSaveData).
+if config.version == "BW1WCI":
+    cflags_lhfile_audio.append("/Gy")
 
 # The zlib 1.1.3 objects it links for LHFile's compressed segments: the inflate side only.
 # The DLL is the same file in every version, so src/zlib's 1.00 executable cuts stay out.
@@ -975,7 +992,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/CreatureDirectControl.cpp"),
             GameCodeObject(Matching, "Black/CreatureDump.cpp"),
             GameCodeObject(Matching, "Black/CreatureEmpathy.cpp"),
-            GameCodeObject(NonMatching, "Black/CreatureFace.cpp"),
+            GameCodeObject(Matching, "Black/CreatureFace.cpp"),
             GameCodeObject(NonMatching, "Black/CreatureHelp.cpp"),
             GameCodeObject(NonMatching, "Black/CreatureInitialLesson.cpp"),
             GameCodeObject(Matching, "Black/CreatureLeash.cpp"),
@@ -1914,7 +1931,7 @@ config.libs = [
             AudioObject(Matching, "Lionhead/LHAudio/ver7.0/Version.cpp"),
             # LHFile ver3.0, built with asserts, linked from its static library.
             Object(Matching, "LHAudio/LHFile/ver3.0/LHFile.cpp", source="Lionhead/LHFile/ver3.0/LHFile.cpp", cflags=cflags_lhfile_audio),
-            Object(MatchingFor("BW1W100", "BW1W110", "BW1W120", "BW1W130"), "LHAudio/LHFile/ver3.0/LHOSFile.cpp", source="Lionhead/LHFile/ver3.0/LHOSFile.cpp", cflags=cflags_lhfile_audio),
+            Object(Matching, "LHAudio/LHFile/ver3.0/LHOSFile.cpp", source="Lionhead/LHFile/ver3.0/LHOSFile.cpp", cflags=cflags_lhfile_audio),
             Object(MatchingFor("BW1W100", "BW1W110", "BW1W120", "BW1W130"), "LHAudio/zlib/uncompr.c", source="zlib/uncompr.c", cflags=cflags_zlib_audio, progress_category="sdk"),
             Object(MatchingFor("BW1W100", "BW1W110", "BW1W120", "BW1W130"), "LHAudio/zlib/inflate.c", source="zlib/inflate.c", cflags=cflags_zlib_audio, progress_category="sdk"),
             Object(MatchingFor("BW1W100", "BW1W110", "BW1W120", "BW1W130"), "LHAudio/zlib/infblock.c", source="zlib/infblock.c", cflags=cflags_zlib_audio, progress_category="sdk"),
