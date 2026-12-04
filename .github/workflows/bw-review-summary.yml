@@ -1,0 +1,90 @@
+name: BW1 review summary
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_sha:
+        description: Exact base checkout SHA
+        required: true
+        type: string
+      candidate_sha:
+        description: Exact candidate checkout SHA from its Build job
+        required: true
+        type: string
+      base_run:
+        description: Base Build run ID if available
+        type: string
+      candidate_run:
+        description: Candidate Build run ID
+        required: true
+        type: string
+      unit:
+        description: Exact objdiff unit name
+        required: true
+        type: string
+      tu:
+        description: Exact splits.txt TU name
+        required: true
+        type: string
+      module:
+        description: DLL config folder for a non-main module
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  preview:
+    if: github.repository == 'boltz/bw1-decomp' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out reviewed summary tools
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/bw-projections
+
+      - name: Compare existing Build artifacts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ inputs.base_sha }}
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          BASE_RUN: ${{ inputs.base_run }}
+          CANDIDATE_RUN: ${{ inputs.candidate_run }}
+          UNIT: ${{ inputs.unit }}
+          TU: ${{ inputs.tu }}
+          MODULE: ${{ inputs.module }}
+        run: |
+          if [[ ! $BASE_SHA =~ ^[a-f0-9]{40}$ || ! $CANDIDATE_SHA =~ ^[a-f0-9]{40}$ ]]; then
+            echo 'Supply full lowercase checkout SHAs.' >&2
+            exit 2
+          fi
+          if [[ ! $CANDIDATE_RUN =~ ^[1-9][0-9]*$ || ( -n $BASE_RUN && ! $BASE_RUN =~ ^[1-9][0-9]*$ ) ]]; then
+            echo 'Supply positive Build run IDs.' >&2
+            exit 2
+          fi
+
+          review_dir=$(mktemp -d "$RUNNER_TEMP/bw-review.XXXXXX")
+          adapter="$GITHUB_WORKSPACE/tools/bw-projections"
+          git init --bare -q "$review_dir/git"
+          git -C "$review_dir/git" fetch --no-tags --depth=2 \
+            "https://github.com/$GITHUB_REPOSITORY.git" "$BASE_SHA" "$CANDIDATE_SHA"
+
+          python3 "$adapter/capture_reports.py" --repository "$GITHUB_REPOSITORY" \
+            --run "$CANDIDATE_RUN" --checkout "$CANDIDATE_SHA" --output "$review_dir/candidate"
+          summary_args=(--after "$review_dir/candidate")
+          if [[ -n $BASE_RUN ]]; then
+            python3 "$adapter/capture_reports.py" --repository "$GITHUB_REPOSITORY" \
+              --run "$BASE_RUN" --checkout "$BASE_SHA" --output "$review_dir/base"
+            summary_args+=(--before "$review_dir/base")
+          fi
+          if [[ -n $MODULE ]]; then
+            summary_args+=(--module "$MODULE")
+          fi
+          python3 "$adapter/job_summary.py" --repo "$review_dir/git" \
+            --before-sha "$BASE_SHA" --after-sha "$CANDIDATE_SHA" --unit "$UNIT" --tu "$TU" \
+            "${summary_args[@]}" > "$review_dir/summary.md"
+          cat "$review_dir/summary.md" >> "$GITHUB_STEP_SUMMARY"
