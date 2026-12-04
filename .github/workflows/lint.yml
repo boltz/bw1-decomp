@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - main
+      - fork-check/creature-show-lesson-20261204
     paths:
       - '**.hpp'
       - '**.cpp'
