@@ -35,7 +35,7 @@ def provenance(label, side, parents=()):
         if commit(manifest.get("head")):
             kind += f" (PR head {code(manifest['head'])})"
     else:
-        kind = {"push": "Build push", "merge_group": "Merge queue Build"}[event]
+        kind = {"push": "Build push", "merge_group": "Merge queue Build", "workflow_dispatch": "Manual Build"}[event]
     return f"- {label} {code(sha)} · {kind} · {run_link(manifest)}"
 
 
@@ -115,7 +115,8 @@ def render_summary(tu, base, tip, parents, splits, split_unknown):
         profiles = [version for version in WINDOWS if regressions[version] or
                     any(note.startswith("Regression ") for note in sections[version])]
         lines.append(f"- **Regressions** · {loss_count} matching or linkage findings and "
-                     f"{section_loss_count} section findings in {', '.join(profiles)}. See the details below.")
+                     f"{section_loss_count} section {'finding' if section_loss_count == 1 else 'findings'} "
+                     f"in {', '.join(profiles)}. See the details below.")
     elif not compared:
         lines.append("- No paired TU measurements available for a regression verdict.")
     else:

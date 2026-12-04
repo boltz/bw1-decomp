@@ -57,7 +57,7 @@ def load_manifest(folder, expected):
     if not commit(expected) or data["checkout"] != expected:
         raise InputError("Manifest checkout does not match the requested BW1 revision")
     if not (positive(data["run"]) and positive(data["attempt"]) and
-            data["event"] in {"push", "pull_request", "merge_group"} and
+            data["event"] in {"push", "pull_request", "merge_group", "workflow_dispatch"} and
             isinstance(data["profiles"], dict)):
         raise InputError("Invalid report provenance")
     return data

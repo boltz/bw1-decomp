@@ -1,6 +1,9 @@
 name: BW1 review summary
 
 on:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
   workflow_dispatch:
     inputs:
       base_sha:
@@ -36,12 +39,18 @@ permissions:
 
 jobs:
   preview:
-    if: github.repository == 'boltz/bw1-decomp' && github.ref_name == github.event.repository.default_branch
+    if: >-
+      github.repository == 'boltz/bw1-decomp' &&
+      github.ref_name == github.event.repository.default_branch &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        contains(github.event.workflow_run.pull_requests.*.number, 33)))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Check out reviewed summary tools
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
           sparse-checkout: tools/bw-projections
@@ -58,6 +67,27 @@ jobs:
           TU: ${{ inputs.tu }}
           MODULE: ${{ inputs.module }}
         run: |
+          review_dir=$(mktemp -d "$RUNNER_TEMP/bw-review.XXXXXX")
+          adapter="$GITHUB_WORKSPACE/tools/bw-projections"
+          git init --bare -q "$review_dir/git"
+          candidate_attempt=()
+          base_attempt=()
+          if [[ $GITHUB_EVENT_NAME == workflow_run ]]; then
+            python3 "$adapter/pilot_inputs.py" --repository "$GITHUB_REPOSITORY" --pr 33 \
+              --event "$GITHUB_EVENT_PATH" --git-dir "$review_dir/git" > "$review_dir/pair.json"
+            BASE_SHA=$(jq -er .base_sha "$review_dir/pair.json")
+            CANDIDATE_SHA=$(jq -er .candidate_sha "$review_dir/pair.json")
+            BASE_RUN=$(jq -r '.base_run // empty' "$review_dir/pair.json")
+            CANDIDATE_RUN=$(jq -er .candidate_run "$review_dir/pair.json")
+            candidate_attempt=(--attempt "$(jq -er .candidate_attempt "$review_dir/pair.json")")
+            if [[ -n $BASE_RUN ]]; then
+              base_attempt=(--attempt "$(jq -er .base_attempt "$review_dir/pair.json")")
+            fi
+            UNIT=runblack/Black/Game
+            TU=Black/Game.cpp
+            MODULE=
+          fi
+
           if [[ ! $BASE_SHA =~ ^[a-f0-9]{40}$ || ! $CANDIDATE_SHA =~ ^[a-f0-9]{40}$ ]]; then
             echo 'Supply full lowercase checkout SHAs.' >&2
             exit 2
@@ -67,18 +97,19 @@ jobs:
             exit 2
           fi
 
-          review_dir=$(mktemp -d "$RUNNER_TEMP/bw-review.XXXXXX")
-          adapter="$GITHUB_WORKSPACE/tools/bw-projections"
-          git init --bare -q "$review_dir/git"
-          git -C "$review_dir/git" fetch --no-tags --depth=2 \
-            "https://github.com/$GITHUB_REPOSITORY.git" "$BASE_SHA" "$CANDIDATE_SHA"
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
+            git -C "$review_dir/git" fetch --no-tags --depth=2 \
+              "https://github.com/$GITHUB_REPOSITORY.git" "$BASE_SHA" "$CANDIDATE_SHA"
+          fi
 
           python3 "$adapter/capture_reports.py" --repository "$GITHUB_REPOSITORY" \
-            --run "$CANDIDATE_RUN" --checkout "$CANDIDATE_SHA" --output "$review_dir/candidate"
+            --run "$CANDIDATE_RUN" --checkout "$CANDIDATE_SHA" --output "$review_dir/candidate" \
+            "${candidate_attempt[@]}"
           summary_args=(--after "$review_dir/candidate")
           if [[ -n $BASE_RUN ]]; then
             python3 "$adapter/capture_reports.py" --repository "$GITHUB_REPOSITORY" \
-              --run "$BASE_RUN" --checkout "$BASE_SHA" --output "$review_dir/base"
+              --run "$BASE_RUN" --checkout "$BASE_SHA" --output "$review_dir/base" \
+              "${base_attempt[@]}"
             summary_args+=(--before "$review_dir/base")
           fi
           if [[ -n $MODULE ]]; then

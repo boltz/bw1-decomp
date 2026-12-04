@@ -37,22 +37,36 @@ def checkout_log(repository, job):
     return logged_checkout(b"\n".join(lines))
 
 
-def capture(repository, run_id, checkout, output):
-    run = json.loads(api(repository, f"runs/{run_id}"))
+def build_run(repository, run_id, attempt=None):
+    path = f"runs/{run_id}"
+    if attempt is not None:
+        path += f"/attempts/{attempt}"
+    return json.loads(api(repository, path))
+
+
+def attempt_jobs(repository, run_id, attempt):
+    data = json.loads(api(repository, f"runs/{run_id}/attempts/{attempt}/jobs?per_page=100"))
+    if data["total_count"] > 100:
+        raise ValueError("Too many jobs to identify a unique profile")
+    return data["jobs"]
+
+
+def capture(repository, run_id, checkout, output, attempt=None):
+    run = build_run(repository, run_id, attempt)
     event = run["event"]
-    if event not in {"push", "pull_request", "merge_group"} or run["path"] != ".github/workflows/build.yml":
+    if event not in {"push", "pull_request", "merge_group", "workflow_dispatch"} or run["path"] != ".github/workflows/build.yml":
         raise ValueError("Expected a BW1 Build run")
     if (event == "push" and run["head_sha"] != checkout) or run["status"] != "completed":
         raise ValueError("Build run revision differs from the requested checkout, or the run is incomplete")
     attempt = run["run_attempt"]
-    jobs = json.loads(api(repository, f"runs/{run_id}/attempts/{attempt}/jobs?per_page=100"))
+    jobs = attempt_jobs(repository, run_id, attempt)
     listing = json.loads(api(repository, f"runs/{run_id}/artifacts?per_page=100"))
-    if any(x["total_count"] > 100 for x in (jobs, listing)):
-        raise ValueError("Too many results to identify a unique job or artifact")
+    if listing["total_count"] > 100:
+        raise ValueError("Too many results to identify a unique artifact")
     output.mkdir()
 
     def profile(version):
-        candidates = [job for job in jobs["jobs"] if job["name"] == f"build ({version})"]
+        candidates = [job for job in jobs if job["name"] == f"build ({version})"]
         if len(candidates) != 1:
             return version, {"release": "not run", "report": "missing"}
         job = candidates[0]
@@ -95,9 +109,10 @@ if __name__ == "__main__":
     parser.add_argument("--repository", default="openblack/bw1-decomp")
     parser.add_argument("--run", type=int, required=True)
     parser.add_argument("--checkout", required=True)
+    parser.add_argument("--attempt", type=int, help="Exact run attempt, defaults to the latest")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if not re.fullmatch(r"[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+", args.repository) or not re.fullmatch(
-            r"[0-9a-f]{40}", args.checkout) or args.run < 1:
+            r"[0-9a-f]{40}", args.checkout) or args.run < 1 or (args.attempt is not None and args.attempt < 1):
         parser.error("Expected an owner/repo, a positive run ID, and a full checkout SHA")
-    capture(args.repository, args.run, args.checkout, args.output)
+    capture(args.repository, args.run, args.checkout, args.output, args.attempt)
