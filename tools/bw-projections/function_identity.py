@@ -67,6 +67,9 @@ def revision_renames(repo, before, after, module, tu):
         old, new = old_profiles[version].unit, new_profiles[version].unit
         if old is None or new is None:
             continue
+        namespace = (module or "runblack").casefold()
+        if any(unit["name"].partition("/")[0].casefold() != namespace for unit in (old, new)):
+            continue
         old_rows, new_rows = old["functions"], new["functions"]
         if not exclusive_names(old_rows, new_rows) or not exclusive_names(new_rows, old_rows):
             continue
