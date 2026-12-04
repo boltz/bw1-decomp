@@ -44,12 +44,13 @@ void build_inv_sqrt_table()
 
 float FastInverseSqrt(float value)
 {
-	uint32_t bits;
-	memcpy(&bits, &value, sizeof(bits));
-	uint32_t index = (bits >> 14) & INV_SQRT_TABLE_INDEX_MASK;
-	uint32_t exponent = bits & FLOAT_EXPONENT_MASK;
-	uint32_t result = (((INV_SQRT_EXPONENT_BIAS - exponent) >> 1) & FLOAT_EXPONENT_MASK) | InverseSqrtTable[index];
-	memcpy(&value, &result, sizeof(value));
+	uint32_t valueBits;
+	memcpy(&valueBits, &value, sizeof(valueBits));
+	uint32_t tableIndex = (valueBits >> 14) & INV_SQRT_TABLE_INDEX_MASK;
+	uint32_t exponentBits = valueBits & FLOAT_EXPONENT_MASK;
+	uint32_t inverseExponentBits = ((INV_SQRT_EXPONENT_BIAS - exponentBits) >> 1) & FLOAT_EXPONENT_MASK;
+	uint32_t inverseBits = inverseExponentBits | InverseSqrtTable[tableIndex];
+	memcpy(&value, &inverseBits, sizeof(value));
 	return value;
 }
 
