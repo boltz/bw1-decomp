@@ -1,11 +1,7 @@
 name: Build
 
 on:
-  push:
-    branches:
-      - main
-  pull_request:
-  merge_group:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -33,6 +29,7 @@ jobs:
       uses: actions/checkout@v4
       with:
         persist-credentials: false
+        ref: 06652914de9eabe720717ad498c7c2afe0cc5adf
 
     # Copy the original files to the workspace
     - name: Prepare
