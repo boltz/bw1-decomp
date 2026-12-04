@@ -389,6 +389,7 @@ if config.version == "BW1W100":
     config.base_ldflags.append(
         "/alternatename:?HasTimeElapsedSinceCategoryTriggered@HelpSystem@@QBEHW4HELP_SET_CATEGORY@@M@Z=_abort"
     )
+    config.base_ldflags.append("/alternatename:?ForceMeToActOnObject@Creature@@QAEXPAVGameThingWithPos@@@Z=_abort")
 # LHLogR.dll's project links without /DEBUG: unlike LHAudio (but for Creature
 # Isle's, below), LHMultiplayer, LHDialog (and runblack from 1.10 on) it has no
 # debug directory in any version. Without /DEBUG, link.exe (6.0 and VS.NET 2002's
@@ -1048,7 +1049,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/CreatureRespond.cpp"),
             GameCodeObject(NonMatching, "Black/CreatureScript.cpp"),
             GameCodeObject(NonMatching, "Black/CreatureSelect.cpp"),
-            GameCodeObject(NonMatching, "Black/CreatureShowLesson.cpp"),
+            GameCodeObject(Matching, "Black/CreatureShowLesson.cpp"),
             GameCodeObject(Matching, "Black/CreatureSigmoid.cpp"),
             GameCodeObject(NonMatching, "Black/CreatureSpell.cpp"),
             GameCodeObject(Matching, "Black/CreatureSubAction.cpp"),
