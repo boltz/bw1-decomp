@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import sys
 
+from function_identity import revision_renames
 from match_status import METRICS, commit, compare, load_side, valid_selection
 from symbol_map import InputError, POLICY_REV, WINDOWS, git_blob, label_address, read_splits
 from symbol_map import selected_split_ranges
@@ -86,7 +87,8 @@ def split_owner(state):
     return ", ".join(code(owner) for owner in owners) + (" (overlap)" if status == "overlap" else "")
 
 
-def render_summary(tu, base, tip, parents, splits, split_unknown):
+def render_summary(tu, base, tip, parents, splits, split_unknown, renames=None):
+    renames = renames or {}
     rows = []
     regressions, sections, improvements = defaultdict(list), defaultdict(list), defaultdict(list)
     missing, failures = [], []
@@ -99,7 +101,7 @@ def render_summary(tu, base, tip, parents, splits, split_unknown):
             missing.append(version)
         if new.release == "failed":
             failures.append(version)
-        losses, changes, section_notes = compare(old, new)
+        losses, changes, section_notes = compare(old, new, renames.get(version, ()))
         regressions[version] = losses
         improvements[version] = changes
         sections[version] = section_notes
@@ -121,6 +123,10 @@ def render_summary(tu, base, tip, parents, splits, split_unknown):
         lines.append("- No paired TU measurements available for a regression verdict.")
     else:
         lines.append(f"- No matching, linkage or section regressions in {compared} compared profiles.")
+    rename_count = sum(map(len, renames.values()))
+    if rename_count:
+        noun = "change" if rename_count == 1 else "changes"
+        lines.append(f"- **Confirmed symbol {noun}** · {rename_count} paired report rows. See the function details below.")
     if failures:
         lines.append(f"- **Candidate release check failed** · {', '.join(failures)}.")
     if missing:
@@ -187,7 +193,8 @@ def main():
         tip = load_side(args.repo, args.after_sha, args.after, args.unit, args.tu, args.module)
         parents = git_blob(args.repo, "show", "--no-patch", "--format=%P", tip[0]).split()
         splits, unknown = split_changes(args.repo, base[0], tip[0], args.module, args.tu)
-        summary = render_summary(args.tu, base, tip, parents, splits, unknown)
+        renames = revision_renames(args.repo, base, tip, args.module, args.tu)
+        summary = render_summary(args.tu, base, tip, parents, splits, unknown, renames)
         if len(summary.encode()) > SUMMARY_LIMIT:
             raise InputError("Summary exceeds GitHub's 1 MiB limit for a step")
         sys.stdout.write(summary)

@@ -11,6 +11,7 @@ import re
 import sys
 import tempfile
 
+from function_identity import revision_renames
 from symbol_map import NAME, POLICY_REV, SAFE_LABEL, SECTION, UPSTREAM, WINDOWS, InputError
 from symbol_map import git_blob, relative_name, resolve_revision, split_gaps
 
@@ -91,6 +92,9 @@ def report_items(unit, field):
                "fuzzy_match_percent": score(item.get("fuzzy_match_percent", 0))}
         if is_function:
             row["address"] = count(item.get("address", 0))
+            virtual = item.get("metadata", {}).get("virtual_address")
+            if virtual is not None:
+                row["virtual_address"] = count(virtual)
         records.append(row)
     return records, omissions
 
@@ -192,7 +196,7 @@ def display_linkage(unit):
     return {True: "linked", False: "unlinked", None: "unknown"}[unit["metadata"].get("complete")]
 
 
-def compare(old, new):
+def compare(old, new, renames=()):
     losses = []
     demoted = old.config == "Matching" and new.config == "NonMatching"
     if demoted and new.state != "absent in this profile":
@@ -204,7 +208,14 @@ def compare(old, new):
             return losses, ["TU added to profile"], []
         return losses, [], []
     name = old.unit["name"]
-    result = regress.compare_reports({"units": [old.unit]}, {"units": [new.unit]}, [name])
+    old_names = {rename.new_name: rename.old_name for rename in renames}
+    comparable = new.unit
+    if old_names:
+        comparable = {**new.unit, "functions": [
+            {**func, "name": old_names[func["name"]]} if func["name"] in old_names else func
+            for func in new.unit["functions"]
+        ]}
+    result = regress.compare_reports({"units": [old.unit]}, {"units": [comparable]}, [name])
     row = result["units"][0]
     changes, sections = [], []
     if old.unit["metadata"].get("complete") is True and new.unit["metadata"].get("complete") is False:
@@ -215,7 +226,16 @@ def compare(old, new):
             losses.append(f"{key}  {before} -> {after} bytes")
     lost_functions = {(entry["name"], entry["before"], entry["after"])
                       for entry in result["regressions"] if entry["kind"].startswith("function_")}
+    renamed_names = set(old_names.values())
+    for rename in renames:
+        text = (f"Symbol change {rename.section} 0x{rename.address:08X}  "
+                f"{rename.old_name} -> {rename.new_name}  "
+                f"{describe_score(rename.before)} -> {describe_score(rename.after)}")
+        destination = losses if (rename.old_name, rename.before, rename.after) in lost_functions else changes
+        destination.append(text)
     for change in row["functions"]:
+        if change["name"] in renamed_names:
+            continue
         scores = change["score_percent"]
         before, after = scores["before"], scores["after"]
         name = change["name"]
@@ -262,7 +282,9 @@ def profile_text(profile, previous=None):
     return "\n".join(lines)
 
 
-def snapshots(unit, manifests, profiles):
+def snapshots(unit, manifests, profiles, renames=None):
+    renames = renames or {}
+
     def output(key, label, text):
         return {"id": key, "kind": "output", "label": label, "data": {"text": text}}
     entities = [[], []]
@@ -278,7 +300,7 @@ def snapshots(unit, manifests, profiles):
         old, new = (profile[version] for profile in profiles)
         for side, item in enumerate((old, new)):
             entities[side].append(output(f"{index:02}.{version}", version, profile_text(item, old if side else None)))
-        losses, changes, sections = compare(old, new)
+        losses, changes, sections = compare(old, new, renames.get(version, ()))
         if any(p.state.startswith("not compared") for p in (old, new)):
             missing.append(version)
         different |= profile_text(old) != profile_text(new) or bool(losses or changes or sections)
@@ -350,13 +372,12 @@ def main():
     args = parser.parse_args()
     if not valid_selection(args.unit, args.tu, args.module):
         parser.error("The objdiff unit must identify the same TU as --tu, with a valid module name")
-    profiles, manifests = [], []
     try:
-        for folder, revision in ((args.before, args.before_sha), (args.after, args.after_sha)):
-            _, manifest, profile = load_side(args.repo, revision, folder, args.unit, args.tu, args.module)
-            manifests.append(manifest)
-            profiles.append(profile)
-        before, after = snapshots(args.unit, manifests, profiles)
+        baseline = load_side(args.repo, args.before_sha, args.before, args.unit, args.tu, args.module)
+        candidate = load_side(args.repo, args.after_sha, args.after, args.unit, args.tu, args.module)
+        renames = revision_renames(args.repo, baseline, candidate, args.module, args.tu)
+        manifests = baseline[1], candidate[1]
+        before, after = snapshots(args.unit, manifests, (baseline[2], candidate[2]), renames)
         args.output.mkdir()
         (args.output / "before.json").write_bytes(before)
         (args.output / "after.json").write_bytes(after)
