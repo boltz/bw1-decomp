@@ -1,6 +1,7 @@
 #include "UtilsMath.h"
 
 #include <math.h> /* For fabsf, sqrt */
+#include <string.h>
 
 #include <Lionhead/LH3DLib/development/LH3DMath.h> /* For hypotenuse, LH_SIN_TABLE_ONE */
 
@@ -23,24 +24,32 @@ void build_inv_sqrt_table()
 		InverseSqrtTableInitialised = true;
 		for (int i = 0; i < (int)ARRAY_SIZE(InverseSqrtTable); i++)
 		{
-			float value = 1.0f;
-			*(uint32_t*)&value =
-				(*(uint32_t*)&value & INV_SQRT_TABLE_KEEP_BITS) | ((i & INV_SQRT_TABLE_INDEX_MASK) << 14);
+			float    value = 1.0f;
+			uint32_t valueBits;
+			memcpy(&valueBits, &value, sizeof(valueBits));
+			valueBits = (valueBits & INV_SQRT_TABLE_KEEP_BITS) | ((i & INV_SQRT_TABLE_INDEX_MASK) << 14);
+			memcpy(&value, &valueBits, sizeof(value));
 			float inverse = 1.0f / (float)sqrt(value);
 			if (inverse == 1.0f)
 				InverseSqrtTable[i] = INV_SQRT_TABLE_MANTISSA;
 			else
-				InverseSqrtTable[i] = *(uint32_t*)&inverse & INV_SQRT_TABLE_MANTISSA;
+			{
+				uint32_t inverseBits;
+				memcpy(&inverseBits, &inverse, sizeof(inverseBits));
+				InverseSqrtTable[i] = inverseBits & INV_SQRT_TABLE_MANTISSA;
+			}
 		}
 	}
 }
 
 float FastInverseSqrt(float value)
 {
-	uint32_t bits = *(uint32_t*)&value;
+	uint32_t bits;
+	memcpy(&bits, &value, sizeof(bits));
+	uint32_t index = (bits >> 14) & INV_SQRT_TABLE_INDEX_MASK;
 	uint32_t exponent = bits & FLOAT_EXPONENT_MASK;
-	*(uint32_t*)&value = (((INV_SQRT_EXPONENT_BIAS - exponent) >> 1) & FLOAT_EXPONENT_MASK) |
-	                     InverseSqrtTable[(bits >> 14) & INV_SQRT_TABLE_INDEX_MASK];
+	uint32_t result = (((INV_SQRT_EXPONENT_BIAS - exponent) >> 1) & FLOAT_EXPONENT_MASK) | InverseSqrtTable[index];
+	memcpy(&value, &result, sizeof(value));
 	return value;
 }
 
