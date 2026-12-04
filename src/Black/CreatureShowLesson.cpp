@@ -20,20 +20,22 @@ void Creature::ShowLessonPickUp(CreatureBelief*, long) {}
 
 void Creature::ShowLessonThrow(CreatureBelief*, long)
 {
-	CreatureBelief* throwTargetBelief = GetNearbyObject(&GameThingWithPos::CanBePickedUpByCreature, NULL, NULL);
-	if (throwTargetBelief != NULL)
+	CreatureBelief* pickupObjectBelief = GetNearbyObject(&GameThingWithPos::CanBePickedUpByCreature, NULL, NULL);
+	if (pickupObjectBelief != NULL)
 	{
 		ForceActivityAndForceAction(CREATURE_DESIRE_CURIOSITY, mind->GetBeliefAboutObject(this),
-		                            CREATURE_PRACTICE_THROW, throwTargetBelief, NULL, lessonForcedByPlayer,
+		                            CREATURE_PRACTICE_THROW, pickupObjectBelief, NULL, lessonForcedByPlayer,
 		                            stopCurrentAction);
 	}
 }
 
+#ifndef VERSION_BW1W100
 void Creature::MakeCreatureUseObject(CreatureBelief* object_belief, long)
 {
 	Object* targetObject = dynamic_cast<Object*>(object_belief->Pointer);
 	ForceMeToActOnObject(targetObject);
 }
+#endif
 
 void Creature::ShowLessonStomp(CreatureBelief*, long)
 {

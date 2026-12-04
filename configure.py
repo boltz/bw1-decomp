@@ -418,7 +418,6 @@ if config.version == "BW1W100":
     # Only ieeemisc.obj's _isnan and _fpclass are called in 1.00; /OPT:REF dropped
     # its _scalb, the only user of ldexp, which the link does not take.
     config.base_ldflags.append("/alternatename:_ldexp=_abort")
-    config.base_ldflags.append("/alternatename:?ForceMeToActOnObject@Creature@@QAEXPAVGameThingWithPos@@@Z=_abort")
 # LHLogR.dll's project links without /DEBUG: unlike LHAudio (but for Creature
 # Isle's, below), LHMultiplayer, LHDialog (and runblack from 1.10 on) it has no
 # debug directory in any version. Without /DEBUG, link.exe (6.0 and VS.NET 2002's
