@@ -1,15 +1,10 @@
 name: Readability review
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
-permissions:
-  actions: read
-  checks: read
-  contents: read
-  issues: write
-  pull-requests: write
+permissions: {}
 
 concurrency:
   group: readability-review-${{ github.event.pull_request.number }}
@@ -22,15 +17,19 @@ jobs:
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       vars.AI_PR_REVIEW_ENABLED == 'true'
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      issues: write
+      pull-requests: write
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      # Run the exact trusted revision that supplied this workflow. The PR head
-      # is read through the GitHub API below and is never checked out or executed.
-      - name: Checkout trusted workflow revision
+      - name: Checkout review tools from the fork default branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.workflow_sha }}
+          ref: refs/heads/${{ github.event.repository.default_branch }}
           persist-credentials: false
 
       - name: Checkout upstream review guide
