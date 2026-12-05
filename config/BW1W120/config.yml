@@ -688,6 +688,7 @@ add_relocations:
   - source: 0x004D3DE8
     type: x86_abs32
     target: '?ObjectTypeNames@GDebug@@2QAY0EA@$$CBDA'
+# Switch table for CreatureMental::SetCheatDominantDesire.
   - source: 0x004DCEE8
     type: x86_abs32
     target: '?SetCheatDominantDesire@CreatureMental@@QAEXW4CREATURE_DESIRES@@MH@Z'
