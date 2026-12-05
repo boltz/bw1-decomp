@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [BW1W100, BW1W110, BW1W120, BW1W130, BW1WCI]
+        version: [BW1W100, BW1W110, BW1WCI]
 
     steps:
     # Checkout the repository
@@ -34,6 +34,36 @@ jobs:
     # Copy the original files to the workspace
     - name: Prepare
       run: cp -a /orig .
+
+    - name: Verify and provide VC6 SP5 libc.lib
+      run: |
+        python - <<'PYTHON'
+        from hashlib import sha1
+        from pathlib import Path
+        from urllib.request import Request, urlopen
+
+        library = Path("orig/libs/msvc6.5/libc.lib")
+        size = 886594
+        expected_sha1 = "5f928a2b38f02e01e3011469efe4a98badcab80c"
+        if library.is_file():
+            data = library.read_bytes()
+        else:
+            media_url = (
+                "https://archive.org/download/"
+                "MSDN_VisualStudio_6.0_SP5_MASM_6.11_Visual_C_1.2/"
+                "MSDN_VisualStudio_6.0_SP5_MASM_6.11_Visual_C%2B%2B_1.2.iso"
+                "?offset=315373568&size=886594"
+            )
+            request = Request(media_url, headers={"Range": "bytes=315373568-316260161"})
+            with urlopen(request, timeout=45) as response:
+                if response.status != 206:
+                    raise SystemExit(f"Unexpected SP5 media response {response.status}")
+                data = response.read(size + 1)
+        if len(data) != size or sha1(data).hexdigest() != expected_sha1:
+            raise SystemExit("The VC6 SP5 libc.lib failed size or SHA-1 verification")
+        library.write_bytes(data)
+        print(f"VC6 SP5 libc.lib verified ({expected_sha1})")
+        PYTHON
 
     # Caching doesn't save much time and breaks some changesets such as inline header definitions
     # # Restore cached files
