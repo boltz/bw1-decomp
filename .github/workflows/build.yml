@@ -1,17 +1,24 @@
 name: Build
 
 on:
-  push:
-    branches:
-      - main
-  pull_request:
-  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
 
 jobs:
   build:
     # This is a *private* build container.
     # See docs/github_actions.md for more information.
-    container: ghcr.io/openblack/bw1-build:main
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    container:
+      image: ${{ vars.BW1_BUILD_IMAGE }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
 
     runs-on: ubuntu-latest
     strategy:
@@ -23,10 +30,44 @@ jobs:
     # Checkout the repository
     - name: Checkout
       uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+        ref: 8ac6832f16bceb51041481de2cc8e176c8795c99
 
     # Copy the original files to the workspace
     - name: Prepare
       run: cp -a /orig .
+
+    - name: Verify and provide VC6 SP5 libc.lib
+      if: matrix.version == 'BW1W100' || matrix.version == 'BW1W110' || matrix.version == 'BW1WCI'
+      run: |
+        python - <<'PYTHON'
+        from hashlib import sha1
+        from pathlib import Path
+        from urllib.request import Request, urlopen
+
+        library = Path("orig/libs/msvc6.5/libc.lib")
+        size = 886594
+        expected_sha1 = "5f928a2b38f02e01e3011469efe4a98badcab80c"
+        if library.is_file():
+            data = library.read_bytes()
+        else:
+            media_url = (
+                "https://archive.org/download/"
+                "MSDN_VisualStudio_6.0_SP5_MASM_6.11_Visual_C_1.2/"
+                "MSDN_VisualStudio_6.0_SP5_MASM_6.11_Visual_C%2B%2B_1.2.iso"
+                "?offset=315373568&size=886594"
+            )
+            request = Request(media_url, headers={"Range": "bytes=315373568-316260161"})
+            with urlopen(request, timeout=45) as response:
+                if response.status != 206:
+                    raise SystemExit(f"Unexpected SP5 media response {response.status}")
+                data = response.read(size + 1)
+        if len(data) != size or sha1(data).hexdigest() != expected_sha1:
+            raise SystemExit("The VC6 SP5 libc.lib failed size or SHA-1 verification")
+        library.write_bytes(data)
+        print(f"VC6 SP5 libc.lib verified ({expected_sha1})")
+        PYTHON
 
     # Caching doesn't save much time and breaks some changesets such as inline header definitions
     # # Restore cached files
