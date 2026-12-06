@@ -236,6 +236,10 @@ LH_RETURN LHVersion::UpdateRegistry(LHVersionBlock* block)
 	return LH_OK;
 }
 
+#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
+#include "LHVersionBlock.inl"
+#endif
+
 LH_RETURN LHVersion::ProcessFields()
 {
 	char* text = Block->Author;
@@ -294,105 +298,9 @@ LH_RETURN LHVersion::ProcessFields()
 	return LH_OK;
 }
 
-LHVersion::LHVersion(LHVersionBlock* block)
-{
-	CurrentListState = IDC_VERSION_CHANGES;
-	if (VersionInfo == NULL)
-	{
-		VersionInfo = new LHLinkedList<LHVersion*>[LH_VERSION_LIST_COUNT];
-	}
-
-	Block = block;
-	if (LHLogger::DLLHModule == NULL)
-	{
-		LHLogger::DLLHModule = GetModuleHandle("LHLogR.dll");
-	}
-
-	VALIDATION validation = ValidateBlock();
-	if (validation == VALIDATION_INVALID)
-	{
-		LH_ASSERT_FAIL(224, LHSPrintf("Tim: Invalid version block <%s>", block->Name));
-		exit(0);
-	}
-
-	if (ProcessFields() != LH_OK || FindKey(block->Name) != NULL)
-	{
-		return;
-	}
-
-	if (!_stricmp(LH_VERSION_NONE, block->Recipient))
-	{
-		block->Recipient[0] = '\0';
-	}
-
-	bool32_t hasPassword;
-	if (!_stricmp(LH_VERSION_NONE, block->Password))
-	{
-		hasPassword = false;
-		block->Password[0] = '\0';
-	}
-	else
-	{
-		hasPassword = true;
-	}
-
-	if (!_stricmp(LH_VERSION_NONE, block->Expiry))
-	{
-		block->Expiry[0] = '\0';
-	}
-
-	bool32_t isNewer;
-	if (CheckForNewerVersion(&RegistryBlock))
-	{
-		VersionInfo[LH_VERSION_LIST_CHANGES].Add(this);
-		isNewer = true;
-	}
-	else
-	{
-		isNewer = false;
-	}
-
-#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
-	if (CheckForSameVersion(Block, &RegistryBlock))
-#else
-	if (CheckForSameVersion(&RegistryBlock, Block))
+#if !defined(VERSION_BW1W120) && !defined(VERSION_BW1W130)
+#include "LHVersionRegistration.inl"
 #endif
-	{
-		Block->Password[0] = '\0';
-	}
-
-	if (validation == VALIDATION_PLAIN && Block->Password[0])
-	{
-		LH_ASSERT_FORCED(272, 0, "Tim: ***Warning: Unencrypted password block found");
-	}
-
-	VersionInfo[LH_VERSION_LIST_ALL].Add(this);
-
-	if (Block->Expiry[0] && !CheckExpiry() && hasPassword)
-	{
-		ShowCopyrightDialog();
-		exit(0);
-	}
-
-	if (Block->Password[0] || strlen(Block->Recipient))
-	{
-		ShowCopyrightDialog();
-		if (Declined == true)
-		{
-			exit(0);
-		}
-	}
-
-	if (isNewer || hasPassword)
-	{
-		UpdateRegistry(Block);
-	}
-
-	if (ModuleChecksum == 0)
-	{
-		ComputeModuleChecksum();
-	}
-}
 
 bool32_t LHVersion::CheckExpiry()
 {
@@ -436,6 +344,30 @@ bool32_t LHVersion::CheckExpiry()
 	return true;
 }
 
+#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
+#include "LHVersionChecksumString.inl"
+#include "LHVersionCopyrightDialog.inl"
+#include "LHVersionValidation.inl"
+
+template <> inline LHLinkedNode<LHVersion*>* LHFastPointer<LHLinkedNode<LHVersion*> >::Get() const
+{
+	return Pointer;
+}
+
+template <> inline void LHFastPointer<LHLinkedNode<LHVersion*> >::Set(LHLinkedNode<LHVersion*>* pointer)
+{
+	Pointer = pointer;
+}
+
+template <> inline LHLinkedNode<LHVersion*>::LHLinkedNode(LHVersion* data, LHLinkedNode<LHVersion*>* next)
+{
+	Data = data;
+	Next.Set(next);
+}
+
+#include "LHVersionList.inl"
+#endif
+
 void LHVersion::SetModuleChecksumError()
 {
 	LH_LOG_ERROR(334, LH_LOG_CODE_ERROR, "Could not compute module checksum");
@@ -443,19 +375,9 @@ void LHVersion::SetModuleChecksumError()
 	ModuleChecksum = LH_VERSION_INVALID_CHECKSUM;
 }
 
-void LHVersion::SetModuleChecksumString(char* string)
-{
-	ModuleChecksumString = (char*)malloc(strlen(string) + 1);
-	if (ModuleChecksumString)
-	{
-		strcpy(ModuleChecksumString, string);
-	}
-	else
-	{
-		LH_LOG_ERROR(348, LH_LOG_CODE_NO_MEMORY, LH_LOG_NO_MEMORY_TEXT);
-		ModuleChecksum = LH_VERSION_INVALID_CHECKSUM;
-	}
-}
+#if !defined(VERSION_BW1W120) && !defined(VERSION_BW1W130)
+#include "LHVersionChecksumString.inl"
+#endif
 
 void LHVersion::ComputeModuleChecksum()
 {
@@ -544,148 +466,12 @@ void LHVersion::ShowCopyrightDialog()
 	}
 }
 
-int LHVersion::CopyrightDialogProc(HWND__* hwnd, uint32_t msg, uint32_t wparam, long lparam)
-{
-	switch (msg)
-	{
-	case WM_INITDIALOG:
-		SetDlgItemText(hwnd, IDC_COPYRIGHT_NAME, LHSPrintf("%s %s.%s", Block->Name, Block->Major, Block->Minor));
-		if (!CheckExpiry())
-		{
-			ShowWindow(GetDlgItem(hwnd, IDC_COPYRIGHT_CANCEL), SW_HIDE);
-			ShowWindow(GetDlgItem(hwnd, IDC_PASSWORD), SW_HIDE);
-			ShowWindow(GetDlgItem(hwnd, IDC_PASSWORD_PROMPT), SW_HIDE);
-			ShowWindow(GetDlgItem(hwnd, IDC_PASSWORD_NAME), SW_HIDE);
-			SetDlgItemText(hwnd, IDC_RECIPIENT, "*** VERSION EXPIRED ***");
-			return false;
-		}
-
-		if (strlen(Block->Password) == 0)
-		{
-			ShowWindow(GetDlgItem(hwnd, IDC_PASSWORD_PROMPT), SW_HIDE);
-			ShowWindow(GetDlgItem(hwnd, IDC_COPYRIGHT_CANCEL), SW_HIDE);
-			ShowWindow(GetDlgItem(hwnd, IDC_PASSWORD), SW_HIDE);
-			ShowWindow(GetDlgItem(hwnd, IDC_PASSWORD_NAME), SW_HIDE);
-		}
-		else
-		{
-			SetDlgItemText(hwnd, IDC_PASSWORD_NAME, LHSPrintf("%s %s.%s", Block->Name, Block->Major, Block->Minor));
-		}
-
-		if (strlen(Block->Recipient) != 0)
-		{
-			if (strlen(Block->Expiry) != 0)
-			{
-				SetDlgItemText(hwnd, IDC_RECIPIENT, LHSPrintf("%s (expires %s)", Block->Recipient, Block->Expiry));
-			}
-			else
-			{
-				SetDlgItemText(hwnd, IDC_RECIPIENT, Block->Recipient);
-			}
-		}
-		return false;
-
-	case WM_COMMAND:
-		switch (LOWORD(wparam))
-		{
-		case IDCANCEL:
-			return false;
-
-		case IDC_COPYRIGHT_OK:
-			if (strlen(Block->Password) == 0)
-			{
-				Declined = false;
-				EndDialog(hwnd, true);
-			}
-			else
-			{
-				char password[LH_VERSION_PASSWORD_INPUT_LENGTH];
-				GetDlgItemText(hwnd, IDC_PASSWORD, password, sizeof(password));
-				if (strcmp(password, Block->Password))
-				{
-					MessageBox(hwnd, "Please Re-enter Password", "Password", MB_OK);
-					return false;
-				}
-				Declined = false;
-				EndDialog(hwnd, true);
-			}
-			break;
-
-		case IDC_COPYRIGHT_CANCEL:
-			Declined = true;
-			EndDialog(hwnd, true);
-			break;
-		}
-		break;
-	}
-	return false;
-}
-
-unsigned long LHVersion::ChecksumBlock(uint8_t* block, uint16_t length)
-{
-	srand(LH_VERSION_CRYPT_SEED);
-	unsigned long checksum = 0;
-	for (uint16_t i = 0; i < length; i++)
-	{
-		checksum += block[i] + rand();
-		srand(checksum);
-	}
-	return checksum;
-}
-
-LHVersion::VALIDATION LHVersion::ValidateBlock()
-{
-	VALIDATION validation;
-	if (!strcmp(LH_VERSION_START_TAG, Block->StartTag))
-	{
-		validation = VALIDATION_PLAIN;
-	}
-	else if (!strcmp(LH_VERSION_ENCRYPTED_TAG, Block->StartTag))
-	{
-		validation = VALIDATION_ENCRYPTED;
-		DecryptBlock((uint8_t*)Block->Build, sizeof(LHVersionBlock) - sizeof(Block->StartTag));
-		strcpy(Block->StartTag, LH_VERSION_START_TAG);
-		unsigned long checksum = ChecksumBlock((uint8_t*)Block, Block->Checksum - Block->StartTag);
-		unsigned long stored;
-		memcpy(&stored, Block->Checksum, sizeof(stored));
-		if (stored != checksum)
-		{
-			validation = VALIDATION_INVALID;
-		}
-	}
-	else
-	{
-		validation = VALIDATION_INVALID;
-	}
-
-	if (strcmp(LH_VERSION_END_TAG, Block->EndTag))
-	{
-		validation = VALIDATION_INVALID;
-	}
-	return validation;
-}
-
-void LHVersion::DecryptBlock(uint8_t* block, uint16_t length)
-{
-	srand(LH_VERSION_CRYPT_SEED);
-	uint8_t* data = block;
-	for (uint16_t i = 0; i < length; i++)
-	{
-		uint8_t key = rand();
-		*data++ -= key;
-	}
-}
-
-void LHVersion::EncryptBlock(uint8_t* block, uint16_t length)
-{
-	srand(LH_VERSION_CRYPT_SEED);
-	uint8_t* data = block;
-	for (uint16_t i = 0; i < length; i++)
-	{
-		uint8_t key = rand();
-		*data++ += key;
-	}
-}
+#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
+#include "LHVersionListLookup.inl"
+#else
+#include "LHVersionCopyrightDialog.inl"
+#include "LHVersionBlock.inl"
+#endif
 
 LHVersion::~LHVersion()
 {
@@ -719,33 +505,9 @@ LHVersion* LHVersion::FindKey(char* name)
 	return NULL;
 }
 
-static BOOL CALLBACK VersionDialogCallback(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
-{
-	return LHVersion::VersionDialogProc(hwnd, msg, wparam, lparam);
-}
-
-static void VersionDialogThread(void* argument)
-{
-	DialogBoxParam((HINSTANCE)LHLogger::DLLHModule, MAKEINTRESOURCE(IDD_VERSION), NULL, VersionDialogCallback, 0);
-	LHVersion::VersionDialogRunning = false;
-}
-
-void LHVersion::ShowVersionDialog(bool32_t show_all)
-{
-	if ((show_all || VersionInfo[LH_VERSION_LIST_CHANGES].Count) && !VersionDialogRunning)
-	{
-		VersionDialogRunning = true;
-		if (show_all)
-		{
-			CurrentListState = IDC_VERSION_ALL;
-			_beginthread(VersionDialogThread, 0, NULL);
-		}
-		else
-		{
-			VersionDialogThread(NULL);
-		}
-	}
-}
+#if !defined(VERSION_BW1W120) && !defined(VERSION_BW1W130)
+#include "LHVersionDialog.inl"
+#endif
 
 void LHVersion::RepopulateList(HWND__* hwnd, unsigned long state)
 {
@@ -893,3 +655,8 @@ LH_RETURN LHVersion::GetMajorMinorULONG(char* module, unsigned long* version)
 	*version = (major << LH_VERSION_MAJOR_SHIFT) + minor;
 	return LH_OK;
 }
+
+#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
+#include "LHVersionRegistration.inl"
+#include "LHVersionDialog.inl"
+#endif
