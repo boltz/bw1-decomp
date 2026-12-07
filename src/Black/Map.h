@@ -4,6 +4,8 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint16_t, uint32_t, uint8_t */
 
+#include <Lionhead/LHLib/ver5.0/LHListHead.h>
+
 #include <chlasm/Enum.h> /* For enum OBJECT_TYPE */
 
 #include "Base.h"      /* For struct Base */
@@ -12,6 +14,7 @@
 // Forward Declares
 
 class Fixed;
+class GameArea;
 class Object;
 struct MapCellIterator;
 struct SafeMapCellIterator;
@@ -128,7 +131,8 @@ public:
 	uint32_t field_0x40;
 	MapCell  cells[0x200][0x200];
 	uint16_t Count0x200044;
-	uint8_t  field_0x200046[0xa];
+
+	LHListHead<GameArea> Areas;
 
 	// Override methods
 

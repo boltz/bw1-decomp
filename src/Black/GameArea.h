@@ -23,15 +23,17 @@ public:
 
 	// Override methods
 
-	// BW1W120 00557220 BW1M119 013007c0
+	// BW1W120 00557240 BW1M119 013007c0
 	virtual ~GameArea();
 
 	// BW1W120 005571c0 BW1M119 01300a00
 	GameArea(const MapCoords& coords, float radius);
 	// BW1W120 inlined BW1M119 inlined
 	static GameArea* Create(const MapCoords& coords, float radius) { return NEW(14) GameArea(coords, radius); }
+	// BW1W120 005572d0 BW1M119 01300690
+	bool32_t SaveObject(LHOSFile& file, const MapCoords& origin);
 	// BW1W120 00557400 BW1M119 013005c0
-	static void SaveAll(LHOSFile& file, const MapCoords& coords);
+	static void SaveAll(LHOSFile& file, const MapCoords& origin);
 };
 
 static_assert(sizeof(GameArea) == 0x1c, "Data type is of wrong size");
