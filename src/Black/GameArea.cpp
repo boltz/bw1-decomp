@@ -3,20 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "Game.h"
 #include "Setup.h"
-
-GameArea::GameArea(const MapCoords& coords, float radius)
-{
-	Pos = coords;
-	Radius = radius;
-	GGame::g_game->map.Areas.AddToFirst(this);
-}
-
-GameArea::~GameArea()
-{
-	GGame::g_game->map.Areas.Remove(this);
-}
 
 bool32_t GameArea::SaveObject(LHOSFile& file, const MapCoords& origin)
 {
@@ -28,13 +15,4 @@ bool32_t GameArea::SaveObject(LHOSFile& file, const MapCoords& origin)
 	        Radius);
 	GSetup::WriteToFile(this, file, command, strlen(command));
 	return true;
-}
-
-void GameArea::SaveAll(LHOSFile& file, const MapCoords& origin)
-{
-	GameArea* area = NULL;
-	while ((area = GGame::g_game->map.Areas.GetNext(area)) != NULL)
-	{
-		area->SaveObject(file, origin);
-	}
 }
