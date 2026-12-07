@@ -1,3 +1,5 @@
+#include <string>
+
 #include "Persistent.h"
 
 void Persistent::VirtualFunc() {}
