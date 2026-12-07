@@ -3483,9 +3483,46 @@ Black/SubOptionEntry.cpp:
 	.data       start:0x00CA9298 end:0x00CA942C
 
 Black/PathCreator.cpp:
-	.text       start:0x00793730 end:0x00793F90
+	.text       start:0x00793730 end:0x0079374B
+	.text       start:0x0079374B end:0x00793750 skip
+	.text       start:0x00793750 end:0x00793831
+	.text       start:0x00793831 end:0x00793840 skip
+	.text       start:0x00793840 end:0x00793882
+	.text       start:0x00793882 end:0x00793890 skip
+	.text       start:0x00793890 end:0x007938A9
+	.text       start:0x007938A9 end:0x007938B0 skip
+	.text       start:0x007938B0 end:0x0079392B
+	.text       start:0x0079392B end:0x00793930 skip
+	.text       start:0x00793930 end:0x0079396B
+	.text       start:0x0079396B end:0x00793970 skip
+	.text       start:0x00793970 end:0x007939AB
+	.text       start:0x007939AB end:0x007939B0 skip
+	.text       start:0x007939B0 end:0x007939EB
+	.text       start:0x007939EB end:0x007939F0 skip
+	.text       start:0x007939F0 end:0x00793BB7
+	.text       start:0x00793BB7 end:0x00793BC0 skip
+	.text       start:0x00793BC0 end:0x00793C88
+	.text       start:0x00793C88 end:0x00793C90 skip
+	.text       start:0x00793C90 end:0x00793CC7
+	.text       start:0x00793CC7 end:0x00793CD0 skip
+	.text       start:0x00793CD0 end:0x00793CF1
+	.text       start:0x00793CF1 end:0x00793D00 skip
+	.text       start:0x00793D00 end:0x00793D21
+	.text       start:0x00793D21 end:0x00793D30 skip
+	.text       start:0x00793D30 end:0x00793D51
+	.text       start:0x00793D51 end:0x00793D60 skip
+	.text       start:0x00793D60 end:0x00793D81
+	.text       start:0x00793D81 end:0x00793D90 skip
+	.text       start:0x00793D90 end:0x00793DB1
+	.text       start:0x00793DB1 end:0x00793DC0 skip
+	.text       start:0x00793DC0 end:0x00793DE1
+	.text       start:0x00793DE1 end:0x00793DF0 skip
+	.text       start:0x00793DF0 end:0x00793F51
+	.text       start:0x00793F51 end:0x00793F60 skip
+	.text       start:0x00793F60 end:0x00793F90
 	.CRT$XCU    start:0x00A47BC0 end:0x00A47BC8 align:4
-	.data       start:0x00CA942C end:0x00CA94A0
+	.data       start:0x00CA942C end:0x00CA949B
+	.data       start:0x00CA949B end:0x00CA949C skip
 	.bss        start:0x00E8307C end:0x00E83080
 
 Black/PictureRoom.cpp:
@@ -3493,7 +3530,7 @@ Black/PictureRoom.cpp:
 	.rdata      start:0x00A1E764 end:0x00A1E7DC
 	.rdata$r    start:0x00A3AD40 end:0x00A3ADC4
 	.CRT$XCU    start:0x00A47BC8 end:0x00A47BCC align:4
-	.data       start:0x00CA94A0 end:0x00CA9728
+	.data       start:0x00CA949C end:0x00CA9728
 	.bss        start:0x00E83080 end:0x00E830A8
 
 Black/SaveGameRoom.cpp:
