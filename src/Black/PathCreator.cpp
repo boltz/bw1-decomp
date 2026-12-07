@@ -6,7 +6,6 @@
 
 #include <LHALL/Released/Headers/LHReleasedOSFile.h>
 #include <Lionhead/LHFile/ver3.0/LHDir.h>
-#include <Lionhead/LHLib/ver5.0/LHWin.h>
 #include <Lionhead/LHLog/ver4.0/LHRegistry.h>
 #include <Lionhead/LHMultiplayer/ver4.0/LHNetUtils.h>
 
@@ -19,12 +18,12 @@ PathCreator::PathCreator()
 	SavedGames = "Saved Games";
 	pictures = "Pictures";
 	current = "Current";
-	field_0x16 = "20";
+	AutoSaveSubdirectory = "20";
 
 	CurrentProfileKey = ProfileNameToKey(LHNetGetCurrentUsedProfile());
 	char          gameDirectory[256];
 	unsigned long size = sizeof(gameDirectory);
-	strcpy(field_0x11c, CurrentProfileKey);
+	strcpy(ProfileDirectoryName, CurrentProfileKey);
 
 	LHRegistrySetCurrentKey(LH_REG_KEY_TYPE_USER);
 	if (RegistryRetrieveString("Software\\Lionhead Studios Ltd\\Black & White", "GameDir", gameDirectory, &size) ==
@@ -47,7 +46,7 @@ PathCreator::~PathCreator() {}
 void PathCreator::UpdateCurrentProfile()
 {
 	CurrentProfileKey = ProfileNameToKey(LHNetGetCurrentUsedProfile());
-	strcpy(field_0x11c, CurrentProfileKey);
+	strcpy(ProfileDirectoryName, CurrentProfileKey);
 }
 
 void PathCreator::GetProfilePath(char* path)
@@ -59,7 +58,7 @@ void PathCreator::GetCurrentUserPath(char* path)
 {
 	char profilePath[256];
 	GetProfilePath(profilePath);
-	sprintf(path, "%s\\%s", profilePath, field_0x11c);
+	sprintf(path, "%s\\%s", profilePath, ProfileDirectoryName);
 }
 
 void PathCreator::GetSaveGamePath(char* path)
@@ -87,7 +86,7 @@ void PathCreator::GetAutoSavePath(char* path)
 {
 	char savePath[256];
 	GetSaveGamePath(savePath);
-	sprintf(path, "%s\\%s", savePath, field_0x16);
+	sprintf(path, "%s\\%s", savePath, AutoSaveSubdirectory);
 }
 
 bool32_t PathCreator::CheckPathExists(char* path)
@@ -100,70 +99,6 @@ bool32_t PathCreator::CheckPathExists(char* path)
 	}
 	file.DirFindEnd(&dir);
 	return true;
-}
-
-bool32_t PathCreator::CheckFileExists(char* path)
-{
-	return LHOSFile::Exists(path) == LH_FILE_RESULT_OK;
-}
-
-bool32_t PathCreator::CreateDir(char* path)
-{
-	return CreateDirectoryA(path, NULL);
-}
-
-bool32_t PathCreator::DeleteDir(char* path)
-{
-	WIN32_FIND_DATAA findData;
-	char             pattern[MAX_PATH];
-	char             filePath[MAX_PATH];
-	sprintf(pattern, "%s\\*.*", path);
-	HANDLE search = FindFirstFileA(pattern, &findData);
-	do
-	{
-		if (strcmp(findData.cFileName, ".") && strcmp(findData.cFileName, ".."))
-		{
-			if (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-			{
-				DeleteDir(findData.cFileName);
-			}
-			else
-			{
-				sprintf(filePath, "%s\\%s", path, findData.cFileName);
-				DeleteFileA(filePath);
-			}
-		}
-	} while (FindNextFileA(search, &findData));
-	FindClose(search);
-	RemoveDirectoryA(path);
-	return true;
-}
-
-bool32_t PathCreator::CreateFilledFile(char* path, unsigned int byteCount)
-{
-	LHReleasedOSFile file;
-	unsigned char*   data = NEW(189) unsigned char[byteCount];
-	memset(data, 0xFF, byteCount);
-	if (file.Open(path, LH_FILE_NEW) != LH_FILE_RESULT_OK)
-	{
-		return false;
-	}
-	unsigned int written;
-	file.Write(data, byteCount, &written);
-	if (written != byteCount)
-	{
-		return false;
-	}
-	file.Close();
-	delete[] data;
-	return true;
-}
-
-bool32_t PathCreator::CheckGameDirectory()
-{
-	char directory[MAX_PATH];
-	GetCurrentDirectoryA(sizeof(directory), directory);
-	return _stricmp(directory, GameDir) == 0;
 }
 
 bool32_t PathCreator::CheckProfilePath()
@@ -210,7 +145,9 @@ bool32_t PathCreator::CheckCurrentAutoSavePath()
 
 bool32_t PathCreator::CheckSaveGamePaths()
 {
-	if (!CheckGameDirectory())
+	char  directory[MAX_PATH];
+	DWORD length = GetCurrentDirectoryA(sizeof(directory), directory);
+	if (length == 0 || length >= sizeof(directory) || _stricmp(directory, GameDir) != 0)
 	{
 		return false;
 	}
@@ -237,42 +174,43 @@ bool32_t PathCreator::CheckSaveGamePaths()
 	return CheckCurrentAutoSavePath() != false;
 }
 
-bool32_t PathCreator::CheckAndRecreateSaveGamePaths()
+bool PathCreator::CheckAndRecreateSaveGamePaths()
 {
-	char path[MAX_PATH];
-	if (!CheckGameDirectory())
+	char  path[MAX_PATH];
+	DWORD length = GetCurrentDirectoryA(sizeof(path), path);
+	if (length == 0 || length >= sizeof(path) || _stricmp(path, GameDir) != 0)
 	{
 		SetCurrentDirectoryA(GameDir);
 	}
 	if (!CheckProfilePath())
 	{
 		GetProfilePath(path);
-		CreateDir(path);
+		CreateDirectoryA(path, NULL);
 	}
 	if (!CheckCurrentUserPath())
 	{
 		GetCurrentUserPath(path);
-		CreateDir(path);
+		CreateDirectoryA(path, NULL);
 	}
 	if (!CheckSaveGameDirectory())
 	{
 		GetSaveGamePath(path);
-		CreateDir(path);
+		CreateDirectoryA(path, NULL);
 	}
 	if (!CheckSaveGamePicturesPath())
 	{
 		GetSaveGamePicturesPath(path);
-		CreateDir(path);
+		CreateDirectoryA(path, NULL);
 	}
 	if (!CheckCurrentGameDirectory())
 	{
 		GetCurrentGamePath(path);
-		CreateDir(path);
+		CreateDirectoryA(path, NULL);
 	}
 	if (!CheckCurrentAutoSavePath())
 	{
 		GetAutoSavePath(path);
-		CreateDir(path);
+		CreateDirectoryA(path, NULL);
 	}
 	return true;
 }

@@ -13,9 +13,9 @@ struct PathCreator
 	char*   SavedGames;
 	char*   pictures;
 	char*   current; /* 0x10 */
-	char*   field_0x16;
+	char*   AutoSaveSubdirectory;
 	char    GameDir[_MAX_PATH];
-	char    field_0x11c[0x44];
+	char    ProfileDirectoryName[0x44];
 	uint8_t field_0x160[0xbc];
 	char*   CurrentProfileKey;
 
@@ -43,12 +43,7 @@ struct PathCreator
 	// BW1W120 0078eb20 BW1M119 012a8040
 	void GetAutoSavePath(char* path);
 	// BW1W120 0078efc0 BW1M119 011a2b10
-	bool32_t        CheckAndRecreateSaveGamePaths();
-	bool32_t        CheckGameDirectory();
-	static bool32_t CreateDir(char* path);
-	static bool32_t CheckFileExists(char* path);
-	static bool32_t DeleteDir(char* path);
-	static bool32_t CreateFilledFile(char* path, unsigned int byteCount);
+	bool CheckAndRecreateSaveGamePaths();
 	// BW1W120 0078ef60 BW1M119 01183640
 	bool32_t CheckSaveGamePaths();
 	// BW1W120 0078eb60 BW1M119 013dd1d0
