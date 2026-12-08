@@ -31,6 +31,11 @@ public:
 	float     ChantsToReserveForMaintaining;
 	float     ArtifactPowerupMultiplier;
 
+	// Static data
+
+	// BW1W120 00dcbd30
+	static GWorshipSiteInfo Infos[WORSHIP_SITE_INFO_LAST];
+
 	// Override methods
 
 	// BW1W120 0077a8b0 BW1M119 015bab80
@@ -49,11 +54,6 @@ public:
 
 	// BW1W120 0077a950 BW1M119 inlined
 	float GetChantsToReserveForMaintaining() const;
-
-	// Static data
-
-	// BW1W120 00dcbd30
-	static GWorshipSiteInfo Infos[WORSHIP_SITE_INFO_LAST];
 
 	// TODO(#377): The original declared this class in Worship.h.
 	// Out of line: LoadBinary at 0042f170, Load at 0042f0d0.
