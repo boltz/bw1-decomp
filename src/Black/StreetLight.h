@@ -23,7 +23,7 @@ public:
 	// Override methods
 
 	// BW1W120 00734e00 BW1M119 0153ea20
-	virtual void ToBeDeleted(int param_1);
+	virtual void ToBeDeleted(bool32_t delete_now);
 	// BW1W120 005613d0 BW1M119 0153e3b0
 	virtual GPlayer* GetPlayer() { return NULL; }
 	// BW1W120 00561410 BW1M119 0153e4b0
@@ -45,6 +45,8 @@ public:
 
 	// BW1W120 inlined BW1M119 inlined
 	GStreetLight() {}
+	// BW1W120 00734d90 BW1M119 0153eb60
+	GStreetLight(const MapCoords& coords);
 
 	// BW1W120 00734e60 BW1M119 0153e940
 	static GStreetLight* Create(const MapCoords& coords);
