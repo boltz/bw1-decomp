@@ -72,6 +72,38 @@ jobs:
         print(f"VC6 SP5 libc.lib verified ({expected_sha1})")
         PYTHON
 
+    - name: Verify and provide VC6 OLDNAMES.LIB
+      run: |
+        python - <<'PYTHON'
+        from hashlib import sha1
+        from pathlib import Path
+        from urllib.request import Request, urlopen
+
+        library = Path("orig/libs/msvc6.5/OLDNAMES.lib")
+        if not library.exists():
+            library = library.with_suffix(".LIB")
+        size = 65372
+        expected_sha1 = "c1aa3076ed46f9a3750f8374d75ac059ee5188da"
+        if library.is_file():
+            data = library.read_bytes()
+        else:
+            media_url = (
+                "https://archive.org/download/visualstudiov60enterpriseedition_199807/"
+                "Visual%20Studio%20v6.0%20Enterprise%20Edition%20%28Disc%201%29%28X03-78941%29"
+                "%28Microsoft%20Corporation%29%28August%201998%29.iso?offset=346718208"
+            )
+            request = Request(media_url, headers={"Range": "bytes=346718208-346783579"})
+            with urlopen(request, timeout=45) as response:
+                if response.status != 206 or response.headers.get("Content-Range") != "bytes 346718208-346783579/643291136":
+                    raise SystemExit("Unexpected VC6 Disc 1 range response")
+                data = response.read(size + 1)
+        if len(data) != size or sha1(data).hexdigest() != expected_sha1:
+            raise SystemExit("OLDNAMES.LIB failed size or SHA-1 verification")
+        if not library.exists():
+            library.write_bytes(data)
+        print(f"VC6 OLDNAMES.LIB verified ({expected_sha1})")
+        PYTHON
+
     # Caching doesn't save much time and breaks some changesets such as inline header definitions
     # # Restore cached files
     # - name: Cache build
