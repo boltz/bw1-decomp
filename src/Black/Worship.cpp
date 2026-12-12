@@ -399,7 +399,7 @@ uint32_t WorshipSite::Process()
 		FoodPot = NULL;
 	}
 	show_needs.Get()->Process();
-	return 1;
+	return true;
 }
 
 void WorshipSite::CreateManaPathSprite(const MapCoords& coords, float speed, GameThingWithPos* target)
