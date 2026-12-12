@@ -388,7 +388,7 @@ uint32_t WorshipSite::Process()
 		info.GestureAngularVelocity = 0.0f;
 		info.Active = true;
 		info.Strength = 1.0f;
-		if (ManaPathPSys->Process(info, GGameInfo::Info.MillisecondsPerGameTurn) == 5)
+		if (ManaPathPSys->Process(info, GGameInfo::Info.MillisecondsPerGameTurn) == PSysInterface::PROCESS_FINISHED)
 		{
 			delete ManaPathPSys;
 			ManaPathPSys = NULL;
