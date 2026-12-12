@@ -1,7 +1,6 @@
 #ifndef BW1_DECOMP_STREET_LIGHT_INCLUDED_H
 #define BW1_DECOMP_STREET_LIGHT_INCLUDED_H
 
-#include <assert.h>                           /* For static_assert */
 #include <stdint.h>                           /* For uint32_t */
 #include <Lionhead/LHLib/ver5.0/LHListNode.h> /* For struct LHListNode */
 
@@ -56,9 +55,9 @@ public:
 	// BW1W120 00734e60 BW1M119 0153e940
 	static GStreetLight* Create(const MapCoords& coords);
 	// BW1W120 00734eb0 BW1M119 0153e7a0
-	uint32_t SaveObject(LHOSFile& file, const MapCoords& coords);
+	uint32_t SaveObject(LHOSFile& file, const MapCoords& origin);
 	// BW1W120 00734f70 BW1M119 0153e6b0
-	static void SaveAllStreetLights(LHOSFile& file, const MapCoords& coords);
+	static void SaveAllStreetLights(LHOSFile& file, const MapCoords& origin);
 
 #ifndef VERSION_BW1W100
 	// BW1W120 00734fb0 BW1M119 null
