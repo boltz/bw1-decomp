@@ -37,7 +37,7 @@ bool32_t LH3DBoundingBox::CheckRegionOnScreen(LH3DObject* object)
 		Point2D screenCentre;
 		screenCentre.x = (clippingCentre.x * invZ + 1.0f) * LH3DTech::g_info_transform.HalfRes.x;
 		screenCentre.y = (1.0f - clippingCentre.y * invZ) * LH3DTech::g_info_transform.HalfRes.y;
-		float       width = (float)LH3DTech::g_info_transform.resolution.x;
+		float       width = LH3DTech::g_info_transform.resolution.x;
 		const float screenRadius = worldRadius * invZ * LH3DTech::g_info_transform.NearClip * width * 0.5f /
 		                           LH3DTech::g_meter_width_screen_on_2;
 
@@ -60,12 +60,12 @@ bool32_t LH3DBoundingBox::CheckRegionOnScreen(LH3DObject* object)
 		}
 
 		const float top = screenCentre.y - screenRadius;
-		const float height = (float)LH3DTech::g_info_transform.resolution.y;
+		const float height = LH3DTech::g_info_transform.resolution.y;
 		if (top <= height)
 		{
 			LH3DObject::g_b_last_on_screen = true;
-			const float selectX = (float)LH3DObject::g_selected_px - screenCentre.x;
-			const float selectY = (float)LH3DObject::g_selected_py - screenCentre.y;
+			const float selectX = LH3DObject::g_selected_px - screenCentre.x;
+			const float selectY = LH3DObject::g_selected_py - screenCentre.y;
 			if (selectX * selectX + selectY * selectY < screenRadius * screenRadius)
 			{
 				LH3DObject::g_last_selected_box = true;
