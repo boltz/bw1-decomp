@@ -18,7 +18,8 @@ bool32_t LH3DBoundingBox::CheckRegionOnScreen(LH3DObject* object)
 	LH3DObject::g_b_last_on_screen = false;
 
 	const LHPoint worldCentre = object->matrix * centre;
-	const LHPoint clippingCentre = LH3DTech::g_world_to_clipping * worldCentre;
+	LHPoint       clippingCentre;
+	LH3DTech::g_world_to_clipping.TransformPoint(clippingCentre, worldCentre);
 	LH3DObject::g_last_distance = clippingCentre.z;
 	if (!(clippingCentre.z + worldRadius < LH3DTech::g_info_transform.NearClip))
 	{
@@ -71,8 +72,14 @@ bool32_t LH3DBoundingBox::CheckRegionOnScreen(LH3DObject* object)
 				LH3DObject::g_last_selected_box = true;
 			}
 
-			const bool32_t fullyInsideScreen = left > 0.0f && right < width && top > 0.0f && bottom < height;
-			object->SetNeedClipping(!fullyInsideScreen);
+			if (left > 0.0f && right < width && top > 0.0f && bottom < height)
+			{
+				object->SetNeedClipping(false);
+			}
+			else
+			{
+				object->SetNeedClipping(true);
+			}
 			return true;
 		}
 	}
