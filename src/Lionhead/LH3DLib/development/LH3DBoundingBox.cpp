@@ -20,11 +20,7 @@ bool32_t LH3DBoundingBox::CheckRegionOnScreen(LH3DObject* object)
 	const LHPoint worldCentre = object->matrix * centre;
 	const LHPoint clippingCentre = LH3DTech::g_world_to_clipping * worldCentre;
 	LH3DObject::g_last_distance = clippingCentre.z;
-	if (clippingCentre.z + worldRadius < LH3DTech::g_info_transform.NearClip)
-	{
-		goto offScreen;
-	}
-
+	if (!(clippingCentre.z + worldRadius < LH3DTech::g_info_transform.NearClip))
 	{
 		LHPoint offset = object->matrix.GetPos() - LH3DTech::g_camera.pos;
 		if (offset * offset < worldRadius * worldRadius)
