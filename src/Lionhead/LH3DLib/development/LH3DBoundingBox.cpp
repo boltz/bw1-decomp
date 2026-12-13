@@ -17,14 +17,14 @@ bool32_t LH3DBoundingBox::CheckRegionOnScreen(LH3DObject* object)
 	LH3DObject::g_last_selected_box = false;
 	LH3DObject::g_b_last_on_screen = false;
 
-	const LHPoint worldCentre = object->matrix * centre;
-	LHPoint       clippingCentre;
+	LHPoint worldCentre;
+	object->matrix.TransformPoint(worldCentre, centre);
+	LHPoint clippingCentre;
 	LH3DTech::g_world_to_clipping.TransformPoint(clippingCentre, worldCentre);
 	LH3DObject::g_last_distance = clippingCentre.z;
 	if (!(clippingCentre.z + worldRadius < LH3DTech::g_info_transform.NearClip))
 	{
-		LHPoint offset = object->matrix.GetPos() - LH3DTech::g_camera.pos;
-		if (offset * offset < worldRadius * worldRadius)
+		if (object->matrix.GetPos().GetDistanceSq(LH3DTech::g_camera.pos) < worldRadius * worldRadius)
 		{
 			object->SetNeedClipping(true);
 			LH3DObject::g_b_last_on_screen = true;
@@ -38,9 +38,12 @@ bool32_t LH3DBoundingBox::CheckRegionOnScreen(LH3DObject* object)
 		Point2D screenCentre;
 		screenCentre.x = (clippingCentre.x * invZ + 1.0f) * LH3DTech::g_info_transform.HalfRes.x;
 		screenCentre.y = (1.0f - clippingCentre.y * invZ) * LH3DTech::g_info_transform.HalfRes.y;
-		float       width = LH3DTech::g_info_transform.resolution.x;
-		const float screenRadius = worldRadius * invZ * LH3DTech::g_info_transform.NearClip * width * 0.5f /
-		                           LH3DTech::g_meter_width_screen_on_2;
+		float width = LH3DTech::g_info_transform.resolution.x;
+		float screenRadius = worldRadius;
+		screenRadius *= LH3DTech::g_info_transform.NearClip;
+		screenRadius *= invZ;
+		screenRadius *= width * 0.5f;
+		screenRadius /= LH3DTech::g_meter_width_screen_on_2;
 
 		const float right = screenCentre.x + screenRadius;
 		if (!(right >= 0.0f))
