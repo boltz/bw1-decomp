@@ -447,7 +447,7 @@ void InitStaticsValues()
 	ToolTips::MouseType = CH_MOUSETYPE_NONE;
 	ToolTips::CurrentToolTipSubmitted = false;
 	Reaction::CurrentReaction = NULL;
-	PuzzleGame::field_0xd4ef14 = 0;
+	PuzzleGame::Reserved = 0;
 	SnowCover::Reset();
 	while (LH3DStorm::first)
 		delete LH3DStorm::first;
@@ -2531,7 +2531,7 @@ bool32_t GGame::Init()
 	InitialiseLiquidParticles();
 	DeadTree::Init();
 	GGameInfo::Info.MillisecondsPerGameTurn = GAME_MILLISECONDS_PER_TURN;
-	data.InitialRandSeed = RAND_SEED;
+	data.LocalRandSeed = RAND_SEED;
 	data.RandSeed = RAND_SEED;
 	SetFPU();
 	RenderLoadingFrame("Setting up players...");
@@ -2718,11 +2718,15 @@ bool32_t GGame::Init()
 	}
 	FlushPacketBuffer();
 	RenderLoadingFrame(true);
+#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 	wcscpy(FrontEnd::MultiplayerTab->label, L"");
+#endif
 	if (g_game->IsMultiplayerGame())
 	{
+#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 		swprintf(FrontEnd::MultiplayerTab->label, L"%s",
 		         HelpTextDataBase::MultiplayerTextDatabase.GetHelpText(HELP_TEXT_MULTIPLAYER_MAIN_TAB));
+#endif
 		if (MPFEConnectionStatus::Status.IsInternetLobby())
 			Lobby = GAME_LOBBY_INTERNET;
 		else
