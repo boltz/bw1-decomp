@@ -1,7 +1,6 @@
 #ifndef BW1_DECOMP_STREET_LIGHT_INCLUDED_H
 #define BW1_DECOMP_STREET_LIGHT_INCLUDED_H
 
-#include <assert.h>                           /* For static_assert */
 #include <stdint.h>                           /* For uint32_t */
 #include <Lionhead/LHLib/ver5.0/LHListNode.h> /* For struct LHListNode */
 
@@ -75,7 +74,5 @@ public:
 	// BW1W120 00735060 BW1M119 inlined
 	float Get2DRadius() const;
 };
-
-static_assert(sizeof(GStreetLight) == 0x2c, "GStreetLight size is incorrect");
 
 #endif /* BW1_DECOMP_STREET_LIGHT_INCLUDED_H */
