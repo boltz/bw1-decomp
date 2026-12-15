@@ -12,6 +12,7 @@ block_relocations:
   - source: 0x00402344
 # SetupColourPicker's initial colour 0x00808080 is an immediate, not a pointer.
   - source: 0x0040EBC4
+  - source: 0x00451D20
 # Config::ProcessOneGameTurn's LH3DMapCoords(2193.0f, 2359.0f) folds to the 16.16 immediates 0xdb4ccc and 0xebe666,
 # not addresses.
   - source: 0x00456343
@@ -198,6 +199,10 @@ add_relocations:
   - source: 0x0043701E
     type: x86_rel32
     target: '_strnicmp'
+  - source: 0x004510A1
+    type: x86_abs32
+    target: '_HeartBeatTimes'
+    addend: 0xC
   - source: 0x005B18E4
     type: x86_rel32
     target: '_strnicmp'

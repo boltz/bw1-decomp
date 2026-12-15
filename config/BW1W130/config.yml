@@ -64,6 +64,7 @@ block_relocations:
   - source: 0x00457011
 # CameraModeNew3::TriconDraw's 0xffffff is an immediate, not an address in 1.30's larger image.
   - source: 0x004577BC
+  - source: 0x00466910
 # CitadelHeart::DrawCreaturePen's 0xc18119 and 0xffffff are immediates, not addresses in 1.30's larger image.
   - source: 0x004674D4
   - source: 0x0046761A
@@ -758,6 +759,10 @@ add_relocations:
   - source: 0x0043E14E
     type: x86_rel32
     target: '_strnicmp'
+  - source: 0x00466821
+    type: x86_abs32
+    target: '_HeartBeatTimes'
+    addend: 0xC
   - source: 0x005F6E74
     type: x86_rel32
     target: '_strnicmp'
