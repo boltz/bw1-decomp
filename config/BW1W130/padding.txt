@@ -1627,6 +1627,13 @@
 0x0050D3C9 copy_run 0x0050D324  # CreditText
 0x0050D632 jmp_run 0x0050D3C9  # CreditText
 0x0050D663 copy_run 0x0050D632  # CreditText
+0x0050D6F6 jmp_run 0x0050D663
+0x0050D72A copy_run 0x0050D6F6
+0x0050D7A3 copy_run 0x0050D728
+0x0050D82B call_rel32 0x00403C49
+0x0050D844 copy_run 0x0050D82B
+0x0050D863 copy_run 0x0050D844
+0x0050D898 jmp_run 0x0050D863
 0x00511D2B call_rel32 0x00403C49  # DanceShape
 0x00511E01 copy_run 0x00511D2B  # DanceShape
 0x00511E72 jmp_run 0x00511E01  # DanceShape
@@ -4856,6 +4863,10 @@
 0x00837349 copy_run 0x00836F72  # LH3DText
 0x00837DE2 copy_run 0x00837349  # LH3DText
 0x00838647 copy_run 0x00837DE2  # LH3DText
+0x00838BD5 padding_bytes ddd85f5e5b8be967faffff  # ValueSpinner
+0x00838C68 padding_bytes ff83c4085ec20c00  # ValueSpinner
+0x00838D15 padding_bytes cee82dffffffe948ffffff  # ValueSpinner
+0x00838E3B padding_bytes e8b9a6bcff  # ValueSpinner
 0x00838E91 jmp_run 0x00838E3B  # LH3DWeather
 0x00838F28 padding_bytes 90909090909090c3  # LH3DWeather
 0x00838F49 padding_bytes 93feffd91e5ec3  # LH3DWeather
