@@ -36,8 +36,6 @@ bool32_t   LandAvoidValid;
 uint8_t    LandAvoid[LAND_MAP_SIZE][LAND_MAP_SIZE];
 
 #ifdef VERSION_BW1WCI
-void CreateMultiIsland();
-
 bool32_t IsBlockedOrEdge(int z, int x, uint8_t map[][LAND_MAP_SIZE])
 {
 	uint8_t type = map[z][x] & LAND_AVOID_TYPE_MASK;
