@@ -431,7 +431,8 @@ void CreateMultiIsland()
 	const char*  name = LH3DIsland::g_name_mnt_to_load;
 	const size_t length = strlen(name);
 	const size_t prefixLength = sizeof(ISLE_ONE_PREFIX) - 1;
-	const size_t fileNameLength = prefixLength + 3;
+	const size_t lndExtensionLength = 3;
+	const size_t fileNameLength = prefixLength + lndExtensionLength;
 	if (length >= fileNameLength && strncmp(name + length - fileNameLength, ISLE_ONE_PREFIX, prefixLength) == 0)
 	{
 		LandAvoid[260][328] &= LAND_AVOID_TYPE_MASK;
