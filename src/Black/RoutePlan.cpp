@@ -182,12 +182,10 @@ void ValidateLandAvoid()
 			}
 			else
 			{
-				LandAvoid[z][x] = LAND_AVOID_TYPE_EDGE;
+				uint8_t& state = LandAvoid[z][x];
+				SetLandAvoidType(state, LAND_AVOID_TYPE_EDGE);
 #ifdef VERSION_BW1WCI
-				if (!submerged)
-				{
-					LandAvoid[z][x] |= ISLAND_MASK;
-				}
+				state = submerged ? LandAvoidType(state) : static_cast<uint8_t>(state | ISLAND_MASK);
 #endif
 				if (inRun)
 				{
@@ -205,7 +203,7 @@ void ValidateLandAvoid()
 
 	FloodAnalyse(startX, startZ);
 
-	uint8_t* avoid = &LandAvoid[0][0];
+	uint8_t* avoid = reinterpret_cast<uint8_t*>(&LandAvoid);
 	for (int cellZ = 0; cellZ < LAND_MAP_SIZE; cellZ++)
 	{
 		for (int cellX = 0; cellX < LAND_MAP_SIZE; cellX++)
@@ -228,15 +226,24 @@ void FloodAnalyse(int x, int z)
 	{
 		return;
 	}
-	if (LandAvoidType(LandAvoid[z][x]) != LAND_AVOID_TYPE_UNREACHED)
+	uint8_t& start = LandAvoid[z][x];
+	if (LandAvoidType(start) != LAND_AVOID_TYPE_UNREACHED)
 	{
 		return;
 	}
 
-	int offsetX[FLOOD_DIRECTIONS] = {-1, 0, 1, 0};
-	int offsetZ[FLOOD_DIRECTIONS] = {0, -1, 0, 1};
+	int offsetX[FLOOD_DIRECTIONS];
+	int offsetZ[FLOOD_DIRECTIONS];
+	offsetX[0] = -1;
+	offsetZ[0] = 0;
+	offsetX[1] = 0;
+	offsetZ[1] = -1;
+	offsetX[2] = 1;
+	offsetZ[2] = 0;
+	offsetX[3] = 0;
+	offsetZ[3] = 1;
 
-	SetLandAvoidType(LandAvoid[z][x], LAND_AVOID_TYPE_FLOODING);
+	SetLandAvoidType(start, LAND_AVOID_TYPE_FLOODING);
 	FloodPoint* points = NEW(251) FloodPoint[LAND_MAP_SIZE * LAND_MAP_SIZE];
 	points[0].x = x;
 	points[0].z = z;
@@ -256,12 +263,13 @@ void FloodAnalyse(int x, int z)
 				case LAND_AVOID_TYPE_EDGE:
 					SetLandAvoidType(*avoid, LAND_AVOID_TYPE_EDGE_REACHED);
 					break;
-				case LAND_AVOID_TYPE_UNREACHED:
-					points[count].x = cellX;
-					points[count].z = cellZ;
-					count++;
+				case LAND_AVOID_TYPE_UNREACHED: {
+					FloodPoint* next = &points[count++];
+					next->x = cellX;
+					next->z = cellZ;
 					SetLandAvoidType(*avoid, LAND_AVOID_TYPE_FLOODING);
 					break;
+				}
 				}
 			}
 		}
@@ -271,7 +279,7 @@ void FloodAnalyse(int x, int z)
 	}
 	delete[] points;
 
-	uint8_t* avoid = &LandAvoid[0][0];
+	uint8_t* avoid = reinterpret_cast<uint8_t*>(&LandAvoid);
 	for (int i = 0; i < LAND_MAP_SIZE * LAND_MAP_SIZE; i++, avoid++)
 	{
 		switch (LandAvoidType(*avoid))
@@ -295,13 +303,13 @@ void FloodAnalyse(int x, int z)
 	do
 	{
 		changed = false;
+		avoid = reinterpret_cast<uint8_t*>(&LandAvoid);
 		for (int row = 0; row < LAND_MAP_SIZE; row++)
 		{
-			for (int column = 0; column < LAND_MAP_SIZE; column++)
+			for (int column = 0; column < LAND_MAP_SIZE; column++, avoid++)
 			{
-				uint8_t& cell = LandAvoid[row][column];
-				if (LandAvoidType(cell) != LAND_AVOID_TYPE_BLOCKED || row == 0 || column == 0 || row >= LAND_MAP_MAX ||
-				    column >= LAND_MAP_MAX)
+				if (LandAvoidType(*avoid) != LAND_AVOID_TYPE_BLOCKED || row == 0 || column == 0 ||
+				    row >= LAND_MAP_MAX || column >= LAND_MAP_MAX)
 				{
 					continue;
 				}
@@ -310,7 +318,7 @@ void FloodAnalyse(int x, int z)
 				    !IsBlockedOrEdge(row, column + 1, LandAvoid) || !IsBlockedOrEdge(row + 1, column - 1, LandAvoid) ||
 				    !IsBlockedOrEdge(row + 1, column, LandAvoid) || !IsBlockedOrEdge(row + 1, column + 1, LandAvoid))
 				{
-					SetLandAvoidType(cell, LAND_AVOID_TYPE_EDGE);
+					SetLandAvoidType(*avoid, LAND_AVOID_TYPE_EDGE);
 					changed = true;
 				}
 			}
@@ -395,19 +403,21 @@ bool32_t HasIslandNeighbour(int z, int x, int island)
 void FillIsland(int z, int x, int island)
 {
 	SetIslandNumber(LandAvoid[z][x], island);
+	int      islandSize = 1;
 	bool32_t changed;
 	do
 	{
 		changed = false;
+		uint8_t* cell = reinterpret_cast<uint8_t*>(&LandAvoid);
 		for (int row = 0; row < LAND_MAP_SIZE; row++)
 		{
-			for (int column = 0; column < LAND_MAP_SIZE; column++)
+			for (int column = 0; column < LAND_MAP_SIZE; column++, cell++)
 			{
-				uint8_t& cell = LandAvoid[row][column];
-				if ((cell & ISLAND_MASK) == ISLAND_MASK && HasIslandNeighbour(row, column, island))
+				if ((*cell & ISLAND_MASK) == ISLAND_MASK && HasIslandNeighbour(row, column, island))
 				{
-					SetIslandNumber(cell, island);
 					changed = true;
+					islandSize++;
+					SetIslandNumber(*cell, island);
 				}
 			}
 		}
@@ -416,6 +426,8 @@ void FillIsland(int z, int x, int island)
 
 void CreateMultiIsland()
 {
+	int          island = 0;
+	bool32_t     found = true;
 	const char*  name = LH3DIsland::g_name_mnt_to_load;
 	const size_t length = strlen(name);
 	const size_t prefixLength = sizeof(ISLE_ONE_PREFIX) - 1;
@@ -440,8 +452,6 @@ void CreateMultiIsland()
 	}
 
 	const uint8_t* cells = reinterpret_cast<const uint8_t*>(&LandAvoid);
-	int            island = 0;
-	bool32_t       found = true;
 	do
 	{
 		island++;
