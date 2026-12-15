@@ -54,6 +54,12 @@ block_relocations:
 # CameraHelp::DrawKeyOrMouse's 0xffffff colour masks read as addresses inside NewCols.
   - source: 0x0044E52F
   - source: 0x0044E579
+  - source: 0x0046F9FA
+  - source: 0x004705A8
+  - source: 0x004706EE
+  - source: 0x004708E8
+  - source: 0x00470C28
+  - source: 0x00470C3E
 # Config::ProcessOneGameTurn's LH3DMapCoords(2193.0f, 2359.0f) folds to the 16.16 immediates 0xdb4ccc and 0xebe666,
 # not addresses.
   - source: 0x00474E43
@@ -416,6 +422,10 @@ add_relocations:
   - source: 0x0044439E
     type: x86_rel32
     target: '_strnicmp'
+  - source: 0x0046F911
+    type: x86_abs32
+    target: '_HeartBeatTimes'
+    addend: 0xC
   - source: 0x0060B4DC
     type: x86_rel32
     target: '_strnicmp'

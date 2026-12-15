@@ -216,6 +216,10 @@ add_relocations:
   - source: 0x0043E14E
     type: x86_rel32
     target: '_strnicmp'
+  - source: 0x00465D51
+    type: x86_abs32
+    target: '_HeartBeatTimes'
+    addend: 0xC
   - source: 0x005F33D4
     type: x86_rel32
     target: '_strnicmp'

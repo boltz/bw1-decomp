@@ -12,6 +12,7 @@ block_relocations:
   - source: 0x004035A4
   - source: 0x004108A4
   - source: 0x00455BB1
+  - source: 0x00465BF0
   - source: 0x0074370F
   - source: 0x0074371A
   - source: 0x00813E22
@@ -194,6 +195,10 @@ add_relocations:
   - source: 0x0043D84E
     type: x86_rel32
     target: '_strnicmp'
+  - source: 0x00464F41
+    type: x86_abs32
+    target: '_HeartBeatTimes'
+    addend: 0xC
   - source: 0x005EE184
     type: x86_rel32
     target: '_strnicmp'
