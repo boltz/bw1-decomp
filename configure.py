@@ -1279,7 +1279,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/Lobbybox.cpp"),
             GameCodeObject(NonMatching, "Black/LocalBase.cpp"),
             GameCodeObject(Matching, "Black/logo.cpp"),
-            GameCodeObject(NonMatching, "Black/MagicCreatureSpellInfo.cpp"),
+            GameCodeObject(Matching, "Black/MagicCreatureSpellInfo.cpp"),
             GameCodeObject(NonMatching, "Black/MagicFood.cpp"),
             GameCodeObject(NonMatching, "Black/MagicFoodInfo.cpp"),
             GameCodeObject(NonMatching, "Black/MagicForestInfo.cpp"),

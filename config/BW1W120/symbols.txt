@@ -51793,6 +51793,7 @@ _?defaultLogo@?4??RunAlexFX@@YAXH@Z@4_NA = .data:0x00D37CD0; // type:object size
 _?immersionStarted@?FD@??RunAlexFX@@YAXH@Z@4HA = .data:0x00D37CD4; // type:object size:0x4 scope:local
 _White = .data:0x00D37CD8; // type:object size:0x4 scope:local
 _SecondsPerYear = .data:0x00D37CDC; // type:object size:0x4 scope:local
+_Unused = .data:0x00D37CE0; // type:object size:0x4 scope:local
 _SecondsPerYear = .data:0x00D37CE4; // type:object size:0x4 scope:local
 ?Infos@GMagicInfo@@2PAPAV1@A = .data:0x00D37D10; // type:object size:0xA8 scope:global
 _EighthScale = .data:0x00D381DC; // type:object size:0x4 scope:local
