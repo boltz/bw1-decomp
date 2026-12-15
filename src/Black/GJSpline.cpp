@@ -39,10 +39,11 @@ float GJUtils::Spline(float t, int count, float* keys)
 	float p1 = keys[index + 1];
 	float p2 = keys[index + 2];
 	float p3 = keys[index + 3];
+	float constant = p1;
 	float linear = p2 * 0.5f - p0 * 0.5f;
 	float quadratic = p2 * 2.0f - p3 * 0.5f - p1 * 2.5f + p0;
 	float cubic = p3 * 0.5f - p2 * 1.5f + p1 * 1.5f - p0 * 0.5f;
-	return fraction * (linear + fraction * (quadratic + fraction * cubic)) + p1;
+	return fraction * (linear + fraction * (quadratic + fraction * cubic)) + constant;
 }
 
 void spline(const GJArray<float>& x, const GJArray<float>& y, long count, float firstSlope, float lastSlope,
