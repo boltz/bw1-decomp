@@ -2,7 +2,7 @@
 #define BW1_DECOMP_PERSISTENT_INCLUDED_H
 
 #include <assert.h> /* For static_assert */
-#include <string>   /* For std::string */
+#include <xstring>
 
 #include <re_common.h> /* For bool32_t */
 
@@ -88,5 +88,7 @@ public:
 
 	float Value;
 };
+
+#define PERSISTENT_SAVE_NO_INDEX (-1)
 
 #endif /* BW1_DECOMP_PERSISTENT_INCLUDED_H */

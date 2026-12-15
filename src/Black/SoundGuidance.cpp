@@ -5,10 +5,14 @@
 #include "Animal.h"
 #include "DeadTree.h"
 #include "GameThing.h"
+#include "Game.h"
+#include "GJUtils.h"
 #include "Pot.h"
 #include "Tree.h"
 
 GGuidance::~GGuidance() {}
+
+GGuidance::LastThings::LastThings(GameThingWithPos* thing) : Thing(thing), Turn(GGame::g_game->data.GetGameTurn()) {}
 
 uint32_t GameThing::GetSampleForAttack()
 {
@@ -51,4 +55,15 @@ uint32_t DeadTree::GetGuidanceResourceType()
 float GGuidance::GetNonInterpedHeartBeatPulseValue()
 {
 	return NonInterpedHeartBeatPulseValue;
+}
+
+void GGuidance::SetHeartBeatSFXFrequencyPerSecond(float frequency)
+{
+	HeartBeatSFXFrequencyPerSecond = frequency;
+}
+
+float GGuidance::GetInterpedHeartBeatPulseValue()
+{
+	return GJUtils::LinterpNoBoundsCheck(PreviousHeartBeatPulseValue, NonInterpedHeartBeatPulseValue,
+	                                     GGame::g_game->TurnFraction);
 }
