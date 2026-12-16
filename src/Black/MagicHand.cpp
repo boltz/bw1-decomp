@@ -44,6 +44,13 @@ void GMagicHand::DrawContents() const
 	}
 }
 
+static inline void SetHandPosition(MapCoords& coords, const LHPoint& handPos)
+{
+	coords.SetWholeX(static_cast<long>(handPos.x / (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL)));
+	coords.SetWholeZ(static_cast<long>(handPos.z / (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL)));
+	coords.SetAltitude(0.0f);
+}
+
 bool32_t GMagicHand::AddToHand(Object* object, GInterfaceStatus* status)
 {
 	if (ObjectCount < ARRAY_SIZE(Objects))
@@ -51,9 +58,7 @@ bool32_t GMagicHand::AddToHand(Object* object, GInterfaceStatus* status)
 		Objects[ObjectCount] = object;
 		++ObjectCount;
 		const LHPoint& pos = status->GetHandPos();
-		object->Pos.SetWholeX(static_cast<long>(pos.x / (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL)));
-		object->Pos.SetWholeZ(static_cast<long>(pos.z / (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL)));
-		object->Pos.SetAltitude(0.0f);
+		SetHandPosition(object->Pos, pos);
 		object->Flags |= GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE;
 		object->SetPlayer(status->GetPlayer());
 		return true;
@@ -70,17 +75,22 @@ Object* GMagicHand::GetObjectFromHand() const
 	return NULL;
 }
 
+static inline void ReleaseFromMagicHand(Object* object, GInterfaceStatus* status)
+{
+	object->Flags &= ~GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE;
+	object->InterfaceSetOutMagicHand(status);
+	if (object->fire_effect.Get() != NULL)
+	{
+		object->fire_effect->SetOutMagicHand();
+	}
+}
+
 Object* GMagicHand::RemoveFromHand(GInterfaceStatus* status)
 {
 	if (ObjectCount > 0)
 	{
 		Object* object = Objects[--ObjectCount];
-		object->Flags &= ~GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE;
-		object->InterfaceSetOutMagicHand(status);
-		if (object->fire_effect.Get() != NULL)
-		{
-			object->fire_effect->SetOutMagicHand();
-		}
+		ReleaseFromMagicHand(object, status);
 		return object;
 	}
 	return NULL;
@@ -97,12 +107,7 @@ bool32_t GMagicHand::RemoveFromHand(Object* object, GInterfaceStatus* status)
 				Objects[i] = Objects[i + 1];
 			}
 			--ObjectCount;
-			object->Flags &= ~GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE;
-			object->InterfaceSetOutMagicHand(status);
-			if (object->fire_effect.Get() != NULL)
-			{
-				object->fire_effect->SetOutMagicHand();
-			}
+			ReleaseFromMagicHand(object, status);
 			return true;
 		}
 	}
@@ -133,9 +138,7 @@ bool32_t GMagicHand::Process(GInterfaceStatus* status)
 		if (object != NULL)
 		{
 			LHPoint pos = status->GetHandPos();
-			object->Pos.SetWholeX(static_cast<long>(pos.x / (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL)));
-			object->Pos.SetWholeZ(static_cast<long>(pos.z / (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL)));
-			object->Pos.SetAltitude(0.0f);
+			SetHandPosition(object->Pos, pos);
 			object->Pos.SetAltitude((pos.y - LH3DIsland::GetAltitude(pos)) + object->Pos.altitude);
 			if (object->ProcessInHand() != true || object->IsAvailable() != true)
 			{
