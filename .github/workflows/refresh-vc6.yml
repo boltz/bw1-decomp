@@ -1,0 +1,56 @@
+name: Refresh private VC6 image
+on:
+  push:
+    branches: [factory/image/vc6-20261216]
+    paths: [.github/workflows/refresh-vc6.yml]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  refresh:
+    if: github.repository == 'boltz/bw1-decomp' && github.actor == 'boltz'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      BASE: ghcr.io/boltz/bw1-build@sha256:2823c66d54a68e55cfe4283276ec9b5b6d22056401038d5d154b69cf442ed030
+      TAG: ghcr.io/boltz/bw1-build:vc6-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Confirm private package and pull pinned base
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(gh api users/boltz/packages/container/bw1-build --jq .visibility)" = private
+          echo "$GH_TOKEN" | docker login ghcr.io -u boltz --password-stdin
+          docker pull "$BASE"
+      - name: Prepare verified libraries
+        run: |
+          set -eu
+          mkdir layer
+          cd layer
+          cid=$(docker create "$BASE" true)
+          docker cp "$cid:/orig/libs/msvc6.5/." ../existing
+          docker rm "$cid"
+          get_library() {
+            local name=$1 hash=$2 range=$3 url=$4
+            local existing
+            existing=$(find ../existing -maxdepth 1 -iname "$name" -type f -print -quit)
+            if [ -n "$existing" ]; then
+              cp "$existing" "$name"
+            else
+              curl -fsSL --proto '=https' --max-filesize 1000000 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --range "$range" -o "$name" "$url"
+            fi
+            echo "$hash  $name" | sha256sum -c -
+          }
+          get_library libc.lib 9bfe3af117de0d676f74448666b3b906cafaba15f21dbc04b88a359426a111e0 315373568-316260161 'https://archive.org/download/MSDN_VisualStudio_6.0_SP5_MASM_6.11_Visual_C_1.2/MSDN_VisualStudio_6.0_SP5_MASM_6.11_Visual_C%2B%2B_1.2.iso?offset=315373568&size=886594'
+          get_library OLDNAMES.LIB 348a220e94f90bd9f530514ae59ff9b044b76e2056f52b45df406c12d2156afb 346718208-346783579 'https://archive.org/download/visualstudiov60enterpriseedition_199807/Visual%20Studio%20v6.0%20Enterprise%20Edition%20%28Disc%201%29%28X03-78941%29%28Microsoft%20Corporation%29%28August%201998%29.iso?offset=346718208'
+          printf 'FROM %s\nCOPY libc.lib OLDNAMES.LIB /orig/libs/msvc6.5/\n' "$BASE" > Dockerfile
+          docker build -t "$TAG" .
+          sha256sum libc.lib OLDNAMES.LIB | docker run --network none --rm -i -w /orig/libs/msvc6.5 --entrypoint sha256sum "$TAG" -c -
+      - name: Publish new private tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(gh api users/boltz/packages/container/bw1-build --jq .visibility)" = private
+          docker push "$TAG"
