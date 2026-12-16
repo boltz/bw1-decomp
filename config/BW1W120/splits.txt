@@ -1900,7 +1900,7 @@ Black/MagicHand.cpp:
 	.rdata      start:0x0092BFBC end:0x0092C0BC
 	.rdata$r    start:0x009B1AE0 end:0x009B1B2C
 	.CRT$XCU    start:0x009C6E98 end:0x009C6E9C align:4
-	.data       start:0x00BF3E58 end:0x00BF3E80
+	.data       start:0x00BF3E58 end:0x00BF3E7F
 
 Black/MagicInfo.cpp:
 	.text       start:0x005FB3B0 end:0x005FB8B0
