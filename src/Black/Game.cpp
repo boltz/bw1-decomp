@@ -1913,8 +1913,7 @@ void GGame::Process3dEngine()
 				{
 					if (status != MyInterface()->status)
 					{
-						GMagicHand* magicHand =
-							status->HandHoldingSomething ? &status->magic_hand[status->HandHoldingSomething - 1] : NULL;
+						GMagicHand* magicHand = status->HandCount ? &status->magic_hand[status->HandCount - 1] : NULL;
 						if (magicHand)
 						{
 							Object* object = magicHand->GetObjectFromHand();

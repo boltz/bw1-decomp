@@ -29,7 +29,7 @@ void GMagicHand::DrawContents() const
 	Object* object = GetObjectFromHand();
 	if (object != NULL && object->IsAvailable())
 	{
-		GInterfaceStatus* status = GGame::g_game->MyInterface()->status;
+		GInterfaceStatus* status = GGame::g_game->MyInterface()->GetStatus();
 		object->DrawInHand(status);
 	}
 }

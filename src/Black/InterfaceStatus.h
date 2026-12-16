@@ -36,32 +36,32 @@ public:
 	GInterface*        iface;
 	GGuidance*         guidance;
 	SPELL_SEED_TYPE    LastSpellGained;
-	uint32_t           field_0x38;
+	uint32_t           LastSpellGainedTurn;
 	Object*            ObjectInteract;
 	long               MultiPickupTicks;
 	HandPhysicsInfo    HandPhysics;
 	GMagicHand         magic_hand[1];
-	bool               HandHoldingSomething;
+	uint8_t            HandCount;
 	LHCoord            field_0x94;
 	uint32_t           field_0x9c;
 	uint32_t           CameraTurns;
-	LHPoint            field_0xa4;
+	LHPoint            HandPoint;
 	LHPoint            CameraPos;
 	LHPoint            CameraFoc;
 	LHPoint            ReportedHandPos; /* 0xc8 */
 	LHPoint            HandMoveStart;
 	int                HandMoveTime;
 	int                HandMoveDuration;
-	LHPoint            field_0xe8;
-	float              field_0xf4;
-	float              field_0xf8;
-	float              field_0xfc;
+	LHPoint            HandDisplacement;
+	float              AccumulatedHandX;
+	float              AccumulatedHandY;
+	float              AccumulatedHandZ;
 	float              HandSpeed;
-	float              field_0x104;
-	float              field_0x108;
+	float              HandHeading;
+	float              HandTurnRate;
 	LHPoint            HandVelocity;
-	float              field_0x118;
-	uint32_t           field_0x11c;
+	float              HandLateralAcceleration;
+	int                HandSequence;
 	Object*            LastPickedUpObject;
 	Object*            LastDroppedObject;
 	GPlayer*           MultiPickupPlayer;
@@ -73,11 +73,11 @@ public:
 	// BW1W120 005db990 BW1M119 01377020
 	virtual ~GInterfaceStatus();
 	// BW1W120 005dbb00 BW1M119 01376e00
-	virtual void ToBeDeleted(int param_1);
+	virtual void ToBeDeleted(bool32_t delete_now);
 	// BW1W120 005dbc20 BW1M119 0105b400
 	virtual GPlayer* GetPlayer();
 	// BW1W120 005dc8f0 BW1M119 01375780
-	virtual void UpdateSpellInfo(Spell* param_1, PSysProcessInfo* param_2);
+	virtual void UpdateSpellInfo(Spell* spell, PSysProcessInfo* info);
 	// BW1W120 005db980 BW1M119 013745c0
 	virtual char* GetDebugText();
 	// BW1W120 005dcdc0 BW1M119 013748e0
@@ -96,7 +96,7 @@ public:
 	// New virtual methods
 
 	// BW1W120 005dc600 BW1M119 01017560
-	virtual void DebugText(int param_1);
+	virtual void DebugText(int);
 
 	// Constructors
 
@@ -116,7 +116,7 @@ public:
 	// BW1W120 inlined BW1M119 01091c10
 	LHPoint* GetHandVelocity() { return &HandVelocity; }
 	// BW1W120 inlined BW1M119 01077a90
-	bool ObjectHeldInHand() { return HandHoldingSomething; }
+	bool ObjectHeldInHand() { return HandCount != 0; }
 	// BW1W120 inlined BW1M119 inlined
 	long GetMultiPickupTicks() { return MultiPickupTicks; }
 	// BW1W120 005dba00 BW1M119 01376eb0
@@ -157,13 +157,13 @@ public:
 	// BW1W120 inlined BW1M119 01364c00
 	HandPhysicsInfo& GetHandPhysics() { return HandPhysics; }
 	// BW1W120 005dbfb0 BW1M119 0101f220
-	void UpdateInfo(const MapCoords& coords, const LHPoint& velocity, const LHPoint& direction, const LHPoint& up,
-	                unsigned char sequence);
+	void UpdateInfo(const MapCoords& coords, const LHPoint& hand_point, const LHPoint& camera_pos,
+	                const LHPoint& camera_focus, unsigned char sequence);
 	// BW1W120 005dc060 BW1M119 01097ae0
 	void UpdateHandInfo(const MapCoords& coords, const LHPoint& point);
 	// BW1W120 005dc0d0 BW1M119 01001df0
 	void UpdateCameraInfo(const LHPoint& camera_pos, const LHPoint& camera_focus);
-	// BW1W120 005dc330 BW1M119 013761b0 BW1WCI 005f17b0 BW1MCI119 0139a280
+	// BW1W120 005dc330 BW1M119 013761b0
 	bool32_t AddToCurrentHandArray(Object* object);
 };
 

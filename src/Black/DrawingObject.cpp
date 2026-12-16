@@ -1167,7 +1167,7 @@ void Scaffold::DrawInHand(GInterfaceStatus* status)
 
 void GInterface::Draw()
 {
-	GMagicHand* magicHand = status->HandHoldingSomething ? &status->magic_hand[status->HandHoldingSomething - 1] : NULL;
+	GMagicHand* magicHand = status->HandCount ? &status->magic_hand[status->HandCount - 1] : NULL;
 	if (magicHand != NULL)
 	{
 		magicHand->DrawContents();
