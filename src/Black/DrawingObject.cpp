@@ -124,7 +124,6 @@ static const float UVTextureScale = 1.0f / 256.0f;
 #define ABODE_WINDOW_LIGHTS_OFF_HOUR     3.0f
 #define ABODE_WINDOW_LIGHTS_OFF_RATE     8192.0f
 #define ABODE_WINDOW_FULL_BRIGHTNESS     256
-#define ABODE_WINDOW_BRIGHTNESS_SHIFT    8
 #define ABODE_AMBIENT_SOUND_INTERVAL     80000.0f
 #define ABODE_AMBIENT_SOUND_RANGE        200.0f
 #define ABODE_AMBIENT_NIGHT_SKY          0.7f
@@ -291,7 +290,7 @@ void Abode::Draw()
 			        ABODE_WINDOW_GLOW_MINIMUM;
 			if (brightness < ABODE_WINDOW_FULL_BRIGHTNESS)
 			{
-				c = c * brightness >> ABODE_WINDOW_BRIGHTNESS_SHIFT;
+				c = c * brightness >> 8;
 			}
 			object->SetWindowColor(c | (c << 8) | (c << 16) | 0xFF000000);
 		}
