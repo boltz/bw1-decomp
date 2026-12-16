@@ -96,7 +96,7 @@ public:
 	// New virtual methods
 
 	// BW1W120 005dc600 BW1M119 01017560
-	virtual void DebugText(int);
+	virtual void DebugText(int unused);
 
 	// Constructors
 
