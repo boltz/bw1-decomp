@@ -1843,7 +1843,7 @@ Black/MagicFood.cpp:
 	.rdata      start:0x00982DE0 end:0x009836B0
 	.rdata$r    start:0x00A22528 end:0x00A22594
 	.CRT$XCU    start:0x00A36A7C end:0x00A36A80 align:4
-	.data       start:0x00C64B34 end:0x00C64B5C
+	.data       start:0x00C64B34 end:0x00C64B5B
 	.bss        start:0x00DB6324 end:0x00DB632C
 
 Black/MagicFoodInfo.cpp:

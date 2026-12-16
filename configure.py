@@ -1284,7 +1284,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/LocalBase.cpp"),
             GameCodeObject(Matching, "Black/logo.cpp"),
             GameCodeObject(NonMatching, "Black/MagicCreatureSpellInfo.cpp"),
-            GameCodeObject(NonMatching, "Black/MagicFood.cpp"),
+            GameCodeObject(Matching, "Black/MagicFood.cpp"),
             GameCodeObject(Matching, "Black/MagicFoodInfo.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/MagicForestInfo.cpp", pch=PCH_PENDING),
             GameCodeObject(NonMatching, "Black/MagicHand.cpp"),
