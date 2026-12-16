@@ -120,13 +120,25 @@ public:
 	// BW1W120 inlined BW1M119 inlined
 	long GetMultiPickupTicks() { return MultiPickupTicks; }
 	// BW1W120 005dba00 BW1M119 01376eb0
-	void SetToZero(GInterface* param_1);
+	void SetToZero(GInterface* owner);
 	// BW1W120 005dbb40 BW1M119 01376d00
 	void SetCameraAndHandToPointToCitadel();
 	// BW1W120 005dc130 BW1M119 01077b40
 	Object* GetFirstObjectInCurrentHand();
+	// BW1W120 005dc170 BW1M119 01376650
+	bool32_t CleanupHand(GMagicHand* hand);
+	// BW1W120 005dc1e0 BW1M119 01376500
+	Object* RemoveFromCurrentHand();
+	// BW1W120 005dc2a0 BW1M119 01376440
+	bool32_t AddToNewHand(Object* object);
 	// BW1W120 005dc2f0 BW1M119 0107d890
 	bool32_t IsSpaceInHands();
+	// BW1W120 005dc610 BW1M119 01070850
+	void ValidateHands();
+	// BW1W120 005dc6a0 BW1M119 010709e0
+	void ProcessHands();
+	// BW1W120 005dc6f0 BW1M119 01375de0
+	void TidyHands();
 	// BW1W120 005dc830 BW1M119 01096240
 	SpellSeed* GetSpellSeedInMagicHand();
 	// BW1W120 005dc890 BW1M119 0107d920
@@ -151,10 +163,8 @@ public:
 	void UpdateHandInfo(const MapCoords& coords, const LHPoint& point);
 	// BW1W120 005dc0d0 BW1M119 01001df0
 	void UpdateCameraInfo(const LHPoint& camera_pos, const LHPoint& camera_focus);
-#ifdef VERSION_BW1WCI
-	// BW1WCI 005f17b0 BW1MCI119 0139a280
+	// BW1W120 005dc330 BW1M119 013761b0 BW1WCI 005f17b0 BW1MCI119 0139a280
 	bool32_t AddToCurrentHandArray(Object* object);
-#endif
 };
 
 #endif /* BW1_DECOMP_INTERFACE_STATUS_INCLUDED_H */

@@ -11,16 +11,6 @@
 #include "InterfaceStatus.h"
 #include "Object.h"
 
-inline uint32_t GMagicHand::GetSaveType()
-{
-	return GAME_THING_TYPE_GMAGIC_HAND_1;
-}
-
-inline char* GMagicHand::GetDebugText()
-{
-	return "MagicHand:";
-}
-
 GMagicHand::GMagicHand()
 {
 	SetToZero();
@@ -44,10 +34,10 @@ void GMagicHand::DrawContents() const
 	}
 }
 
-static inline void SetHandPosition(MapCoords& coords, const LHPoint& handPos)
+static inline void SetHandPosition(MapCoords& coords, const LHPoint& hand_pos)
 {
-	coords.SetWholeX(static_cast<long>(handPos.x / (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL)));
-	coords.SetWholeZ(static_cast<long>(handPos.z / (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL)));
+	coords.SetWholeX(static_cast<long>(hand_pos.x / (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL)));
+	coords.SetWholeZ(static_cast<long>(hand_pos.z / (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL)));
 	coords.SetAltitude(0.0f);
 }
 
@@ -79,9 +69,9 @@ static inline void ReleaseFromMagicHand(Object* object, GInterfaceStatus* status
 {
 	object->Flags &= ~GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE;
 	object->InterfaceSetOutMagicHand(status);
-	if (object->fire_effect.Get() != NULL)
+	if (object->GetFireEffect() != NULL)
 	{
-		object->fire_effect->SetOutMagicHand();
+		object->GetFireEffect()->SetOutMagicHand();
 	}
 }
 
