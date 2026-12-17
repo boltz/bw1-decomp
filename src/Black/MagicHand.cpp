@@ -9,6 +9,7 @@
 #include "GameOSFile.h"
 #include "Interface.h"
 #include "InterfaceStatus.h"
+#include "Landscape.h"
 #include "Object.h"
 
 GMagicHand::GMagicHand()
@@ -34,13 +35,6 @@ void GMagicHand::DrawContents() const
 	}
 }
 
-static inline void SetHandPosition(MapCoords& coords, const LHPoint& hand_pos)
-{
-	coords.SetWholeX(static_cast<long>(hand_pos.x / (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL)));
-	coords.SetWholeZ(static_cast<long>(hand_pos.z / (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL)));
-	coords.SetAltitude(0.0f);
-}
-
 bool32_t GMagicHand::AddToHand(Object* object, GInterfaceStatus* status)
 {
 	if (ObjectCount < ARRAY_SIZE(Objects))
@@ -48,7 +42,7 @@ bool32_t GMagicHand::AddToHand(Object* object, GInterfaceStatus* status)
 		Objects[ObjectCount] = object;
 		++ObjectCount;
 		const LHPoint& pos = status->GetHandPos();
-		SetHandPosition(object->Pos, pos);
+		GLandscape::ConvertLandscapePointToMapCoord(pos, object->Pos);
 		object->Flags |= GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE;
 		object->SetPlayer(status->GetPlayer());
 		return true;
@@ -128,7 +122,7 @@ bool32_t GMagicHand::Process(GInterfaceStatus* status)
 		if (object != NULL)
 		{
 			LHPoint pos = status->GetHandPos();
-			SetHandPosition(object->Pos, pos);
+			GLandscape::ConvertLandscapePointToMapCoord(pos, object->Pos);
 			object->Pos.SetAltitude((pos.y - LH3DIsland::GetAltitude(pos)) + object->Pos.altitude);
 			if (object->ProcessInHand() != true || object->IsAvailable() != true)
 			{

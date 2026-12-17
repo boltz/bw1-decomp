@@ -333,13 +333,14 @@ public:
 	uint8_t                MyNetworkPlayerID;
 	uint8_t                NeutralPlayerIndex;
 	uint8_t                NumNetworkPlayers;
+	uint8_t                field_0x205a5d[3];
 	GPacket                Packet;
 	GNetwork               network;
 	uint32_t               field_0x205ba0;
 	GlobalGameLists        GameLists;
 	uint32_t               MaxFireFlies;
 	int                    TotalObjects;
-	uint32_t               field_0x205d3c;
+	uint32_t               DebugTimerMilliseconds;
 	int                    GameTimeMilliseconds;
 	uint32_t               FramesThisTurn;
 	uint32_t               TimeInc;
