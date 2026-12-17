@@ -674,9 +674,9 @@ unsigned __int64 GetCreatureFileChecksum();
 // BW1W120 0042b460 BW1M119 0118ad30
 void load_variables();
 // BW1W120 0054b190 BW1M119 null
-void fn_0054B190();
+void InitNetworkDebugFiles();
 // BW1W120 0054b180 BW1M119 null
-void fn_0054B180();
+void CloseNetworkDebugFiles();
 // BW1W120 00550180 BW1M119 0136fcc0
 void LoadAllAnimations();
 // BW1W120 004496b0 BW1M119 011a5210
@@ -714,7 +714,7 @@ struct LHPlayerPointer_less
 	}
 };
 
-void PauseGame(int pause)
+void PauseGame(bool32_t pause)
 {
 	if (pause != ((GGame::g_game->GameFlags & GAME_FLAG_PAUSED) != 0))
 	{
@@ -794,9 +794,9 @@ void CheckSquareFunction(int x, int z, RPHolder* holder)
 	}
 }
 
-void fn_0054B180() {}
+void CloseNetworkDebugFiles() {}
 
-void fn_0054B190() {}
+void InitNetworkDebugFiles() {}
 
 void __stdcall GameOverBoxCallback(int message, SetupBox* box, SetupControl* control, int data1, int data2)
 {
@@ -816,7 +816,7 @@ void __stdcall GameOverBoxCallback(int message, SetupBox* box, SetupControl* con
 		if (data1 == SETUP_MESSAGE_BOX_ID_YES)
 			GGame::g_game->GameMode = GAME_MODE_NEW_GAME;
 		if (data1 == SETUP_MESSAGE_BOX_ID_NO && GGame::g_game->ViewMode != GAME_VIEW_MODE_INSIDE_CITADEL)
-			PauseGame(0);
+			PauseGame(false);
 	}
 }
 
@@ -840,7 +840,7 @@ GGame::GGame()
 	GWater::InitialiseCircles();
 	field_0x2502e8 = 0;
 	field_0x2502ec = 0;
-	field_0x205d3c = 0;
+	DebugTimerMilliseconds = 0;
 	SoundMap = NEW(1022) GSoundMap;
 	help_system = NULL;
 	help_profile = NULL;
@@ -1181,7 +1181,7 @@ void __stdcall AreYouSureLand0Callback(int message, SetupBox* box, SetupControl*
 	{
 		if (data1 == SETUP_MESSAGE_BOX_ID_YES)
 		{
-			PauseGame(0);
+			PauseGame(false);
 			DialogBoxBase::RestoreSetupBox();
 			SetupBox::WantKey = false;
 			if (GGame::g_game->IsInCitadel())
@@ -1195,7 +1195,7 @@ void __stdcall AreYouSureLand0Callback(int message, SetupBox* box, SetupControl*
 		}
 		else if (data1 == SETUP_MESSAGE_BOX_ID_NO)
 		{
-			PauseGame(0);
+			PauseGame(false);
 			DialogBoxBase::RestoreSetupBox();
 			SetupBox::WantKey = false;
 		}
@@ -1215,7 +1215,7 @@ void __stdcall AreYouSureLeaveLand0Callback(int message, SetupBox* box, SetupCon
 		}
 		else if (data1 == SETUP_MESSAGE_BOX_ID_NO)
 		{
-			PauseGame(0);
+			PauseGame(false);
 			DialogBoxBase::RestoreSetupBox();
 			SetupBox::WantKey = false;
 		}
@@ -1269,9 +1269,15 @@ void GGame::DoYesNoSkipTutorialRequestersIfNecessary()
 	g_game->GameFlags &= ~GAME_FLAG_SKIP_TUTORIAL;
 	g_game->GameFlags &= ~GAME_FLAG_SKIP_TRAINING;
 	g_game->GameFlags &= ~GAME_FLAG_KEEP_CREATURE;
+#ifdef VERSION_BW1WCI
+	if ((PlayerProfile::GetNumberOfProfiles() > 1 || g_game->CurrentProfileHasACreature() ||
+	     (g_game->GameFlags & GAME_FLAG_STARTUP_MASK) == GAME_FLAG_STARTUP_ALLOW_SKIP) &&
+	    (g_game->GameFlags & GAME_FLAG_STARTUP_MASK) != GAME_FLAG_STARTUP_FORCE_INTRO)
+#else
 	if (PlayerProfile::GetNumberOfProfiles() > 1 || g_game->CurrentProfileHasACreature())
+#endif
 	{
-		PauseGame(1);
+		PauseGame(true);
 		FrontEnd::SkipDialog->Show();
 	}
 }
@@ -1710,6 +1716,7 @@ void GGame::FinishedVideo()
 
 void GGame::PlayIntro(char* video_path, char* sound_path)
 {
+#ifndef VERSION_BW1WCI
 	ClearTipVideo();
 	field_0x250530 = 0;
 	EnterVideoSection();
@@ -1732,6 +1739,7 @@ void GGame::PlayIntro(char* video_path, char* sound_path)
 		help_system->SetWideScreen(!help_system->WideScreen, 0);
 	}
 	help_system->SetWideScreenTrasitionOff();
+#endif
 }
 
 void GGame::CancelIntro()
@@ -1913,8 +1921,7 @@ void GGame::Process3dEngine()
 				{
 					if (status != MyInterface()->status)
 					{
-						GMagicHand* magicHand =
-							status->HandHoldingSomething ? &status->magic_hand[status->HandHoldingSomething - 1] : NULL;
+						GMagicHand* magicHand = status->HandCount ? &status->magic_hand[status->HandCount - 1] : NULL;
 						if (magicHand)
 						{
 							Object* object = magicHand->GetObjectFromHand();
@@ -2275,7 +2282,7 @@ bool32_t GGame::CloseOneTimeOnly()
 	GameLists.BaseInfos.RemoveAll();
 	GameThing::ProcessDeadList(1);
 	GInterface::ReleaseStatics();
-	fn_0054B180();
+	CloseNetworkDebugFiles();
 	return true;
 }
 
@@ -2492,7 +2499,7 @@ bool32_t GGame::InitOneTimeOnly()
 		Mail = NULL;
 	}
 	SpecialVillager::InitOnStartup();
-	fn_0054B190();
+	InitNetworkDebugFiles();
 	GLandBalance::Init();
 	Base::ObjectHeapStore->Store();
 	return true;
@@ -2543,6 +2550,7 @@ bool32_t GGame::Init()
 	help_system = HelpSystem::Create();
 	temple = NEW(4351) Temple;
 	script->Reset(1);
+#ifndef VERSION_BW1W100
 	FootballEnabled = BWCheckFeatureIsEnabled("football") != 0;
 	MusicMoodController::CreatureMusicMoodEnabled = BWCheckFeatureIsEnabled("CreatureMusicMood");
 	if (BWCheckFeatureIsEnabled("CreatureDanceLineIn") && CreatureDanceLineIn == NULL)
@@ -2555,6 +2563,7 @@ bool32_t GGame::Init()
 			CreatureDanceLineIn = NULL;
 		}
 	}
+#endif
 	RenderLoadingFrame("Initialising map...");
 	if (map.Init(LAND_MAP_SIZE, LAND_MAP_SIZE, 0) == true)
 	{
@@ -4449,6 +4458,30 @@ void GGame::GoInsideCitadel(unsigned long room, bool32_t force)
 	}
 }
 
+#ifdef VERSION_BW1WCI
+static inline void WriteBlockedCells(GameOSFile& file, std::set<long>& cells)
+{
+	if (GameOSFile::WriteEnabled)
+	{
+		int  written = 0;
+		long count = cells.size();
+		file.WriteIt(count);
+		for (std::set<long>::iterator cell = cells.begin(); cell != cells.end(); cell++)
+		{
+			if (++written > count)
+			{
+				GameOSFile::WriteEnabled = false;
+			}
+			if (!GameOSFile::WriteEnabled)
+			{
+				break;
+			}
+			file.WriteSafe(*cell);
+		}
+	}
+}
+#endif
+
 bool32_t GGame::Save(GameOSFile& file)
 {
 	if (GameThing::Save(file))
@@ -4461,6 +4494,9 @@ bool32_t GGame::Save(GameOSFile& file)
 		{
 			file.WritePtr(&players[player]);
 		}
+#ifdef VERSION_BW1WCI
+		WriteBlockedCells(file, map.BlockedCells);
+#endif
 		file.WriteSafe(data);
 		file.WriteIt(PlayerIndex);
 		unsigned char creatureFlags = 0;
@@ -4541,10 +4577,31 @@ bool32_t GGame::Save(GameOSFile& file)
 #ifndef VERSION_BW1W100
 		file.WriteIt(script_creature_curse);
 #endif
+#ifdef VERSION_BW1WCI
+		settings->Save(file);
+#endif
 		return true;
 	}
 	return false;
 }
+
+#ifdef VERSION_BW1WCI
+static inline void ReadBlockedCells(GameOSFile& file, std::set<long>& cells)
+{
+	if (GameOSFile::ReadEnabled)
+	{
+		long count;
+		file.ReadIt(count);
+		while (count > 0)
+		{
+			long cell;
+			file.ReadSafe(cell);
+			cells.insert(cell);
+			--count;
+		}
+	}
+}
+#endif
 
 bool32_t GGame::Load(GameOSFile& file)
 {
@@ -4559,6 +4616,9 @@ bool32_t GGame::Load(GameOSFile& file)
 			GameThing* player;
 			file.ReadPtr(&player);
 		}
+#ifdef VERSION_BW1WCI
+		ReadBlockedCells(file, map.BlockedCells);
+#endif
 		file.ReadSafe(data);
 		file.ReadIt(PlayerIndex);
 		file.ReadIt(GameOSFile::LoadedCreatureFlags);
@@ -4641,6 +4701,9 @@ bool32_t GGame::Load(GameOSFile& file)
 		((class ChallengeRoom*)temple->rooms[2])->ChallengeLoad(file);
 #ifndef VERSION_BW1W100
 		file.ReadIt(script_creature_curse);
+#endif
+#ifdef VERSION_BW1WCI
+		settings->Load(file);
 #endif
 		return true;
 	}
@@ -4972,8 +5035,8 @@ void GGame::ResetState()
 		network.session->EmptyEventQ();
 	}
 	GNetwork::ResetStateDebug();
-	fn_0054B180();
-	fn_0054B190();
+	CloseNetworkDebugFiles();
+	InitNetworkDebugFiles();
 }
 
 void GGame::ProcessWeather()

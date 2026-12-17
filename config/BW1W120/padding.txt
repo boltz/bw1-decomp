@@ -664,6 +664,8 @@
 0x005FA82B call_rel32 0x004017F9
 0x005FABCB call_rel32 0x004017F9  # MagicFoodInfo
 0x005FAD5B call_rel32 0x004017F9  # MagicForestInfo
+0x005FB12B call_rel32 0x004017F9  # MagicHand
+0x005FB18A call_indirect 0x008A92D0  # MagicHand
 0x005FB9FB call_rel32 0x004017F9  # MagicObjectInfo
 0x00600ECB call_rel32 0x004017F9  # MagicWood
 0x00600EDB call_rel32 0x004017F9  # MagicWood

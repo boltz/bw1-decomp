@@ -188,12 +188,17 @@ enum GAME_FLAGS
 	GAME_FLAG_WAIT_FOR_BUILDING_WOOD = 0x40000,
 	GAME_FLAG_SHOW_VILLAGER_INFO = 0x200000,
 	GAME_FLAG_FORCE_GAME_TURN = 0x400000,
-	GAME_FLAG_SKIP_TUTORIAL = 0x800000,
-	GAME_FLAG_SKIP_TRAINING = 0x1000000,
-	GAME_FLAG_KEEP_CREATURE = 0x2000000,
 #ifdef VERSION_BW1WCI
 	GAME_FLAG_STARTUP_ALLOW_SKIP = 0x800000,
 	GAME_FLAG_STARTUP_FORCE_INTRO = 0x1000000,
+	GAME_FLAG_STARTUP_MASK = GAME_FLAG_STARTUP_ALLOW_SKIP | GAME_FLAG_STARTUP_FORCE_INTRO,
+	GAME_FLAG_SKIP_TUTORIAL = 0x2000000,
+	GAME_FLAG_SKIP_TRAINING = 0x4000000,
+	GAME_FLAG_KEEP_CREATURE = 0x8000000,
+#else
+	GAME_FLAG_SKIP_TUTORIAL = 0x800000,
+	GAME_FLAG_SKIP_TRAINING = 0x1000000,
+	GAME_FLAG_KEEP_CREATURE = 0x2000000,
 #endif
 };
 
@@ -309,15 +314,12 @@ public:
 #if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 	uint32_t MultiplayerTimeLimit;
 #endif
-	bool32_t   InGameTurn;
-	GAME_LOBBY Lobby;
-	time_t     GameStartTime;
-	float      VillagerNamesFade;
-	Temple*    temple;
-	GMap       map;
-#ifdef VERSION_BW1WCI
-	uint8_t ci_field_0x201b04[0x10];
-#endif
+	bool32_t               InGameTurn;
+	GAME_LOBBY             Lobby;
+	time_t                 GameStartTime;
+	float                  VillagerNamesFade;
+	Temple*                temple;
+	GMap                   map;
 	uint32_t               LandNumber;
 	bool32_t               SkirmishGame;
 	bool32_t               GameOverStarted;
@@ -333,14 +335,13 @@ public:
 	uint8_t                MyNetworkPlayerID;
 	uint8_t                NeutralPlayerIndex;
 	uint8_t                NumNetworkPlayers;
-	uint8_t                field_0x205a5d[3];
 	GPacket                Packet;
 	GNetwork               network;
 	uint32_t               field_0x205ba0;
 	GlobalGameLists        GameLists;
 	uint32_t               MaxFireFlies;
 	int                    TotalObjects;
-	uint32_t               field_0x205d3c;
+	uint32_t               DebugTimerMilliseconds;
 	int                    GameTimeMilliseconds;
 	uint32_t               FramesThisTurn;
 	uint32_t               TimeInc;
@@ -396,7 +397,7 @@ public:
 	GCamera*              camera;
 	bool32_t              PausedBeforeCitadel;
 	uint8_t               field_0x2502c8;
-	uint8_t               field_0x2502c9[7];
+	uint32_t              field_0x2502cc;
 	FILE*                 CreatureLogFile;
 	FILE*                 field_0x2502d4;
 	FILE*                 TownDesireLogFile;
