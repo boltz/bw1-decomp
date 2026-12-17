@@ -397,7 +397,7 @@ public:
 	GCamera*              camera;
 	bool32_t              PausedBeforeCitadel;
 	uint8_t               field_0x2502c8;
-	uint8_t               field_0x2502c9[7];
+	uint32_t              field_0x2502cc;
 	FILE*                 CreatureLogFile;
 	FILE*                 field_0x2502d4;
 	FILE*                 TownDesireLogFile;
