@@ -11730,6 +11730,7 @@ _$E_005F5520 = .text:0x005F5520; // type:function size:0x20 scope:local
 ?GetImpressiveType@MagicFood@@UAE?AW4IMPRESSIVE_TYPE@@XZ = .text:0x005F5620; // type:function size:0x10 comdat
 ?GetSaveType@MagicFood@@UAEIXZ = .text:0x005F5630; // type:function size:0x10 comdat
 ?GetDebugText@MagicFood@@UAEPADXZ = .text:0x005F5640; // type:function size:0x10 comdat
+??_EMagicFood@@UAEPAXI@Z = .text:0x005F5650; // type:label scope:global alias
 ??_GMagicFood@@UAEPAXI@Z = .text:0x005F5650; // type:function size:0x30 comdat
 ??0MagicFood@@QAE@ABUMapCoords@@PAVGPlayer@@IPAVMultiMapFixed@@H@Z = .text:0x005F5680; // type:function size:0x80
 ??1MagicFood@@UAE@XZ = .text:0x005F5700; // type:function size:0x10 scope:global
