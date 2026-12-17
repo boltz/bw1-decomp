@@ -2542,6 +2542,7 @@ bool32_t GGame::Init()
 	help_system = HelpSystem::Create();
 	temple = NEW(4351) Temple;
 	script->Reset(1);
+#ifndef VERSION_BW1W100
 	FootballEnabled = BWCheckFeatureIsEnabled("football") != 0;
 	MusicMoodController::CreatureMusicMoodEnabled = BWCheckFeatureIsEnabled("CreatureMusicMood");
 	if (BWCheckFeatureIsEnabled("CreatureDanceLineIn") && CreatureDanceLineIn == NULL)
@@ -2554,6 +2555,7 @@ bool32_t GGame::Init()
 			CreatureDanceLineIn = NULL;
 		}
 	}
+#endif
 	RenderLoadingFrame("Initialising map...");
 	if (map.Init(LAND_MAP_SIZE, LAND_MAP_SIZE, 0) == true)
 	{
