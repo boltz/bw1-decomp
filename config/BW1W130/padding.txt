@@ -2421,6 +2421,14 @@
 0x005FE29B padding_bytes e9d3ffffff
 0x005FE2F5 padding_bytes c705b08cdb00e99bffffff
 0x005FE353 padding_bytes 8ddb00c390909090e995ffffff
+0x005FE3BB jmp_run 0x005FE353  # MagicFood
+0x005FE456 jmp_run 0x005FE3B3  # MagicFood
+0x005FE4C6 copy_run 0x005FE456  # MagicFood
+0x005FE4FA jmp_run 0x005FE4C6  # MagicFood
+0x005FE5B6 jmp_run 0x005FE4F3  # MagicFood
+0x005FE60A copy_run 0x005FE5B6  # MagicFood
+0x005FE641 copy_run 0x005FE604  # MagicFood
+0x005FE681 copy_run 0x005FE641  # MagicFood
 0x005FE6DB padding_bytes e9a1ffffff  # MagicFoodInfo
 0x005FE705 padding_bytes c705c48cdb000000003ec3  # MagicFoodInfo
 0x005FE725 padding_bytes b4f38a00d91dc88cdb00c3  # MagicFoodInfo
