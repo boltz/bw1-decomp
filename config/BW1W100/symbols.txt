@@ -10304,6 +10304,7 @@ _$E_005B8210 = .text:0x005B8210; // type:function size:0x20 scope:local
 ?SetPlayer@MagicFood@@UAEXPAVGPlayer@@@Z = .text:0x005B82F0; // type:function size:0x10 comdat
 ?GetPlayer@MagicFood@@UAEPAVGPlayer@@XZ = .text:0x005B8300; // type:function size:0x10 comdat
 ?GetCreatureBeliefType@Pot@@UAEIXZ = .text:0x005B8310; // type:label scope:global alias
+?GetSaveType@SpellStormAndTornado@@UAEIXZ = .text:0x005B8310; // type:label scope:global alias
 ?GetType@AttributeForestSize@@UAE?AW4ATTRIBUTE_TYPE@@XZ = .text:0x005B8310; // type:label scope:global alias
 ?GetImpressiveType@MagicFood@@UAE?AW4IMPRESSIVE_TYPE@@XZ = .text:0x005B8310; // type:function size:0x10 scope:global comdat
 ?GetSaveType@MagicFood@@UAEIXZ = .text:0x005B8320; // type:function size:0x10 comdat

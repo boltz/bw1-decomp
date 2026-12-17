@@ -1822,6 +1822,38 @@ add_relocations:
   - source: 0x007E9431
     type: x86_abs32
     target: '$T102452'
+
+  - source: 0x0080E924
+    type: x86_abs32
+    target: '?GetType@AttributeForestSize@@UAE?AW4ATTRIBUTE_TYPE@@XZ'
+  - source: 0x00823D00
+    type: x86_abs32
+    target: '?GetCreatureBeliefType@Pot@@UAEIXZ'
+  - source: 0x00824578
+    type: x86_abs32
+    target: '?GetCreatureBeliefType@Pot@@UAEIXZ'
+  - source: 0x0082B280
+    type: x86_abs32
+    target: '?GetCreatureBeliefType@Pot@@UAEIXZ'
+  - source: 0x00836D30
+    type: x86_abs32
+    target: '?GetCreatureBeliefType@Pot@@UAEIXZ'
+  - source: 0x008695FC
+    type: x86_abs32
+    target: '?GetCreatureBeliefType@Pot@@UAEIXZ'
+  - source: 0x0086D67C
+    type: x86_abs32
+    target: '?GetCreatureBeliefType@Pot@@UAEIXZ'
+  - source: 0x0086F110
+    type: x86_abs32
+    target: '?GetCreatureBeliefType@Pot@@UAEIXZ'
+  - source: 0x0086F988
+    type: x86_abs32
+    target: '?GetCreatureBeliefType@Pot@@UAEIXZ'
+  - source: 0x008BBA44
+    type: x86_abs32
+    target: '?GetSaveType@SpellStormAndTornado@@UAEIXZ'
+
   - source: 0x008EE814
     type: x86_abs32
     target: '??5?$basic_istream@DU?$char_traits@D@std@@@std@@QAEAAV01@AAK@Z'
