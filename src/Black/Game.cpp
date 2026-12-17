@@ -1269,7 +1269,13 @@ void GGame::DoYesNoSkipTutorialRequestersIfNecessary()
 	g_game->GameFlags &= ~GAME_FLAG_SKIP_TUTORIAL;
 	g_game->GameFlags &= ~GAME_FLAG_SKIP_TRAINING;
 	g_game->GameFlags &= ~GAME_FLAG_KEEP_CREATURE;
+#ifdef VERSION_BW1WCI
+	if ((PlayerProfile::GetNumberOfProfiles() > 1 || g_game->CurrentProfileHasACreature() ||
+	     (g_game->GameFlags & GAME_FLAG_STARTUP_MASK) == GAME_FLAG_STARTUP_ALLOW_SKIP) &&
+	    (g_game->GameFlags & GAME_FLAG_STARTUP_MASK) != GAME_FLAG_STARTUP_FORCE_INTRO)
+#else
 	if (PlayerProfile::GetNumberOfProfiles() > 1 || g_game->CurrentProfileHasACreature())
+#endif
 	{
 		PauseGame(1);
 		FrontEnd::SkipDialog->Show();
@@ -1710,6 +1716,7 @@ void GGame::FinishedVideo()
 
 void GGame::PlayIntro(char* video_path, char* sound_path)
 {
+#ifndef VERSION_BW1WCI
 	ClearTipVideo();
 	field_0x250530 = 0;
 	EnterVideoSection();
@@ -1732,6 +1739,7 @@ void GGame::PlayIntro(char* video_path, char* sound_path)
 		help_system->SetWideScreen(!help_system->WideScreen, 0);
 	}
 	help_system->SetWideScreenTrasitionOff();
+#endif
 }
 
 void GGame::CancelIntro()

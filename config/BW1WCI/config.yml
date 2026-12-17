@@ -72,6 +72,8 @@ block_relocations:
   - source: 0x0053BB89
 # SetupOnlineLandscapes::ControlCallback's map-list colour 0xff0000 reads as an address inside NewCols.
   - source: 0x0055DAA7
+  - source: 0x005614AD
+  - source: 0x005614C2
 # GGame::Loop's DrawBg colour 0xffffff reads as an address inside NewCols.
   - source: 0x0056198F
 # GGame::Init's RAND_SEED 0x88f89f is an immediate, not a pointer into the GameSpy SDK's code.
