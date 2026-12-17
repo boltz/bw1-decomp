@@ -1,6 +1,8 @@
 #ifndef BW1_DECOMP_GAME_VIDEO_INCLUDED_H
 #define BW1_DECOMP_GAME_VIDEO_INCLUDED_H
 
+#include <re_common.h>
+
 #define VIDEO_TIMER_DELAY       16
 #define VIDEO_TIMER_RESOLUTION  5
 #define VIDEO_WAIT_US           500
@@ -19,7 +21,7 @@ void VideoPoll(bool enter_section, bool leave_section);
 // BW1W120 00642610 BW1M119 0137a330
 void Good_sleep_us(long microseconds);
 // BW1W120 0054ae20 BW1M119 015a07b0
-void PauseGame(int pause);
+void PauseGame(bool32_t pause);
 // BW1W120 0054ab00 BW1M119 inlined
 void StartVideoTimer();
 // BW1W120 0054ab20 BW1M119 01507220

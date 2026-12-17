@@ -314,15 +314,12 @@ public:
 #if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 	uint32_t MultiplayerTimeLimit;
 #endif
-	bool32_t   InGameTurn;
-	GAME_LOBBY Lobby;
-	time_t     GameStartTime;
-	float      VillagerNamesFade;
-	Temple*    temple;
-	GMap       map;
-#ifdef VERSION_BW1WCI
-	uint8_t ci_field_0x201b04[0x10];
-#endif
+	bool32_t               InGameTurn;
+	GAME_LOBBY             Lobby;
+	time_t                 GameStartTime;
+	float                  VillagerNamesFade;
+	Temple*                temple;
+	GMap                   map;
 	uint32_t               LandNumber;
 	bool32_t               SkirmishGame;
 	bool32_t               GameOverStarted;
@@ -338,7 +335,6 @@ public:
 	uint8_t                MyNetworkPlayerID;
 	uint8_t                NeutralPlayerIndex;
 	uint8_t                NumNetworkPlayers;
-	uint8_t                field_0x205a5d[3];
 	GPacket                Packet;
 	GNetwork               network;
 	uint32_t               field_0x205ba0;

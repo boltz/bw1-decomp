@@ -714,7 +714,7 @@ struct LHPlayerPointer_less
 	}
 };
 
-void PauseGame(int pause)
+void PauseGame(bool32_t pause)
 {
 	if (pause != ((GGame::g_game->GameFlags & GAME_FLAG_PAUSED) != 0))
 	{
@@ -816,7 +816,7 @@ void __stdcall GameOverBoxCallback(int message, SetupBox* box, SetupControl* con
 		if (data1 == SETUP_MESSAGE_BOX_ID_YES)
 			GGame::g_game->GameMode = GAME_MODE_NEW_GAME;
 		if (data1 == SETUP_MESSAGE_BOX_ID_NO && GGame::g_game->ViewMode != GAME_VIEW_MODE_INSIDE_CITADEL)
-			PauseGame(0);
+			PauseGame(false);
 	}
 }
 
@@ -1181,7 +1181,7 @@ void __stdcall AreYouSureLand0Callback(int message, SetupBox* box, SetupControl*
 	{
 		if (data1 == SETUP_MESSAGE_BOX_ID_YES)
 		{
-			PauseGame(0);
+			PauseGame(false);
 			DialogBoxBase::RestoreSetupBox();
 			SetupBox::WantKey = false;
 			if (GGame::g_game->IsInCitadel())
@@ -1195,7 +1195,7 @@ void __stdcall AreYouSureLand0Callback(int message, SetupBox* box, SetupControl*
 		}
 		else if (data1 == SETUP_MESSAGE_BOX_ID_NO)
 		{
-			PauseGame(0);
+			PauseGame(false);
 			DialogBoxBase::RestoreSetupBox();
 			SetupBox::WantKey = false;
 		}
@@ -1215,7 +1215,7 @@ void __stdcall AreYouSureLeaveLand0Callback(int message, SetupBox* box, SetupCon
 		}
 		else if (data1 == SETUP_MESSAGE_BOX_ID_NO)
 		{
-			PauseGame(0);
+			PauseGame(false);
 			DialogBoxBase::RestoreSetupBox();
 			SetupBox::WantKey = false;
 		}
@@ -1277,7 +1277,7 @@ void GGame::DoYesNoSkipTutorialRequestersIfNecessary()
 	if (PlayerProfile::GetNumberOfProfiles() > 1 || g_game->CurrentProfileHasACreature())
 #endif
 	{
-		PauseGame(1);
+		PauseGame(true);
 		FrontEnd::SkipDialog->Show();
 	}
 }
@@ -4458,6 +4458,30 @@ void GGame::GoInsideCitadel(unsigned long room, bool32_t force)
 	}
 }
 
+#ifdef VERSION_BW1WCI
+static inline void WriteBlockedCells(GameOSFile& file, std::set<long>& cells)
+{
+	if (GameOSFile::WriteEnabled)
+	{
+		int  written = 0;
+		long count = cells.size();
+		file.WriteIt(count);
+		for (std::set<long>::iterator cell = cells.begin(); cell != cells.end(); cell++)
+		{
+			if (++written > count)
+			{
+				GameOSFile::WriteEnabled = false;
+			}
+			if (!GameOSFile::WriteEnabled)
+			{
+				break;
+			}
+			file.WriteSafe(*cell);
+		}
+	}
+}
+#endif
+
 bool32_t GGame::Save(GameOSFile& file)
 {
 	if (GameThing::Save(file))
@@ -4470,6 +4494,9 @@ bool32_t GGame::Save(GameOSFile& file)
 		{
 			file.WritePtr(&players[player]);
 		}
+#ifdef VERSION_BW1WCI
+		WriteBlockedCells(file, map.BlockedCells);
+#endif
 		file.WriteSafe(data);
 		file.WriteIt(PlayerIndex);
 		unsigned char creatureFlags = 0;
@@ -4550,10 +4577,31 @@ bool32_t GGame::Save(GameOSFile& file)
 #ifndef VERSION_BW1W100
 		file.WriteIt(script_creature_curse);
 #endif
+#ifdef VERSION_BW1WCI
+		settings->Save(file);
+#endif
 		return true;
 	}
 	return false;
 }
+
+#ifdef VERSION_BW1WCI
+static inline void ReadBlockedCells(GameOSFile& file, std::set<long>& cells)
+{
+	if (GameOSFile::ReadEnabled)
+	{
+		long count;
+		file.ReadIt(count);
+		while (count > 0)
+		{
+			long cell;
+			file.ReadSafe(cell);
+			cells.insert(cell);
+			--count;
+		}
+	}
+}
+#endif
 
 bool32_t GGame::Load(GameOSFile& file)
 {
@@ -4568,6 +4616,9 @@ bool32_t GGame::Load(GameOSFile& file)
 			GameThing* player;
 			file.ReadPtr(&player);
 		}
+#ifdef VERSION_BW1WCI
+		ReadBlockedCells(file, map.BlockedCells);
+#endif
 		file.ReadSafe(data);
 		file.ReadIt(PlayerIndex);
 		file.ReadIt(GameOSFile::LoadedCreatureFlags);
@@ -4650,6 +4701,9 @@ bool32_t GGame::Load(GameOSFile& file)
 		((class ChallengeRoom*)temple->rooms[2])->ChallengeLoad(file);
 #ifndef VERSION_BW1W100
 		file.ReadIt(script_creature_curse);
+#endif
+#ifdef VERSION_BW1WCI
+		settings->Load(file);
 #endif
 		return true;
 	}

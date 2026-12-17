@@ -4,6 +4,10 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint16_t, uint32_t, uint8_t */
 
+#ifdef VERSION_BW1WCI
+#include <set>
+#endif
+
 #include <chlasm/Enum.h>                      /* For enum OBJECT_TYPE */
 #include <Lionhead/LHLib/ver5.0/LHListHead.h> /* For struct LHListHead */
 
@@ -44,7 +48,7 @@ struct MapCell
 	// BW1W120 00601ba0 BW1M119 01056fe0
 	uint32_t GetZ() const;
 	// BW1W120 00601690 BW1M119 01568c20
-	Fixed* FindFixedOnMap(Object* param_1);
+	Fixed* FindFixedOnMap(Object* previous);
 	// BW1W120 inlined BW1M119 013dcd10
 	MapCellIterator GetFirstIterator() const;
 	// BW1W120 inlined BW1M119 01029100
@@ -120,18 +124,20 @@ public:
 	void                 CalculateMapInfluence();
 	uint8_t              Dirty : 1; /* 0x8 */
 	uint8_t              Initialised : 1;
-	uint8_t              field_0x9[0x3];
 	uint32_t             CellExtentZx[0x2];
-	uint32_t             field_0x14[0x5];
+	uint32_t             InitialCellExtentZx[0x2];
+	uint32_t             UnitsPerCell[0x3];
 	uint32_t             BlocksPerCell;
 	uint32_t             BlockSize[0x3];
 	uint32_t             field_0x38;
 	uint8_t              field_0x3c[0x4];
-	uint32_t             field_0x40;
+	uint32_t             InitFlags;
 	MapCell              cells[0x200][0x200];
-	uint16_t             Count0x200044;
-	uint8_t              field_0x200046[0x2];
+	uint16_t             InfluenceIndex;
 	LHListHead<GameArea> Areas;
+#ifdef VERSION_BW1WCI
+	std::set<long> BlockedCells;
+#endif
 
 	// Override methods
 
@@ -171,7 +177,11 @@ public:
 	}
 };
 
+#ifdef VERSION_BW1WCI
+static_assert(sizeof(GMap) == 0x200060, "GMap size is incorrect");
+#else
 static_assert(sizeof(GMap) == 0x200050, "GMap size is incorrect");
+#endif
 
 enum MAP_PADDING
 {
