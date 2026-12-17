@@ -4699,16 +4699,12 @@ Lionhead/LH3DLib/development/LH3DRender.cpp:
 	.bss        start:0x00EA8488 end:0x00EB9058 align:8
 
 Lionhead/LH3DLib/development/LH3DText.cpp:
-	.text       start:0x0081FEB0 end:0x00823810
+	.text       start:0x0081FEB0 end:0x00823B00
 	.text$x     start:0x00897EF0 end:0x00897F20 align:4
 	.rdata      start:0x00993890 end:0x0099399C
 	.xdata$x    start:0x009AEA50 end:0x009AEA80 align:4
 	.data       start:0x00C27BEC end:0x00C27C60
-	.bss        start:0x00EB9058 end:0x00EC7CB0 align:8
-
-Lionhead/LH3DLib/development/ValueSpinner.cpp:
-	.text       start:0x00823810 end:0x00823B00
-	.bss        start:0x00EC7CB0 end:0x00EC7CB4
+	.bss        start:0x00EB9058 end:0x00EC7CB4 align:8
 
 Lionhead/LH3DLib/development/LH3DWeather.cpp:
 	.text       start:0x00823B00 end:0x00827110
@@ -4750,21 +4746,10 @@ Lionhead/LH3DLib/development/Route.cpp:
 	.CRT$XCU    start:0x009B7580 end:0x009B7588 align:4
 	.bss        start:0x00ECC6D4 end:0x00ECC6E4
 
-Lionhead/LH3DLib/development/LH3DOrientSprite.cpp:
-	.text       start:0x0082C640 end:0x0082CC10
-
-Lionhead/LH3DLib/development/Glow.cpp:
-	.text       start:0x0082CC10 end:0x0082E300
-	.text$x     start:0x00897FD0 end:0x00897FF0 align:16
-	.xdata$x    start:0x009AEB48 end:0x009AEB70 align:4
-
 Lionhead/LH3DLib/development/LightSheet.cpp:
-	.text       start:0x0082E300 end:0x0082EDF0
-
-Lionhead/LH3DLib/development/LH3DGJAnimVolFX.cpp:
-	.text       start:0x0082EDF0 end:0x0082F0C0
-	.text$x     start:0x00897FF0 end:0x00898005 align:4
-	.xdata$x    start:0x009AEB70 end:0x009AEB98 align:4
+	.text       start:0x0082C640 end:0x0082F0C0
+	.text$x     start:0x00897FD0 end:0x00898005 align:16
+	.xdata$x    start:0x009AEB48 end:0x009AEB98 align:4
 	.data       start:0x00C27EEC end:0x00C27F1C
 	.bss        start:0x00ECC6E4 end:0x00ECC6F4
 
