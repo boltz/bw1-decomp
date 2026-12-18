@@ -117,7 +117,8 @@ jobs:
           else:regions.append([i,i])
          print('comparison',len(a),len(b),n,len(regions),regions[:9])
          return {'lengths':[len(a),len(b)],'different':n,'runs':len(regions),'ranges':regions[:2048]}
-        result={'profile':p,'checkout':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'pr_head':os.environ['PR_HEAD'],'pr_base':os.environ['PR_BASE'],'control':persist('control',False),'source_object':digest(raw),'gold':digest(gold)}
+        result={'profile':p,'checkout':Path('.git/HEAD').read_text().strip(),'pr_head':os.environ['PR_HEAD'],'pr_base':os.environ['PR_BASE'],'control':persist('control',False),'source_object':digest(raw),'gold':digest(gold)}
+        assert result['checkout']==os.environ['GITHUB_SHA']
         cfg=Path('configure.py');content=cfg.read_bytes()
         try:
          cfg.write_bytes(content.replace(b'GameCodeObject(NonMatching, "Black/SpellIcon.cpp")',b'GameCodeObject(Matching, "Black/SpellIcon.cpp")'))
