@@ -223,7 +223,7 @@ uint32_t SpellIcon::InterfaceValidToTap(GInterfaceStatus* status)
 {
 	if (IsFunctional())
 	{
-		if ((GGame::g_game->GameFlags & GAME_FLAG_ACTIVATE_CREATURE_DESIRES) && GetPlayer()->IsNeutral())
+		if (GGame::g_game->Gathering && GetPlayer()->IsNeutral())
 		{
 			return true;
 		}

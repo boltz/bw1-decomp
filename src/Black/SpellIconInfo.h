@@ -18,7 +18,7 @@ class GSpellIconInfo : public GMultiMapFixedInfo
 {
 public:
 	MESH_LIST Mesh;
-	uint32_t  field_0x124;
+	float     RadiusFromCitadel;
 	float     GatheringChantAddPerGameTurn;
 
 	// Override methods

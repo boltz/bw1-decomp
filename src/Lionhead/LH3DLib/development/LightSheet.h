@@ -46,7 +46,7 @@ struct LightSheet
 
 	// BW1W120 0083e690 BW1M119 010cd9e0 (LHCombined Release)
 	LightSheet();
-	// BW1W120 0083e6b0 BW1M119 010afde0
+	// BW1W120 inlined BW1M119 010afde0
 	~LightSheet() { Close(); }
 
 	// Non-virtual methods
