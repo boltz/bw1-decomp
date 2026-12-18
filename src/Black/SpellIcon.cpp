@@ -24,6 +24,7 @@
 #include "PSysProcessInfo.h"
 #include "SpellSeed.h"
 #include <chlasm/LHSample.h>
+#include <d3dtypes.h>
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include <Lionhead/LH3DLib/development/LH3DMeshVertices.h>
@@ -273,8 +274,8 @@ void SpellIcon::PlayClickedOnSound(long index)
 	options.Positional = false;
 	index = min(SPELL_ICON_CLICKED_ON_SOUND_MAX_INDEX, index);
 	index = max(0, index);
-	uint32_t pitches[] = {100, 115, 130, 145, 155, 175, 190};
-	options.Pitch = pitches[index];
+	uint32_t pitchByPlacement[] = {100, 115, 130, 145, 155, 175, 190};
+	options.Pitch = pitchByPlacement[index];
 	GGlobal::Global.audio->PlaySoundEffect(&options);
 }
 
@@ -307,7 +308,7 @@ Dance* SpellIcon::GetDance()
 
 uint32_t SpellIcon::Process()
 {
-	return 1;
+	return true;
 }
 
 int SpellIcon::MoveMapObject(const MapCoords& coords)
@@ -385,18 +386,18 @@ void SpellIcon::TChargingData::Draw(SpellIcon* icon)
 	}
 
 	float power = 0.0f;
-	bool  full = false;
+	bool  fullyCharged = false;
 	if (worshipIcon->GetHeldSpellSeed() != NULL)
 	{
 		power = 1.0f;
-		full = true;
+		fullyCharged = true;
 	}
 	else if (worshipIcon->GetChantStore() != 0.0f)
 	{
 		power = worshipIcon->GetPower();
 		if (worshipIcon->GetChantNeededForSpellSeed() <= 0.0f)
 		{
-			full = true;
+			fullyCharged = true;
 		}
 	}
 
@@ -407,7 +408,7 @@ void SpellIcon::TChargingData::Draw(SpellIcon* icon)
 	}
 
 	icon->SpecularColor = 0;
-	if (full)
+	if (fullyCharged)
 	{
 		const uint8_t& level = FloatToInt(
 			(SpellIconMinGlow + (SpellIconMaxGlow - SpellIconMinGlow) *
@@ -417,14 +418,15 @@ void SpellIcon::TChargingData::Draw(SpellIcon* icon)
 	}
 	else if (charging)
 	{
-		long  turns = GGame::g_game->GetGameTurn() - worshipIcon->GetTurnChargingStarted();
-		float time = ((float)turns + GGame::g_game->TurnFraction) * GGameInfo::Info.MillisecondsPerGameTurn * 0.001f;
+		long  chargingTurns = GGame::g_game->GetGameTurn() - worshipIcon->GetTurnChargingStarted();
+		float chargingSeconds =
+			(chargingTurns + GGame::g_game->TurnFraction) * GGameInfo::Info.MillisecondsPerGameTurn * 0.001f;
 		float flash = 0.0f;
-		if (time < SpellIconFlashDuration)
+		if (chargingSeconds < SpellIconFlashDuration)
 		{
-			float wave = (1.0f - (float)cos(SpellIconFlashSpeed * time)) * 0.5f;
-			flash = wave * (1.0f - time / SpellIconFlashDuration);
-			flash = flash > 0.0f ? (flash < 1.0f ? flash : 1.0f) : 0.0f;
+			float wave = (1.0f - static_cast<float>(cos(SpellIconFlashSpeed * chargingSeconds))) * 0.5f;
+			flash = wave * (1.0f - chargingSeconds / SpellIconFlashDuration);
+			flash = boundf(0.0f, flash, 1.0f);
 			const uint8_t& level = FloatToInt(flash * (255 - SpellIconMinFlash)) + SpellIconMinFlash;
 			icon->SpecularColor = ScaleColor(colour, level);
 		}
@@ -463,22 +465,24 @@ void SpellIcon::TChargingData::Draw(SpellIcon* icon)
 
 	if (charging)
 	{
-		float t = MagicSysPhase::GetTimeSincePhaseAt(SpellIconPulsePhase) / SpellIconPulseDuration;
-		if (t >= 0.0f && t <= 1.0f)
+		float pulseProgress = MagicSysPhase::GetTimeSincePhaseAt(SpellIconPulsePhase) / SpellIconPulseDuration;
+		if (pulseProgress >= 0.0f && pulseProgress <= 1.0f)
 		{
-			float scale =
-				GJUtils::Linterp(SpellIconPulseInnerScale, SpellIconPulseOuterScale, 1.0f - t) * SpellIconPulseScale;
+			float scale = GJUtils::Linterp(SpellIconPulseInnerScale, SpellIconPulseOuterScale, 1.0f - pulseProgress) *
+			              SpellIconPulseScale;
 			float height = icon->Game3dObject->GetMesh()->BoundingBox.size.y * 2.0f;
 			PulseObject->matrix = icon->Game3dObject->matrix;
 			LHMatrix& matrix = PulseObject->matrix;
 			TransformPoint(
 				matrix.GetPos(),
-				LHPoint(0.0f, height * ((1.0f - t) * SpellIconPulseHeightChange + SpellIconPulseHeight), 0.0f), matrix);
+				LHPoint(0.0f, height * ((1.0f - pulseProgress) * SpellIconPulseHeightChange + SpellIconPulseHeight),
+			            0.0f),
+				matrix);
 			PulseObject->matrix.ScaleMatrixOnly(scale);
 			PulseObject->color = colour;
 			PulseObject->color &= LH3D_COLOR_RGB_MASK;
-			PulseObject->color |=
-				(uint8_t)GJUtils::Linterp(SpellIconPulseInnerAlpha, SpellIconPulseOuterAlpha, 1.0f - t) << 24;
+			uint8_t alpha = GJUtils::Linterp(SpellIconPulseInnerAlpha, SpellIconPulseOuterAlpha, 1.0f - pulseProgress);
+			PulseObject->color |= RGBA_MAKE(0, 0, 0, alpha);
 			PulseObject->AddDrawing();
 		}
 	}
@@ -520,8 +524,6 @@ char* SpellSeedGraphic::GetDebugText()
 {
 	return "SpellSeedGraphic:";
 }
-
-SpellSeedGraphic::~SpellSeedGraphic() {}
 
 SpellSeedGraphic::SpellSeedGraphic(const MapCoords& coords, SPELL_SEED_TYPE type, GPlayer* player, float size,
                                    POWER_UP_TYPE effect)
@@ -704,7 +706,7 @@ void SpellSeedGraphic::ChangeMeshIfNeeded()
 	}
 }
 
-void SpellSeedGraphic::Update(const LHPoint& point, float scale, long time)
+void SpellSeedGraphic::Update(const LHPoint& point, float scale, long elapsed_milliseconds)
 {
 	if (PSys != NULL)
 	{
@@ -712,17 +714,17 @@ void SpellSeedGraphic::Update(const LHPoint& point, float scale, long time)
 		PSys->SetMagnitude(scale);
 		PSysProcessInfo info;
 		info.Strength = 1.0f;
-		PSys->Process(info, time);
+		PSys->Process(info, elapsed_milliseconds);
 	}
 }
 
-void SpellSeedGraphic::UpdateOnly(long time)
+void SpellSeedGraphic::UpdateOnly(long elapsed_milliseconds)
 {
 	if (PSys != NULL)
 	{
 		PSysProcessInfo info;
 		info.Strength = 1.0f;
-		PSys->Process(info, time);
+		PSys->Process(info, elapsed_milliseconds);
 	}
 }
 
@@ -796,34 +798,33 @@ int SpellSeedGraphic::ForDrawFXGetNumVertices()
 
 bool SpellSeedGraphic::ForDrawFXGetVertexPos(int index, LHPoint* pos)
 {
-	if (Game3dObject != NULL)
+	if (Game3dObject == NULL)
 	{
-		LH3DMesh* mesh = Game3dObject->GetMesh();
-		if (mesh != NULL)
+		return false;
+	}
+	LH3DMesh* mesh = Game3dObject->GetMesh();
+	if (mesh == NULL || index > mesh->GetVerticesCount())
+	{
+		return false;
+	}
+
+	LH3DSubMesh** submesh = mesh->GetListPtrSubmesh();
+	LH3DSubMesh** submeshEnd = submesh + mesh->GetSubmeshCount();
+	for (; submesh < submeshEnd; submesh++)
+	{
+		LH3DPrimitive** primitive = (*submesh)->GetListPtrPrimitive();
+		LH3DPrimitive** primitiveEnd = primitive + (*submesh)->GetPrimitiveCount();
+		for (; primitive < primitiveEnd; primitive++)
 		{
-			if (index > mesh->GetVerticesCount())
+			int vertexCount = (*primitive)->GetVerticesCount();
+			if (index < vertexCount)
 			{
-				return false;
+				LH3DVertex* vertex = (*primitive)->GetListVertex() + index;
+				pos->Set(vertex->position);
+				Game3dObject->matrix.TransformPoint(*pos);
+				return true;
 			}
-			LH3DSubMesh** submesh = mesh->GetListPtrSubmesh();
-			LH3DSubMesh** submeshEnd = submesh + mesh->GetSubmeshCount();
-			for (; submesh < submeshEnd; submesh++)
-			{
-				LH3DPrimitive** primitive = (*submesh)->GetListPtrPrimitive();
-				LH3DPrimitive** primitiveEnd = primitive + (*submesh)->GetPrimitiveCount();
-				for (; primitive < primitiveEnd; primitive++)
-				{
-					int count = (*primitive)->GetVerticesCount();
-					if (index < count)
-					{
-						LH3DVertex* vertex = (*primitive)->GetListVertex() + index;
-						pos->Set(vertex->position);
-						Game3dObject->matrix.TransformPoint(*pos);
-						return true;
-					}
-					index -= count;
-				}
-			}
+			index -= vertexCount;
 		}
 	}
 	return false;

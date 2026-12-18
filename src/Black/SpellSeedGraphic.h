@@ -55,8 +55,6 @@ public:
 
 	// Override methods
 
-	// BW1W120 00726e50 BW1M119 01528be0
-	virtual ~SpellSeedGraphic();
 	// BW1W120 00726fe0 BW1M119 0152a830
 	virtual void ToBeDeleted(bool32_t delete_now);
 	// BW1W120 007276a0 BW1M119 01529ba0
@@ -140,13 +138,13 @@ public:
 	// BW1W120 007270e0 BW1M119 0152a530
 	void ConvertFromCentrePos(const MapCoords& centre, MapCoords* coords, LHPoint* point);
 	// BW1W120 007274d0 BW1M119 01529e80
-	void Update(const LHPoint& point, float scale, long time);
+	void Update(const LHPoint& point, float scale, long elapsed_milliseconds);
 	// BW1W120 00727630 BW1M119 01529cb0
 	void DrawUpdateAtPos(const LHMatrix& matrix, float scale);
 	// BW1W120 00519ad0 BW1M119 010c9140
 	void DrawSpellGraphic(Object* object, bool draw_now, bool selectable, unsigned char alpha);
 	// BW1W120 00727590 BW1M119 01529d70
-	void UpdateOnly(long time);
+	void UpdateOnly(long elapsed_milliseconds);
 
 	// BW1W120 00d9d3d0
 	static LHListHead<SpellSeedGraphic> SpellSeedGraphics;
