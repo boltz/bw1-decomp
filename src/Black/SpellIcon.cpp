@@ -375,10 +375,10 @@ void SpellIcon::TChargingData::Draw(SpellIcon* icon)
 	if (PulseObject == NULL)
 	{
 		Init(icon);
-		if (PulseObject == NULL)
-		{
-			return;
-		}
+	}
+	if (PulseObject == NULL)
+	{
+		return;
 	}
 
 	float power = 0.0f;
@@ -438,11 +438,11 @@ void SpellIcon::TChargingData::Draw(SpellIcon* icon)
 		sheet->Init(SPELL_ICON_CHARGE_RING_POINTS);
 		for (int i = 0; i < SPELL_ICON_CHARGE_RING_POINTS; i++)
 		{
-			float   angle = ((float)i * TWO_PI) / (SPELL_ICON_CHARGE_RING_POINTS - 1);
-			LHPoint point((float)cos(angle), 0.0f, (float)sin(angle));
+			float   angle = (i * TWO_PI) / (SPELL_ICON_CHARGE_RING_POINTS - 1);
+			LHPoint point(cos(angle), 0.0f, sin(angle));
 			point *= SpellIconChargeRingRadius;
 			icon->Game3dObject->matrix.TransformPoint(point);
-			sheet->Points[i] = point;
+			Sheet.Points[i] = point;
 		}
 		sheet->SetWaveHeight(SpellIconChargeRingWaveHeight);
 		sheet->SetScaleFac(SpellIconChargeRingScale);

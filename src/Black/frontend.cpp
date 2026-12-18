@@ -36,8 +36,9 @@ static void EmptyFrontend(int arg0, int arg1, int arg2, int arg3, int arg4, int 
 #include <Lionhead/LHLib/ver5.0/LHSystem.h>            /* For LHSys::TheSystem */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>               /* For operator new(size_t, const char*, uint32_t) */
 
-#include "alexmfc.h"      /* For SetupThing */
-#include "PlayerSymbol.h" /* For PlayerSymbol::TattooTexture */
+#include "alexmfc.h"       /* For SetupThing */
+#include "PlayerSymbol.h"  /* For PlayerSymbol::TattooTexture */
+#include "PlayerProfile.h" /* For PlayerProfile */
 
 #include <string.h> /* For memset, wcscpy, wcslen */
 
@@ -105,7 +106,6 @@ static void EmptyFrontend(int arg0, int arg1, int arg2, int arg3, int arg4, int 
 #include "LHNetBase.h"
 #include "Temple.h"
 #include "SetupGameData.h"
-#include "PlayerProfile.h" /* For PlayerProfile */
 #include "TimerConstants.h"
 
 NewProfileBox*             NewProfileBox::Instance;
