@@ -11,6 +11,7 @@
 #include <Lionhead/LHLib/ver5.0/LHListHead.h>     /* For struct LHListHead */
 #include <Lionhead/LHLib/ver5.0/LHListNode.h>     /* For struct LHListNode */
 
+#include "LHPTR.h"
 #include "GameThingWithPos.h" /* For struct GameThingWithPos */
 
 // Forward Declares
@@ -43,7 +44,7 @@ public:
 	float                        BandSpinAngle;
 	float                        BandAngle;
 	SPELL_SEED_TYPE              SeedType;
-	GPlayer*                     Player;
+	LHPTR<GPlayer>               Player;
 	PSysInterface*               PSys;
 	float                        Size;
 	float                        BandScale;

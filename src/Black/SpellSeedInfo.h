@@ -6,6 +6,7 @@
 
 #include <chlasm/Enum.h> /* For enum MAGIC_TYPE, enum PARTICLE_TYPE, enum POWER_UP_TYPE, enum SPELL_SEED_TYPE */
 
+#include "LHPTR.h"
 #include "ObjectInfo.h"  /* For struct GObjectInfo */
 #include "InfoLoaders.h" /* For INFO_DATA_BLOCK */
 
@@ -109,5 +110,11 @@ public:
 	// BW1W120 0072b170 BW1M119 01535af0
 	static SPELL_SEED_TYPE GetInfoFromText(char* text);
 };
+
+// BW1W120 00727e50 BW1M119 inlined
+inline bool operator==(LHPTR<const GSpellSeedInfo> lhs, LHPTR<const GSpellSeedInfo> rhs)
+{
+	return lhs.Get() == rhs.Get();
+}
 
 #endif /* BW1_DECOMP_SPELL_SEED_INFO_INCLUDED_H */

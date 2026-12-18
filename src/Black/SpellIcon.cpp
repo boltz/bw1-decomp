@@ -1,7 +1,7 @@
+#include "SpellIconInfo.h"
 #include "GameTimeConstants.h"
 #include "HalfLifeConstants.h"
 #include "SpellSeedGraphic.h"
-#include "SpellIconInfo.h"
 #include "SpellSeedInfo.h"
 #include "Game.h"
 #include "Game3DObject.h"
@@ -198,7 +198,12 @@ bool32_t SpellIcon::GetInteract()
 
 bool32_t SpellIcon::IsSpellSeed(SPELL_SEED_TYPE type)
 {
-	return GetSpellSeedInfo() == &GSpellSeedInfo::GetInfo()[type];
+	const GSpellSeedInfo& info = GSpellSeedInfo::GetInfo()[type];
+	if (GetSpellSeedInfo() == info)
+	{
+		return true;
+	}
+	return false;
 }
 
 GSpellSeedInfo* SpellIcon::GetSpellSeedInfo() const
@@ -383,7 +388,7 @@ void SpellIcon::TChargingData::Draw(SpellIcon* icon)
 		power = 1.0f;
 		full = true;
 	}
-	else if (worshipIcon->ChantStore != 0.0f)
+	else if (worshipIcon->GetChantStore() != 0.0f)
 	{
 		power = worshipIcon->GetPower();
 		if (worshipIcon->GetChantNeededForSpellSeed() <= 0.0f)
@@ -433,13 +438,13 @@ void SpellIcon::TChargingData::Draw(SpellIcon* icon)
 		sheet->Init(SPELL_ICON_CHARGE_RING_POINTS);
 		for (int i = 0; i < SPELL_ICON_CHARGE_RING_POINTS; i++)
 		{
-			float    angle = ((float)i * TWO_PI) / (SPELL_ICON_CHARGE_RING_POINTS - 1);
-			LHPoint& point = LHPoint((float)cos(angle), 0.0f, (float)sin(angle));
+			float   angle = ((float)i * TWO_PI) / (SPELL_ICON_CHARGE_RING_POINTS - 1);
+			LHPoint point((float)cos(angle), 0.0f, (float)sin(angle));
 			point *= SpellIconChargeRingRadius;
 			icon->Game3dObject->matrix.TransformPoint(point);
 			sheet->Points[i] = point;
 		}
-		sheet->WaveHeight = SpellIconChargeRingWaveHeight;
+		sheet->SetWaveHeight(SpellIconChargeRingWaveHeight);
 		sheet->SetScaleFac(SpellIconChargeRingScale);
 	}
 
@@ -492,7 +497,7 @@ void SpellIcon::DrawSpellSeedGraphic(uint8_t alpha)
 
 LHListHead<SpellSeedGraphic> SpellSeedGraphic::SpellSeedGraphics;
 
-SpellSeedGraphic::SpellSeedGraphic() : Player(NULL)
+SpellSeedGraphic::SpellSeedGraphic()
 {
 	SetToZero();
 	SpellSeedGraphics.AddToFirst(this);
@@ -517,7 +522,6 @@ SpellSeedGraphic::~SpellSeedGraphic() {}
 
 SpellSeedGraphic::SpellSeedGraphic(const MapCoords& coords, SPELL_SEED_TYPE type, GPlayer* player, float size,
                                    POWER_UP_TYPE effect)
-	: Player(NULL)
 {
 	SetToZero();
 	SeedType = type;
@@ -544,7 +548,7 @@ void SpellSeedGraphic::SetToZero()
 	InterpolateParticles = true;
 	Size = BandScale = 1.0f;
 	PSys = NULL;
-	Player = NULL;
+	Player.Clear();
 	Game3dObject = NULL;
 	PUBand = NULL;
 	BandPos.x = BandPos.y = BandPos.z = 0.0f;
@@ -739,7 +743,7 @@ bool32_t SpellSeedGraphic::IsSpellG3DObjectDrawn()
 
 GPlayer* SpellSeedGraphic::GetPlayer()
 {
-	return Player;
+	return Player.Get();
 }
 
 void SpellSeedGraphic::SetPlayer(GPlayer* player)
@@ -872,7 +876,7 @@ bool32_t SpellSeedGraphic::Save(GameOSFile& file)
 		file.WriteIt(BandPos);
 		file.WriteIt(InterpolateParticles);
 		file.WriteIt(SeedType);
-		file.WritePtr(Player);
+		file.WritePtr(Player.Get());
 		file.WriteIt(Size);
 		file.WriteIt(power_up_type);
 		return true;
@@ -883,4 +887,7 @@ bool32_t SpellSeedGraphic::Save(GameOSFile& file)
 void SpellSeedGraphic::ResolveLoad()
 {
 	CallVirtualFunctionsForCreation(Pos);
+#ifdef VERSION_BW1WCI
+	SetDiseapearFlag();
+#endif
 }
