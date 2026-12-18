@@ -4,7 +4,8 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t */
 
-#include "PSysBase.h" /* For struct PSysBase */
+#include "GJBaseUtils.h" /* For GJDoubleLinkList */
+#include "PSysBase.h"    /* For struct PSysBase */
 
 // Forward Declares
 
@@ -13,6 +14,9 @@ class Base;
 class GameOSFile;
 class GameThing;
 struct LHPoint;
+
+#define DRAW_OFFSET_DECAY_DEFAULT_RATE            0.5f
+#define DRAW_OFFSET_DECAY_SECONDS_PER_MILLISECOND 0.001f
 
 class BaseAtomModifierData : public PSysBase
 {
@@ -27,7 +31,7 @@ public:
 	// Override methods
 
 	// BW1W120 0055f1f0 BW1M119 0140a5c0
-	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_UNUSED_000; }
+	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_NONE; }
 	// BW1W120 0055f200 BW1M119 0140a600
 	virtual char* GetDebugText() { return PSYS_DEBUG_TEXT; }
 	// BW1W120 0055f210 BW1M119 0130d430
@@ -54,7 +58,7 @@ public:
 	// Override methods
 
 	// BW1W120 0055f280 BW1M119 0140a700
-	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_UNUSED_000; }
+	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_NONE; }
 	// BW1W120 0055f290 BW1M119 0140a750
 	virtual char* GetDebugText() { return PSYS_DEBUG_TEXT; }
 	// BW1W120 0055f2a0 BW1M119 0130d690
@@ -69,9 +73,14 @@ static_assert(sizeof(BaseCollectionModifierData) == 0x20, "Data type is of wrong
 class DrawOffset : public PSysBase
 {
 public:
+	uint16_t ReferenceCount;
+
+	// BW1W120 inlined BW1M119 inlined
+	DrawOffset() : ReferenceCount(0) {}
+
 	// Override methods
 
-	// BW1W120 006c7550 BW1M119 01486480
+	// BW1W120 006c7520 BW1M119 01486480
 	virtual ~DrawOffset();
 	// BW1W120 006c7540 BW1M119 0142cac0
 	virtual char* GetDebugText();
@@ -88,16 +97,26 @@ public:
 	virtual void GetOffset(LHPoint* offset) = 0;
 	// BW1W120 006c7510 BW1M119 01486510
 	virtual void SetRefPos(const LHPoint& pos, float amount);
+
+	// BW1W120 006c7570 BW1M119 01486440
+	void AddReference();
+	// BW1W120 006c7580 BW1M119 014863c0
+	void DecReference();
 };
 
 class DrawOffsetDecay : public DrawOffset
 {
 public:
-	uint8_t field_0x14[0x2c];
+	DrawOffsetDecay* Previous;
+	DrawOffsetDecay* Next;
+	LHPoint          StartOffset;
+	LHPoint          CurrentOffset;
+	float            Age;
+	float            DecayRate;
 
 	// Override methods
 
-	// BW1W120 006c7820 BW1M119 01485f20
+	// BW1W120 006c78a0 BW1M119 01485f20
 	virtual ~DrawOffsetDecay();
 	// BW1W120 006c7810 BW1M119 0142c930
 	virtual char* GetDebugText();
@@ -114,17 +133,29 @@ public:
 	DrawOffsetDecay();
 	// BW1W120 006c7840 BW1M119 01485fd0
 	DrawOffsetDecay(const LHPoint& offset);
+	// BW1W120 006c78e0 BW1M119 inlined
+	void Update();
+	// BW1W120 006c7980 BW1M119 01485e90
+	static void OnClearMap();
+	// BW1W120 006c7990 BW1M119 010178e0
+	static void ProcessList();
+
+	static GJDoubleLinkList<DrawOffsetDecay> List;
+
+private:
+	// BW1W120 006c7760 BW1M119 inlined
+	void Init();
 };
+static_assert(sizeof(DrawOffsetDecay) == 0x40, "Data type is of wrong size");
 
 class DrawOffsetLT : public DrawOffset
 {
 public:
-	uint8_t field_0x14[0x14];
+	float   Amount;
+	LHPoint RefPos;
 
 	// Override methods
 
-	// BW1W120 006c75e0 BW1M119 0142c970
-	virtual ~DrawOffsetLT();
 	// BW1W120 006c75d0 BW1M119 0142ca40
 	virtual char* GetDebugText();
 	// BW1W120 00694df0 BW1M119 01425ce0
@@ -141,6 +172,7 @@ public:
 	// BW1W120 006c75a0 BW1M119 01486330
 	DrawOffsetLT();
 };
+static_assert(sizeof(DrawOffsetLT) == 0x28, "Data type is of wrong size");
 
 class GJAnimVolFX : public PSysBase
 {

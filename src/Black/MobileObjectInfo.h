@@ -20,7 +20,7 @@ class GMobileObjectInfo : public GMobileInfo
 {
 public:
 	MOBILE_OBJECT_INFO MobileObjectType; /* 0x104 */
-	uint32_t           field_0x108;
+	MESH_LIST          Mesh;
 	uint32_t           field_0x10c;
 	float              ScalePerLife;
 
@@ -38,7 +38,7 @@ public:
 		return GetInfo();
 	}
 	// BW1W120 00425920 BW1M119 010b0310
-	virtual MESH_LIST GetMesh() const;
+	virtual MESH_LIST GetMesh() const { return Mesh; }
 
 	// Static methods
 
@@ -46,7 +46,7 @@ public:
 	static GMobileObjectInfo* GetInfo() { return InfoList; }
 
 	INFO_DATA_BLOCK(MobileObjectType, ScalePerLife)
-	INFO_DERIVED_LOADERS(GMobileInfo, "MobileObject.h", 21)
+	INFO_DERIVED_LOADERS(21, "MobileObject.h", GMobileInfo)
 };
 
 #endif /* BW1_DECOMP_MOBILE_OBJECT_INFO_INCLUDED_H */

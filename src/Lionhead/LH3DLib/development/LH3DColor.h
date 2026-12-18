@@ -4,14 +4,22 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t, uint8_t */
 
-// A colour packed in an unsigned long is 0xAARRGGBB, a byte for each channel.
-#define LH3D_COLOR_CHANNEL_MASK 0xff
-#define LH3D_COLOR_GREEN_SHIFT  8
-#define LH3D_COLOR_RED_SHIFT    16
-#define LH3D_COLOR_ALPHA_SHIFT  24
-#define LH3D_COLOR_RGB_MASK     0xffffff
 // The alpha of an opaque colour.
-#define LH3D_COLOR_OPAQUE 0xff
+#define LH3D_COLOR_OPAQUE      0xff
+#define LH3D_COLOR_WHITE       0xffffffff
+#define LH3D_COLOR_BLACK       0xff000000
+#define LH3D_COLOR_CHANNEL_MAX 0xff
+#define LH3D_COLOR_RGB_MASK    0xffffff
+#define LH3D_COLOR_RED_MASK    0xff0000
+#define LH3D_COLOR_GREEN_MASK  0xff00
+#define LH3D_COLOR_BLUE_MASK   0xff
+#define LH3D_COLOR_ALPHA_MASK  0xff000000
+
+// Halves each colour channel and sets the alpha to 0x20.
+#define LH3D_HALF_COLOR(color) ((((color) & 0xfefefe) | 0x40000000) >> 1)
+
+// Halves each colour channel and makes the colour opaque.
+#define LH3D_HALF_COLOR_OPAQUE(color) ((((color) >> 1) & 0x7f7f7f) | 0xff000000)
 
 struct LH3DColor
 {
@@ -48,10 +56,9 @@ struct LH3DColor
 		g = green;
 		b = blue;
 	}
+	// BW1W120 00821d50 BW1M119 010c2560 (LHCombined Release)
+	void __fastcall Blend(LH3DColor& other, long amount);
 
-	// BW1W120 inlined BW1M119 01352630
-	// fabricated
-	void operator=(const LH3DColor& other) { *(uint32_t*)this = *(uint32_t*)&other; }
 	// BW1W120 inlined BW1M119 0101f500 (LHCombined Release)
 	uint32_t GetColor() { return *(uint32_t*)this; }
 	// BW1W120 inlined BW1M119 012bb8c0
@@ -60,6 +67,8 @@ struct LH3DColor
 	uint8_t GetG() { return g; }
 	// BW1W120 inlined BW1M119 012bb920
 	uint8_t GetB() { return b; }
+	// BW1W120 inlined BW1M119 010116d0 (LHCombined Release)
+	uint8_t GetA() { return a; }
 };
 
 // Moves each channel of from amount/256 of the way towards to; alpha is taken from to.

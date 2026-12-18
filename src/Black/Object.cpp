@@ -2,7 +2,6 @@
 #include "GameTimeConstants.h"         /* For SecondsPerYear */
 #include "CreatureAttitudeConstants.h" /* For AttitudeFeedbackDecay */
 #include "Object.h"
-#include "EditorPhysics.h"
 #include "ObjectMovementConstants.h"
 
 #include <math.h>  /* For sqrt */
@@ -13,11 +12,13 @@
 #include <Lionhead/LH3DLib/development/LH3DMapCoords.h>
 #include <Lionhead/LH3DLib/development/LH3DMath.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
+#include "EditorPhysics.h"
 #include <Lionhead/LH3DLib/development/LHPoint.h>
 #include <Lionhead/LH3DLib/development/PhysOb.h>
 #include <Lionhead/LH3DLib/development/SmokyStuff.h>
 #include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h>
 #include <Lionhead/LHLib/ver5.0/LHWin.h>
+#include <Lionhead/LH3DLib/development/RPHolder.h>
 #include "re_common.h"
 #include "chlasm/AllMeshes.h"
 #include <chlasm/LHSample.h>
@@ -60,23 +61,12 @@
 #include "SpellWater.h"
 #include "Town.h"
 #include "Utils.h"
-#include "ValueSpinner.h"
+#include <Lionhead/LH3DLib/development/ValueSpinner.h>
 #include "VirtualInfluence.h"
 
-#if defined(VERSION_BW1W100) || defined(VERSION_BW1WCI)
-#define OBJECT_SOURCE_FILE "C:\\dev\\black\\Object.cpp"
-#elif defined(VERSION_BW1W110)
-#define OBJECT_SOURCE_FILE "C:\\dev\\Black\\Object.cpp"
-#elif defined(VERSION_BW1W130)
-#define OBJECT_SOURCE_FILE "D:\\Work\\Games\\dd\\Black\\Object.cpp"
-#else
-#define OBJECT_SOURCE_FILE "C:\\dev\\MP\\Black\\Object.cpp"
-#endif
-
 #ifdef VERSION_BW1WCI
-#define OBJECT_LINE(line) ((line) + ((line) < 2491 ? 15 : 16))
-#else
-#define OBJECT_LINE(line) (line)
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) + ((line) < 2491 ? 15 : 16))
 #endif
 
 static const float RouteMinRadius = 0.05f;
@@ -783,7 +773,7 @@ bool Object::InteractsWithPhysicsObjects()
 void Object::ReactToPhysicsImpact(PhysicsObject* physics_object, bool transferred_damage) {}
 
 #ifdef VERSION_BW1WCI
-void Object::CreatureIsleVirtual0x7f0() {}
+void Object::ReactToPhysicsImpactWithGround() {}
 #endif
 
 bool Object::ShouldPhysicsRaiseObjectUntilNotIntersectingThis(Object* object)
@@ -881,7 +871,7 @@ float Object::ApplyEffect(EffectValues& values, int param_2)
 			Creature* creature = values.AppliedBy->CastCreature();
 			if (creature != NULL)
 			{
-				creature->ObjectsDestroyed += 1.0f;
+				creature->NumTimesPerformedAction[SCRIPT_PERFORMED_ACTION_DESTROY] += 1.0f;
 			}
 		}
 		DestroyedByEffect(values.GetPlayer(), life);
@@ -1281,19 +1271,20 @@ uint32_t Object::ThrowObjectFromHand(GInterfaceStatus* status, bool32_t dont_rep
 	{
 		GGame::g_game->help_profile->Trigger(HELP_EVENT_TYPE_4);
 	}
-	LHPoint angularVelocity = status->ThrowAngularVelocity;
-	LHPoint velocity = status->ThrowVelocity;
+	LHPoint angularVelocity = status->HandPhysics.ThrowAngularVelocity;
+	LHPoint velocity = status->HandPhysics.ThrowVelocity;
 	Flags &= ~GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE;
-	Game3dObject->matrix.SetYXZMatrixOnly(status->HandAngles.y, status->HandAngles.x, status->HandAngles.z);
-	Game3dObject->matrix.SetTranslateOnly(status->HandPos);
+	Game3dObject->matrix.SetYXZMatrixOnly(status->HandPhysics.HandAngles.y, status->HandPhysics.HandAngles.x,
+	                                      status->HandPhysics.HandAngles.z);
+	Game3dObject->matrix.SetTranslateOnly(status->HandPhysics.HandPos);
 	float scale = GetScale();
 	Game3dObject->matrix.PreScale(scale, scale, scale);
 	PhysicsObject* physicsObject = InitialisePhysicsFromHand(velocity, angularVelocity, status, NULL, dont_replant);
 	if (status->GetPlayer()->WindResistance && physicsObject != NULL)
 	{
-		physicsObject->Physics.Inertia = 0.0f;
+		physicsObject->Physics.WindResist = 0.0f;
 	}
-	return 0x16;
+	return GAME_RETURNS_REMOVE_FROM_HAND;
 }
 
 bool32_t Object::IsARootedObject()
@@ -1586,7 +1577,7 @@ void Object::DrawValue(int text_type, float value)
 		point.y += GetHeight();
 		if (GGame::g_game->GameFlags & GAME_FLAG_DRAW_VALUE_SPINNERS)
 		{
-			ValueSpinner* spinner = new (OBJECT_SOURCE_FILE, OBJECT_LINE(1950)) ValueSpinner;
+			ValueSpinner* spinner = NEW(1950) ValueSpinner;
 			spinner->Init(point, value, (ValueSpinner::TEXTTYPE_ENUM)text_type);
 		}
 	}
@@ -1797,7 +1788,7 @@ void Object::SetTemperature(float temperature, GameThing* source)
 	FireEffect::SetTemperature(this, temperature, source);
 }
 
-void Object::GetFireGPHXDrawn(bool* param_1, bool* param_2, bool* param_3, bool* param_4) {}
+void Object::GetFireGPHXDrawn(bool* draw_flames, bool* draw_smoke, bool* draw_steam, bool* draw_light) {}
 
 float Object::GetRainCoolingMultiplier()
 {
@@ -1860,10 +1851,10 @@ bool32_t Object::Save(GameOSFile& file)
 	{
 		file.WriteInfo(info);
 		WRITE_SAFE(file, coords);
-		WRITE_SAFE(file, ObjectCreationIndex);
-		WRITE_SAFE(file, reinterpret_cast<uint32_t&>(life));
-		WRITE_SAFE(file, reinterpret_cast<uint32_t&>(scale));
-		WRITE_SAFE(file, reinterpret_cast<uint32_t&>(y_angle));
+		WRITE_IT(file, ObjectCreationIndex);
+		WRITE_IT(file, reinterpret_cast<uint32_t&>(life));
+		WRITE_IT(file, reinterpret_cast<uint32_t&>(scale));
+		WRITE_IT(file, reinterpret_cast<uint32_t&>(y_angle));
 		file.WritePtr(fire_effect.Get());
 		if ((Flags & GAME_THING_WITH_POS_FLAG_IN_PHYSICS) != 0 && (GameThing::Flags & GAME_THING_FLAG_PSYS_FLYING) == 0)
 		{
@@ -1946,7 +1937,7 @@ void Object::ResolveLoad()
 	}
 	Flags &= ~(GAME_THING_WITH_POS_FLAG_INTERACTING | GAME_THING_WITH_POS_FLAG_LOCKED_SELECT);
 #ifdef VERSION_BW1WCI
-	CreatureIsleVirtual0x108();
+	SetDiseapearFlag();
 #endif
 }
 
@@ -1998,7 +1989,7 @@ void Object::SetUpPhysObAsATree(PhysOb* phys_ob, float weight, float height, flo
 {
 	phys_ob->SetUpConstants(weight, &EditorPhysics::PhysicsConstants[PHYSICS_CONSTANTS_TYPE_TREE], true);
 	phys_ob->NumVertices = OBJECT_TREE_VERTEX_COUNT;
-	phys_ob->Vertices = new (OBJECT_SOURCE_FILE, OBJECT_LINE(2491)) PhysOb::Vertex[phys_ob->NumVertices];
+	phys_ob->Vertices = NEW(2491) IPoint[phys_ob->NumVertices];
 
 	float halfHeight;
 	if (IsARootedObject())
@@ -2012,7 +2003,7 @@ void Object::SetUpPhysObAsATree(PhysOb* phys_ob, float weight, float height, flo
 		halfHeight = height * 0.5f;
 	}
 
-	PhysOb::Vertex* vertex = phys_ob->Vertices;
+	IPoint* vertex = phys_ob->Vertices;
 	for (int ring = 1; ring < 4; ring++)
 	{
 		float ringRadius;
@@ -2078,8 +2069,8 @@ void Object::SetUpPhysObAsATree(PhysOb* phys_ob, float weight, float height, flo
 	phys_ob->Radius = max(halfHeight, radius);
 
 	phys_ob->NumFaces = OBJECT_TREE_FACE_COUNT;
-	phys_ob->Faces = new (OBJECT_SOURCE_FILE, OBJECT_LINE(2591)) PhysOb::Face[phys_ob->NumFaces];
-	PhysOb::Face* face = phys_ob->Faces;
+	phys_ob->Faces = NEW(2591) PTri[phys_ob->NumFaces];
+	PTri* face = phys_ob->Faces;
 	// The two bands between the rings, two triangles per quad.
 	int first = 0;
 	for (int band = 0; band < 2; band++)
@@ -2107,7 +2098,7 @@ void Object::SetUpPhysObAsATree(PhysOb* phys_ob, float weight, float height, flo
 	face[3].Set(13, 11, 8);
 
 	phys_ob->SetUpMoi();
-	phys_ob->Inertia *= OBJECT_TREE_INERTIA_SCALE;
+	phys_ob->WindResist *= OBJECT_TREE_WIND_RESIST_SCALE;
 	phys_ob->SetUpPos();
 }
 
@@ -2282,7 +2273,7 @@ void Object::DestroyedByBeam()
 }
 
 #ifdef VERSION_BW1WCI
-void Object::CreatureIsleVirtual0x108()
+void Object::SetDiseapearFlag()
 {
 	if ((GameThing::Flags & GAME_THING_FLAG_REAPPEARED) && Game3dObject != NULL)
 	{

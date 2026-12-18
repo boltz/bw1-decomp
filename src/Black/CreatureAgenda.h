@@ -38,7 +38,7 @@ public:
 	bool32_t                StartActionAgain;
 	bool32_t                PlayerHasBeenTold;
 	CreatureMimicState      MimicState;
-	Object*                 CreatedObject;
+	GameThingWithPos*       CreatedObject;
 	CreatureBelief*         belief;
 	Object*                 ObjectToThrowInPile;
 	MapCoords               Destination;
@@ -49,11 +49,12 @@ public:
 	bool32_t                ActionUnavailableWhenConfined[NUM_CREATURE_ACTIONS];
 	uint32_t                GameTurnLastPlanDecided;
 	Town*                   SpellSeedTown;
+	SPELL_SEED_TYPE         SpellSeedType;
 	void (Creature::*ForcedActionFunction)(CreatureBelief* belief, long argument);
 	CreatureBelief* ForcedActionBelief;
 	LHPoint         ForcedActionPos;
 	long            ForcedActionArgument;
-	uint32_t        field_0x1ae4;
+	bool32_t        BodyActionStarted;
 	uint32_t        NumTurnsPerformingAction;
 	uint32_t        NumTurnsWithoutAction;
 	float           MinSecondsPerformingActionToLearn;
@@ -66,6 +67,8 @@ public:
 
 	// Non-virtual methods
 
+	// BW1W120 inlined BW1M119 inlined
+	bool IsValid() { return CurrentPlan.IsValid() && SubActionAgenda.IsValid(); }
 	// BW1W120 004d36a0 BW1M119 0124b7f0
 	bool32_t ConstructSubActionsFromActionAgenda(CREATURE_ACTION action);
 	// BW1W120 004d3760 BW1M119 0124b710
@@ -74,6 +77,8 @@ public:
 	void Process();
 	// BW1W120 004e3880 BW1M119 015ef450
 	bool32_t IsObjectSuitableForAction(GameThingWithPos* object, CREATURE_ACTION action);
+	// BW1W120 004e38e0 BW1M119 015ef2d0
+	bool32_t IsObjectSuitableToBeUsedByAction(GameThingWithPos* object, CREATURE_ACTION action);
 	// BW1W120 0049a7d0 BW1M119 01232ca0
 	int ConstructSubActionsForExamineByPickingUp(unsigned long param_1);
 	// BW1W120 0049aa20 BW1M119 01232ac0

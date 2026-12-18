@@ -10,8 +10,6 @@
 #include "Object.h"
 #include "Rand.h"
 
-#define FILEPATH "C:\\dev\\MP\\Black\\VillagerFootball.cpp"
-
 // BW1W120 0075d130 BW1M119 0158c600
 void Villager::AssignFootballSubState()
 {
@@ -40,7 +38,7 @@ void Villager::FootballAttackerShootProcess(Football* football)
 		{
 			MapCoords goalPos = football->GetGoalPosition(football->IsPlayerOnHomeTeam(this));
 			football->PerturbTarget(&goalPos, this);
-			ball->KickBallAtDestination(goalPos, GRand::GameFloatRand(4.0f, FILEPATH, 153) + 12.0f, 1);
+			ball->KickBallAtDestination(goalPos, GAME_FLOAT_RAND(153, 4.0f) + 12.0f, 1);
 			TurnsUntilNextStateChange = 0;
 			// TODO: byte flag @0x118 — see FootballAttackerGoToBallProcess.
 			*(uint8_t*)&TargetThing = 1;
@@ -60,13 +58,13 @@ void Villager::FootballAttackerLobNearGoalProcess(Football* football)
 		if (GetHeight() > ballAltitude)
 		{
 			MapCoords goalPos = football->GetGoalPosition(football->IsPlayerOnHomeTeam(this));
-			float     jitterX = GRand::GameFloatRand(4.0f, FILEPATH, 199) - 2.0f;
+			float     jitterX = GAME_FLOAT_RAND(199, 4.0f) - 2.0f;
 			goalPos.SetMetersX(goalPos.MetersX() + jitterX);
-			float jitterZ = GRand::GameFloatRand(4.0f, FILEPATH, 200) - 2.0f;
+			float jitterZ = GAME_FLOAT_RAND(200, 4.0f) - 2.0f;
 			goalPos.SetMetersZ(goalPos.MetersZ() + jitterZ);
 			MapCoords kickPos = goalPos;
 			football->PerturbTarget(&kickPos, this);
-			ball->KickBallAtDestination(kickPos, GRand::GameFloatRand(1.0f, FILEPATH, 203) + 3.0f, 1);
+			ball->KickBallAtDestination(kickPos, GAME_FLOAT_RAND(203, 1.0f) + 3.0f, 1);
 			TurnsUntilNextStateChange = 0;
 			// TODO: byte flag @0x118 — see FootballAttackerGoToBallProcess.
 			*(uint8_t*)&TargetThing = 1;
@@ -91,7 +89,7 @@ void Villager::FootballAttackerGoToBallProcess(Football* football)
 			return;
 		}
 	}
-	if ((((Ball*)football->GetBall())->Flags & 0x40) && GRand::GameRand(3, FILEPATH, 265) != 0)
+	if ((((Ball*)football->GetBall())->Flags & 0x40) && GAME_RAND(265, 3) != 0)
 	{
 		MapCoords destination = ball->Destination;
 		SetupMoveToPos(destination, VILLAGER_STATE_FOOTBALL_ATTACKER);
@@ -130,7 +128,7 @@ void Villager::FootballAttackerDribbleProcess(Football* football)
 			kickPoint.z = myPoint.z + dz * dist;
 			MapCoords kickPos(kickPoint);
 			football->PerturbTarget(&kickPos, this);
-			ball->KickBallAtDestination(kickPos, GRand::GameFloatRand(1.0f, FILEPATH, 226) + 6.0f, 1);
+			ball->KickBallAtDestination(kickPos, GAME_FLOAT_RAND(226, 1.0f) + 6.0f, 1);
 			TurnsUntilNextStateChange = 0;
 			// TODO: byte flag @0x118 — see FootballAttackerGoToBallProcess.
 			*(uint8_t*)&TargetThing = 1;
@@ -157,7 +155,7 @@ float Villager::FootballAttackerPassPriority(Football* football)
 {
 	if (football->GetHowCloseToGoalIndex(this) - 1 >= 0)
 	{
-		return GRand::GameFloatRand(0.2f, FILEPATH, 331) + 0.8f;
+		return GAME_FLOAT_RAND(331, 0.2f) + 0.8f;
 	}
 	return 0.0;
 }
@@ -184,12 +182,12 @@ void Villager::FootballDefenderSaveProcess(Football* football)
 		if (GetHeight() > ballAltitude)
 		{
 			MapCoords goalPos = football->GetGoalPosition(football->IsPlayerOnHomeTeam(this));
-			float     jitterX = GRand::GameFloatRand(10.0f, FILEPATH, 489) - 5.0f;
+			float     jitterX = GAME_FLOAT_RAND(489, 10.0f) - 5.0f;
 			goalPos.SetMetersX(goalPos.MetersX() + jitterX);
-			float jitterZ = GRand::GameFloatRand(10.0f, FILEPATH, 490) - 5.0f;
+			float jitterZ = GAME_FLOAT_RAND(490, 10.0f) - 5.0f;
 			goalPos.SetMetersZ(goalPos.MetersZ() + jitterZ);
 			MapCoords kickPos = goalPos;
-			ball->KickBallAtDestination(kickPos, GRand::GameFloatRand(3.0f, FILEPATH, 492) + 8.0f, 1);
+			ball->KickBallAtDestination(kickPos, GAME_FLOAT_RAND(492, 3.0f) + 8.0f, 1);
 			TurnsUntilNextStateChange = 0;
 			// TODO: byte flag @0x118 — see FootballAttackerGoToBallProcess.
 			*(uint8_t*)&TargetThing = 1;
@@ -234,7 +232,7 @@ void Villager::FootballDefenderDribbleProcess(Football* football)
 			kickPoint.z = myPoint.z + dz * dist;
 			MapCoords kickPos(kickPoint);
 			football->PerturbTarget(&kickPos, this);
-			ball->KickBallAtDestination(kickPos, GRand::GameFloatRand(1.0f, FILEPATH, 520) + 6.0f, 1);
+			ball->KickBallAtDestination(kickPos, GAME_FLOAT_RAND(520, 1.0f) + 6.0f, 1);
 			TurnsUntilNextStateChange = 0;
 			// TODO: byte flag @0x118 — see FootballAttackerGoToBallProcess.
 			*(uint8_t*)&TargetThing = 1;
@@ -270,7 +268,7 @@ void Villager::FootballDefenderGoToBallProcess(Football* football)
 			return;
 		}
 	}
-	if ((((Ball*)football->GetBall())->Flags & 0x40) && GRand::GameRand(3, FILEPATH, 549) != 0)
+	if ((((Ball*)football->GetBall())->Flags & 0x40) && GAME_RAND(549, 3) != 0)
 	{
 		MapCoords destination = ball->Destination;
 		SetupMoveToPos(destination, VILLAGER_STATE_FOOTBALL_DEFENDER);
@@ -295,19 +293,19 @@ void Villager::FootballDefenderIdleProcess(Football* football)
 // BW1W120 0075e890 BW1M119 015869f0
 float Villager::FootballDefenderSavePriority(Football* football)
 {
-	return GRand::GameFloatRand(0.3f, FILEPATH, 615) + 0.7f;
+	return GAME_FLOAT_RAND(615, 0.3f) + 0.7f;
 }
 
 // BW1W120 0075e8b0 BW1M119 01586970
 float Villager::FootballDefenderClearPriority(Football* football)
 {
-	return GRand::GameFloatRand(0.4f, FILEPATH, 622) + 0.6f;
+	return GAME_FLOAT_RAND(622, 0.4f) + 0.6f;
 }
 
 // BW1W120 0075e970 BW1M119 015867c0
 float Villager::FootballDefenderMarkPriority(Football* football)
 {
-	return GRand::GameFloatRand(1.0f, FILEPATH, 640);
+	return GAME_FLOAT_RAND(640, 1.0f);
 }
 
 // BW1W120 0075e990 BW1M119 01586760
@@ -333,7 +331,7 @@ float Villager::FootballDefenderPassPriority(Football* football)
 {
 	if (football->GetHowCloseToGoalIndex(this) - 1 >= 0)
 	{
-		return GRand::GameFloatRand(0.2f, FILEPATH, 670) + 0.8f;
+		return GAME_FLOAT_RAND(670, 0.2f) + 0.8f;
 	}
 	return 0.0;
 }
@@ -352,7 +350,7 @@ void Villager::FootballGoalieSaveProcess(Football* football)
 			{
 				football->PerturbTarget(&target, this);
 			}
-			ball->KickBallAtDestination(target, GRand::GameFloatRand(1.0f, FILEPATH, 757) + 9.0f, 1);
+			ball->KickBallAtDestination(target, GAME_FLOAT_RAND(757, 1.0f) + 9.0f, 1);
 			TurnsUntilNextStateChange = 0;
 			// TODO: byte flag @0x118 — see FootballAttackerGoToBallProcess.
 			*(uint8_t*)&TargetThing = 1;
@@ -382,7 +380,7 @@ void Villager::FootballGoalieGoToBallProcess(Football* football)
 			return;
 		}
 	}
-	if ((((Ball*)football->GetBall())->Flags & 0x40) && GRand::GameRand(10, FILEPATH, 796) >= 8u)
+	if ((((Ball*)football->GetBall())->Flags & 0x40) && GAME_RAND(796, 10) >= 8u)
 	{
 		MapCoords destination = ball->Destination;
 		SetupMoveToPos(destination, VILLAGER_STATE_FOOTBALL_GOALIE);
@@ -411,19 +409,19 @@ void Villager::FootballGoalieIdleProcess(Football* football)
 // BW1W120 0075efc0 BW1M119 01584650
 float Villager::FootballGoalieSavePriority(Football* football)
 {
-	return GRand::GameFloatRand(1.0f, FILEPATH, 864);
+	return GAME_FLOAT_RAND(864, 1.0f);
 }
 
 // BW1W120 0075efe0 BW1M119 015845e0
 float Villager::FootballGoalieClearPriority(Football* football)
 {
-	return GRand::GameFloatRand(1.0f, FILEPATH, 870);
+	return GAME_FLOAT_RAND(870, 1.0f);
 }
 
 // BW1W120 0075f000 BW1M119 01584570
 float Villager::FootballGoalieLookPriority(Football* football)
 {
-	return GRand::GameFloatRand(1.0f, FILEPATH, 876);
+	return GAME_FLOAT_RAND(876, 1.0f);
 }
 
 // BW1W120 0075f020 BW1M119 01584510

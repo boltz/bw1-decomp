@@ -15,15 +15,6 @@
 #include "WorshipSiteInfo.h"
 
 #ifndef VERSION_BW1W100
-#if defined(VERSION_BW1WCI)
-#define FILEPATH "C:\\dev\\black\\WorshipSiteUpgrade.cpp"
-#elif defined(VERSION_BW1W110)
-#define FILEPATH "C:\\dev\\Black\\WorshipSiteUpgrade.cpp"
-#elif defined(VERSION_BW1W130)
-#define FILEPATH "D:\\Work\\Games\\dd\\Black\\WorshipSiteUpgrade.cpp"
-#else
-#define FILEPATH "C:\\dev\\MP\\Black\\WorshipSiteUpgrade.cpp"
-#endif
 #endif // VERSION_BW1W100
 
 GWorshipSiteUpgradeInfo GWorshipSiteUpgradeInfo::Infos[WORSHIP_SITE_UPGRADE_INFO_LAST];
@@ -54,7 +45,7 @@ WorshipSiteUpgrade* WorshipSiteUpgrade::Create(const MapCoords& coords, const GW
                                                bool32_t under_construction)
 {
 	WorshipSiteUpgrade* upgrade =
-		new (FILEPATH, 34) WorshipSiteUpgrade(coords, info, site, y_angle, scale, percent_built, under_construction);
+		NEW(34) WorshipSiteUpgrade(coords, info, site, y_angle, scale, percent_built, under_construction);
 	if (upgrade != NULL)
 	{
 		upgrade->CallVirtualFunctionsForCreation(coords);
@@ -79,7 +70,7 @@ GPlayer* WorshipSiteUpgrade::GetPlayer()
 PlannedMultiMapFixed* WorshipSiteUpgrade::ConvertToPlanned()
 {
 	PlannedWorshipSiteUpgrade* planned =
-		new (FILEPATH, 62) PlannedWorshipSiteUpgrade(Pos, GetInfo(), GetWorshipSite(), GetYAngle(), GetScale());
+		NEW(62) PlannedWorshipSiteUpgrade(Pos, GetInfo(), GetWorshipSite(), GetYAngle(), GetScale());
 	if (planned != NULL)
 	{
 		ToBeDeleted(false);

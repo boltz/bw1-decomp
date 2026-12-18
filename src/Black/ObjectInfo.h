@@ -8,7 +8,7 @@
 #include <chlasm/Enum.h> /* For enum ALIGNMENT_TYPE, enum IMMERSION_EFFECT_TYPE, enum OBJECT_TYPE, enum SOUND_COLLISION_TYPE, enum TRIBE_TYPE */
 #include <chlasm/HelpTextEnums.h> /* For enum HELP_TEXT */
 
-#include "BaseInfo.h"      /* For struct GBaseInfo, struct GBaseInfoVftable */
+#include "BaseInfo.h"      /* For struct GBaseInfo */
 #include "EffectNumbers.h" /* For struct EffectNumbers */
 #include "InfoLoaders.h"   /* For INFO_DATA_BLOCK */
 
@@ -71,14 +71,6 @@ public:
 
 	// Override methods
 
-	// BW1W120 004012c0 BW1M119 013e51c0
-	virtual const char* GetDebugText() const { return DebugString; }
-	// BW1W120 0042b380 BW1M119 013e4f50
-	virtual GBaseInfo* GetBaseInfo(uint32_t& num_infos)
-	{
-		num_infos = OBJECT_TYPE_LAST;
-		return Definitions;
-	}
 	// BW1W120 00401290 BW1M119 010e45f0
 	virtual MESH_LIST GetMesh(TRIBE_TYPE tribe) const { return MSH_DUMMY; }
 	// BW1W120 0042b370 BW1M119 0157f860
@@ -87,6 +79,14 @@ public:
 	virtual ALIGNMENT_TYPE GetAlignmentType() const { return AlignmentType; }
 	// BW1W120 004012b0 BW1M119 01064f20
 	virtual FOOD_TYPE GetFoodType() const { return FoodType; }
+	// BW1W120 004012c0 BW1M119 013e51c0
+	virtual const char* GetDebugText() const { return DebugString; }
+	// BW1W120 0042b380 BW1M119 013e4f50
+	virtual GBaseInfo* GetBaseInfo(uint32_t& num_infos)
+	{
+		num_infos = OBJECT_TYPE_LAST;
+		return Definitions;
+	}
 
 	// Non-virtual methods
 
@@ -95,7 +95,7 @@ public:
 	// BW1W120 00636e30 BW1M119 013dff10
 	float GetMesh2DRadius(float scale) const;
 #ifdef VERSION_BW1WCI
-	// BW1WCI inlined BW1M119 null
+	// BW1WCI inlined BW1MCI119 null
 	float GetRestSpeedMultiplier() const { return RestSpeedMultiplier; }
 #endif
 

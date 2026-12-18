@@ -7,7 +7,7 @@
 #include <stdio.h>  /* For sprintf */
 #include <string.h> /* For strcpy, strlen */
 
-#include <chlasm/HelpTextEnums.h> /* For HELP_TEXT_TOOLTIP_48 */
+#include <chlasm/HelpTextEnums.h> /* For HELP_TEXT_TOOLTIP_FOCUS_CREATURE */
 
 #include "ColourConstants.h" /* For White */
 #include "Creature.h"
@@ -33,29 +33,15 @@
 #include "ToolTips.h"
 #include "Town.h"
 
-#if defined(VERSION_BW1W100) || defined(VERSION_BW1WCI)
-#define FILEPATH "C:\\dev\\black\\CreatureMentalLearn.cpp"
-#elif defined(VERSION_BW1W110)
-#define FILEPATH "C:\\dev\\Black\\CreatureMentalLearn.cpp"
-#elif defined(VERSION_BW1W130)
-#define FILEPATH "D:\\Work\\Games\\dd\\Black\\CreatureMentalLearn.cpp"
-#else
-#define FILEPATH "C:\\dev\\MP\\Black\\CreatureMentalLearn.cpp"
-#endif
-
 #if defined(VERSION_BW1W100)
-#define LEARN_LINE(line) ((line) - ((line) < 300 ? 0 : (line) < 530 ? 3 : 9))
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) - ((line) < 300 ? 0 : (line) < 530 ? 3 : 9))
 #elif defined(VERSION_BW1WCI)
-#define LEARN_LINE(line) ((line) + 2)
-#else
-#define LEARN_LINE(line) (line)
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) + 2)
 #endif
 
-#ifdef VERSION_BW1WCI
-#define LOOK_AT_CAMERA_TOOLTIP HELP_TEXT_TOOLTIP_48
-#else
-#define LOOK_AT_CAMERA_TOOLTIP 3746
-#endif
+#define LOOK_AT_CAMERA_TOOLTIP HELP_TEXT_TOOLTIP_FOCUS_CREATURE
 
 #define NEGLIGIBLE_FEEDBACK              0.01f
 #define LOOK_AT_CAMERA_TOOLTIP_DURATION  1.0f
@@ -110,12 +96,12 @@ CreatureLearning::CreatureLearning(Creature* creature)
 		GameTurnMagicActionLastSeen[magic] = 0;
 		NumTimesMagicActionSeen[magic] = 0;
 	}
-	field_0x1522c = 0.0f;
+	FightStyle = 0.0f;
 	for (int type = 0; type < OBJECT_TYPE_LAST; type++)
 	{
 		HeldObjectActionCounts[type] = 0;
-		field_0x15984[type] = 0;
-		field_0x15a38[type] = 0;
+		ObjectEatenCounts[type] = 0;
+		ObjectEatenNoFoodCounts[type] = 0;
 	}
 }
 
@@ -259,7 +245,7 @@ void CreatureMental::RespondToPlayerFeedback(float feedback)
 			agenda.MimicState.StageProgress = 0;
 			uint32_t numActions =
 				CreatureMimicInfo::GetInfo()[agenda.MimicState.DetectedPlayerAction].NumActionsPerStage;
-			agenda.MimicState.StageLimit = numActions + GRand::GameRand(1, FILEPATH, LEARN_LINE(217));
+			agenda.MimicState.StageLimit = numActions + GAME_RAND(217, 1);
 			desires.ChangeSource(TO_FOLLOW_PLAYER_DESIRE, FOLLOW_PLAYER_SOURCE_INCREASE);
 		}
 		desires.SuppressDesire(CREATURE_DESIRE_SADNESS, SADNESS_SUPPRESSION_SECONDS);
@@ -279,7 +265,7 @@ void CreatureMental::RespondToPlayerFeedback(float feedback)
 			creature.Get()->SendCandidateHelpScript(CREATURE_HELP_TYPE_MISCELLANEOUS_STACKED,
 			                                        CREATURE_MISCELLANEOUS_HELP_STACKED_PLAYER_SLAP_BUT_NOT_LEARNING,
 			                                        NULL, NULL, 0);
-			if (GRand::GameRand(EMOTIONAL_RESPONSE_CHANCE, FILEPATH, LEARN_LINE(240)) == 0)
+			if (GAME_RAND(240, EMOTIONAL_RESPONSE_CHANCE) == 0)
 			{
 				agenda.ForcedActionFunction = &Creature::BeFrightened;
 				agenda.ForcedActionBelief = GetBeliefAboutObject(creature.Get());
@@ -293,7 +279,7 @@ void CreatureMental::RespondToPlayerFeedback(float feedback)
 			creature.Get()->SendCandidateHelpScript(CREATURE_HELP_TYPE_MISCELLANEOUS_STACKED,
 			                                        CREATURE_MISCELLANEOUS_HELP_STACKED_PLAYER_STROKE_BUT_NOT_LEARNING,
 			                                        NULL, NULL, 0);
-			if (GRand::GameRand(EMOTIONAL_RESPONSE_CHANCE, FILEPATH, LEARN_LINE(252)) == 0)
+			if (GAME_RAND(252, EMOTIONAL_RESPONSE_CHANCE) == 0)
 			{
 				agenda.ForcedActionFunction = &Creature::BeHappy;
 				agenda.ForcedActionBelief = GetBeliefAboutObject(creature.Get());
@@ -501,8 +487,8 @@ bool32_t CreatureMental::LearnParticularLessonFromFeedback(CreatureContext& cont
 		if (activityObject != NULL)
 		{
 			CREATURE_DESIRES goal = context.plan.CreatureDesire;
-			test = LearnParticularLesson(new (FILEPATH, LEARN_LINE(510)) CreatureLearningContext(
-											 LESSON_TYPE_ACTIVITY_OBJECT, goal, activityObject, NO_ACTION_SPECIFIED),
+			test = LearnParticularLesson(NEW(510) CreatureLearningContext(LESSON_TYPE_ACTIVITY_OBJECT, goal,
+			                                                              activityObject, NO_ACTION_SPECIFIED),
 			                             feedback);
 			for (int desire = 0; desire < NUM_CREATURE_DESIRES; desire++)
 			{
@@ -511,9 +497,9 @@ bool32_t CreatureMental::LearnParticularLessonFromFeedback(CreatureContext& cont
 					float dependency = CreatureDesireDependency::GetInfo()[goal].Dependencies[desire];
 					if (dependency != 0.0f)
 					{
-						LearnParticularLesson(new (FILEPATH, LEARN_LINE(522)) CreatureLearningContext(
-												  LESSON_TYPE_ACTIVITY_OBJECT, (CREATURE_DESIRES)desire, activityObject,
-												  NO_ACTION_SPECIFIED),
+						LearnParticularLesson(NEW(522) CreatureLearningContext(LESSON_TYPE_ACTIVITY_OBJECT,
+						                                                       (CREATURE_DESIRES)desire, activityObject,
+						                                                       NO_ACTION_SPECIFIED),
 						                      dependency * feedback);
 					}
 				}
@@ -537,9 +523,9 @@ bool32_t CreatureMental::LearnParticularLessonFromFeedback(CreatureContext& cont
 				CLAMP(feedback, -TO_POO_FEEDBACK_LIMIT, TO_POO_FEEDBACK_LIMIT);
 			}
 #endif // VERSION_BW1W100
-			test = LearnParticularLesson(new (FILEPATH, LEARN_LINE(555)) CreatureLearningContext(
-											 LESSON_TYPE_ACTION_OBJECT, goal, objectToActOn, NO_ACTION_SPECIFIED),
-			                             feedback);
+			test = LearnParticularLesson(
+				NEW(555) CreatureLearningContext(LESSON_TYPE_ACTION_OBJECT, goal, objectToActOn, NO_ACTION_SPECIFIED),
+				feedback);
 			for (int desire = 0; desire < NUM_CREATURE_DESIRES; desire++)
 			{
 				if (desire != goal)
@@ -547,9 +533,9 @@ bool32_t CreatureMental::LearnParticularLessonFromFeedback(CreatureContext& cont
 					float dependency = CreatureDesireDependency::GetInfo()[goal].Dependencies[desire];
 					if (dependency != 0.0f)
 					{
-						LearnParticularLesson(new (FILEPATH, LEARN_LINE(567)) CreatureLearningContext(
-												  LESSON_TYPE_ACTION_OBJECT, (CREATURE_DESIRES)desire, objectToActOn,
-												  NO_ACTION_SPECIFIED),
+						LearnParticularLesson(NEW(567) CreatureLearningContext(LESSON_TYPE_ACTION_OBJECT,
+						                                                       (CREATURE_DESIRES)desire, objectToActOn,
+						                                                       NO_ACTION_SPECIFIED),
 						                      dependency * feedback);
 					}
 				}
@@ -580,12 +566,12 @@ bool32_t CreatureMental::LearnParticularLessonFromFeedback(CreatureContext& cont
 
 AttributeTest* CreatureMental::LearnParticularLesson(CreatureLearningContext* context, float feedback)
 {
-	CreatureLearningEpisode* episode = new (FILEPATH, LEARN_LINE(613)) CreatureLearningEpisode(context, feedback);
+	CreatureLearningEpisode* episode = NEW(613) CreatureLearningEpisode(context, feedback);
 	DecisionTreeAgenda*      agenda = decision_tree_collection.GetDecisionTreeFromContext(context);
 	agenda->AddExample(episode);
 	agenda->ConstructBestTreeForExamples();
 	CreatureBelief* belief = context->Belief;
-	return agenda->trees[0].CalculateTestForBelief(belief);
+	return agenda->BestTree.CalculateTestForBelief(belief);
 }
 
 DecisionTreeAgenda* DecisionTreeCollection::GetDecisionTreeFromContext(CreatureLearningContext* context)
@@ -647,7 +633,7 @@ void CreatureMental::UpdateLessonText(CreatureContext& context, unsigned long le
 	        "Feedback: %.4f on action %s satisfying desire %s (acting on object %s)", learning.GetLessonFeedback(),
 	        CreatureAgenda::ActionTable[context.plan.creature_action].Name,
 	        CreatureInitialDesireInfo::GetInfo()[context.plan.CreatureDesire].Name,
-	        AttributeType::ValueNames[context.plan.ObjectToActOn->GetType()]);
+	        Creature::CreatureBeliefTypeName[context.plan.ObjectToActOn->GetType()]);
 
 	char increaseText[0x100];
 	char chooseText[0x100];

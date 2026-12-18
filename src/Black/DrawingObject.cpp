@@ -8,6 +8,7 @@
 #include <math.h> /* For log */
 
 #include <Lionhead/LH3DLib/development/LHPoint.h> /* For struct LHPoint */
+#include "Creed.h"
 
 static float OneOverLogHalf = 1.0f / (float)log(0.5);
 
@@ -39,6 +40,7 @@ static const float UVTextureScale = 1.0f / 256.0f;
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include <Lionhead/LH3DLib/development/LH3DSky.h>
 #include <Lionhead/LH3DLib/development/LH3DSmoke.h>
+#include <Lionhead/LH3DLib/development/HowManyPeople.h>
 #include <Lionhead/LHLib/ver5.0/LHCollide.h>
 #include "Audio.h"
 #include "Camera.h"
@@ -185,14 +187,6 @@ enum CREATURE_STAT
 #define DEBUG_PATH_MARKER_HEIGHT   10.0f
 
 #define CREATURE_BUBBLE_ALIGNMENT_THRESHOLD 0.333f
-
-enum CREATURE_BUBBLE_FONT
-{
-	CREATURE_BUBBLE_FONT_DEFAULT,
-	CREATURE_BUBBLE_FONT_GOOD,
-	CREATURE_BUBBLE_FONT_NEUTRAL,
-	CREATURE_BUBBLE_FONT_EVIL
-};
 
 // Render time counts this many steps per game turn.
 #define RENDER_TIME_PER_TURN 100
@@ -628,7 +622,7 @@ static void DrawStatBar(unsigned long colour, int x_min, int y_min, int x_max, i
 	SetupThing::DrawBevBox(x_min, y_min, x_max, y_max, STAT_BAR_BEVEL_STYLE, STAT_BAR_OUTLINE_THICKNESS, -1,
 	                       0xffffffff);
 	int fillEnd = (int)(x_min + STAT_BAR_BORDER + (x_max - x_min - 2 * STAT_BAR_BORDER) * fraction);
-	fillEnd = fillEnd > x_min ? min(fillEnd, x_max) : x_min;
+	fillEnd = CLAMPED(fillEnd, x_min, x_max);
 	if (centred)
 	{
 		int centre = (x_min + x_max) / 2;
@@ -664,7 +658,7 @@ void DrawCreatureFightStats(float life1, float energy1, wchar_t* name1, float li
 	float    lives[FIGHT_STATS_FIGHTERS] = {life1, life2};
 	float    energies[FIGHT_STATS_FIGHTERS] = {energy1, energy2};
 
-	int drawAlpha = alpha > 0 ? min(alpha, MAX_DRAW_ALPHA) : 0;
+	int drawAlpha = CLAMPED(alpha, 0, MAX_DRAW_ALPHA);
 	if (drawAlpha < 1)
 	{
 		return;
@@ -686,8 +680,8 @@ void DrawCreatureFightStats(float life1, float energy1, wchar_t* name1, float li
 	int y = yMin + unit;
 	for (int i = 0; i < FIGHT_STATS_FIGHTERS; i++)
 	{
-		lives[i] = lives[i] > 0.0f ? min(lives[i], 1.0f) : 0.0f;
-		energies[i] = energies[i] > 0.0f ? min(energies[i], 1.0f) : 0.0f;
+		lives[i] = CLAMPED(lives[i], 0.0f, 1.0f);
+		energies[i] = CLAMPED(energies[i], 0.0f, 1.0f);
 
 		DrawStatBar(LH3D_BLEND_COLOR(0xff2080ff, 0xff8080ff, (long)(energies[i] * 255.0f)), x,
 		            (int)(y + unit * FIGHT_STATS_ENERGY_BAR_TOP), x + unit * FIGHT_STATS_BAR_WIDTH,
@@ -733,16 +727,16 @@ void DrawCreatureStats(float life_loss, float energy_loss, float exhaustion, flo
 		return;
 	}
 
-	int drawAlpha = alpha > 0 ? min(alpha, MAX_DRAW_ALPHA) : 0;
+	int drawAlpha = CLAMPED(alpha, 0, MAX_DRAW_ALPHA);
 	if (drawAlpha < 1)
 	{
 		return;
 	}
 
-	life_loss = life_loss > 0.0f ? min(life_loss, 1.0f) : 0.0f;
-	energy_loss = energy_loss > 0.0f ? min(energy_loss, 1.0f) : 0.0f;
-	exhaustion = exhaustion > 0.0f ? min(exhaustion, 1.0f) : 0.0f;
-	hand_value = hand_value > -1.0f ? min(hand_value, 1.0f) : -1.0f;
+	life_loss = CLAMPED(life_loss, 0.0f, 1.0f);
+	energy_loss = CLAMPED(energy_loss, 0.0f, 1.0f);
+	exhaustion = CLAMPED(exhaustion, 0.0f, 1.0f);
+	hand_value = CLAMPED(hand_value, -1.0f, 1.0f);
 
 	int oldDrawAlpha = SetupThing::DrawAlpha;
 	SetupThing::DrawAlpha = drawAlpha;
@@ -764,29 +758,17 @@ void DrawCreatureStats(float life_loss, float energy_loss, float exhaustion, flo
 	if (labelWidth == 0.0f)
 	{
 		float width = SetupThing::GetTextWidth(
-			HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_30), size / 2, 0, 1.0f);
-		if (width > labelWidth)
-		{
-			labelWidth = width;
-		}
-		width = SetupThing::GetTextWidth(HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_50),
+			HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_48), size / 2, 0, 1.0f);
+		labelWidth = max(width, labelWidth);
+		width = SetupThing::GetTextWidth(HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_68),
 		                                 size / 2, 0, 1.0f);
-		if (width > labelWidth)
-		{
-			labelWidth = width;
-		}
-		width = SetupThing::GetTextWidth(HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_119),
+		labelWidth = max(width, labelWidth);
+		width = SetupThing::GetTextWidth(HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_137),
 		                                 size / 2, 0, 1.0f);
-		if (width > labelWidth)
-		{
-			labelWidth = width;
-		}
-		width = SetupThing::GetTextWidth(HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_100),
+		labelWidth = max(width, labelWidth);
+		width = SetupThing::GetTextWidth(HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_118),
 		                                 size / 2, 0, 1.0f);
-		if (width > labelWidth)
-		{
-			labelWidth = width;
-		}
+		labelWidth = max(width, labelWidth);
 		labelWidth += size / 2;
 	}
 	xMax += labelWidth - (xMax - xMin) / 3;
@@ -803,36 +785,36 @@ void DrawCreatureStats(float life_loss, float energy_loss, float exhaustion, flo
 		switch (i)
 		{
 		case CREATURE_STAT_LIFE:
-			label = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_30);
+			label = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_48);
 			value = life_loss;
 			swprintf(buffer, L"%d%%", (int)(life_loss * 100.0f));
 			break;
 		case CREATURE_STAT_ENERGY:
-			label = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_50);
+			label = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_68);
 			value = energy_loss;
 			swprintf(buffer, L"%d%%", (int)(energy_loss * 100.0f));
 			break;
 		case CREATURE_STAT_EXHAUSTION:
-			label = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_119);
+			label = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_137);
 			value = exhaustion;
 			swprintf(buffer, L"%d%%", (int)(exhaustion * 100.0f));
 			break;
 		case CREATURE_STAT_HAND:
-			label = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_100);
+			label = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_118);
 			value = (hand_value * 0.5f) + 0.5f;
 			if (hand_value < -CREATURE_STATS_NEUTRAL_HAND)
 			{
-				swprintf(buffer, HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_05),
+				swprintf(buffer, HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_23),
 				         (int)(-hand_value * 100.0f));
 			}
 			else if (hand_value > CREATURE_STATS_NEUTRAL_HAND)
 			{
-				swprintf(buffer, HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_47),
+				swprintf(buffer, HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_65),
 				         (int)(hand_value * 100.0f));
 			}
 			else
 			{
-				wcscpy(buffer, HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_81));
+				wcscpy(buffer, HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_99));
 				wcscat(buffer, L" 0%");
 			}
 			break;
@@ -973,24 +955,10 @@ void Creature::Draw()
 	static GatheringText* bubbleFont = NULL;
 	static int            unused = 1;
 
-	int fontIndex;
-	if (alignment->GetValue() > CREATURE_BUBBLE_ALIGNMENT_THRESHOLD)
-	{
-		fontIndex = CREATURE_BUBBLE_FONT_GOOD;
-	}
-	else if (alignment->GetValue() < -CREATURE_BUBBLE_ALIGNMENT_THRESHOLD)
-	{
-		fontIndex = CREATURE_BUBBLE_FONT_EVIL;
-	}
-	else
-	{
-		fontIndex = CREATURE_BUBBLE_FONT_NEUTRAL;
-	}
-	if (fontIndex == CREATURE_BUBBLE_FONT_NEUTRAL || (&GatheringText::gamefont)[fontIndex] == NULL)
-	{
-		fontIndex = CREATURE_BUBBLE_FONT_DEFAULT;
-	}
-	bubbleFont = (&GatheringText::gamefont)[fontIndex];
+	bubbleFont =
+		GatheringText::GetGameFont(alignment->GetValue() > CREATURE_BUBBLE_ALIGNMENT_THRESHOLD    ? GAME_FONT_GOOD
+	                               : alignment->GetValue() < -CREATURE_BUBBLE_ALIGNMENT_THRESHOLD ? GAME_FONT_EVIL
+	                                                                                              : GAME_FONT_NEUTRAL);
 
 	LHPoint bubblePos = physical->Creature3d->GetMatrixBuffer()->GetPos();
 	bubblePos.y = LH3DIsland::GetAltitude(LH3DMapCoords(bubblePos.x, bubblePos.z)) + GetHeight();
@@ -1418,10 +1386,7 @@ void Object::DrawInHand(GInterfaceStatus* status)
 		else
 		{
 			int time = status->HandMoveTime;
-			if (time >= duration)
-			{
-				time = duration;
-			}
+			time = min(time, duration);
 			LHPoint delta = handPos - status->HandMoveStart;
 			LHPoint target = status->HandMoveStart + delta * ((float)time / duration);
 			SetPositionOnMap(Game3dObject, MapCoords(target), 0.0f, scale);
@@ -1621,7 +1586,7 @@ void SpellSeedGraphic::DrawSpellGraphic(Object* object, bool draw_now, bool sele
 			GetSpellSeedInfo()->GetMagicInfo(GESTURE_TYPE_NONE)->AsMagicCreatureSpellInfo();
 		if (spellInfo != NULL)
 		{
-			Game3dObject->SetAnimatedUV_2(true);
+			Game3dObject->SetAnimatedUV(true);
 			UVFrame += uvFrameSpeed * dt;
 			float uvFrame = fmod(UVFrame, SPELL_UV_FRAMES);
 			if (uvFrame < 0.0f)
@@ -1630,8 +1595,8 @@ void SpellSeedGraphic::DrawSpellGraphic(Object* object, bool draw_now, bool sele
 			}
 			UVFrame = uvFrame;
 			int frame = (int)UVFrame;
-			Game3dObject->SetAnimatedUV_1(frame % SPELL_UV_FRAMES_PER_ROW * UVTextureScale * SPELL_UV_FRAME_TEXELS,
-			                              frame / SPELL_UV_FRAMES_PER_ROW * UVTextureScale * SPELL_UV_FRAME_TEXELS);
+			Game3dObject->SetAnimatedUV(frame % SPELL_UV_FRAMES_PER_ROW * UVTextureScale * SPELL_UV_FRAME_TEXELS,
+			                            frame / SPELL_UV_FRAMES_PER_ROW * UVTextureScale * SPELL_UV_FRAME_TEXELS);
 			float speed;
 			if (spellInfo->SpellType == CREATURE_RECEIVE_SPELL_FREEZE)
 			{
@@ -1864,7 +1829,7 @@ void Living::Draw()
 {
 	GInterface* playerInterface = GGame::g_game->MyInterface();
 	CHand*      hand = playerInterface->hand.Get();
-	if (hand->CurrentState != HAND_STATES_HOLDING || hand->HeldObject != (uint32_t)this)
+	if (hand->CurrentState != HAND_STATES_HOLDING || hand->HeldObject != this)
 	{
 		DrawScale(1.0f);
 	}
@@ -1893,13 +1858,7 @@ void Living::PreDrawScale(float scale)
 	}
 	else
 	{
-		float       yAngle = GetYAngle() + HALF_PI_F;
-		LH3DObject* object = Game3dObject;
-		{
-			LHPoint pos;
-			GLandscape::ConvertMapCoordToLandscapePoint(Pos, pos);
-			object->LH3DObject::SetPosition(pos, yAngle, scale);
-		}
+		SetPositionOnMap(Game3dObject, Pos, GetYAngle() + HALF_PI_F, scale);
 		Game3dObject->SetCurrentCycleTime(MoveAnimByTime(Game3dObject->GetCurrentAnim(),
 		                                                 Game3dObject->GetCurrentCycleTime(), GGame::g_game->TimeInc));
 	}
@@ -1994,25 +1953,25 @@ bool Villager::DrawVillagerInfo()
 	}
 	if (info->StateHelpText != 0)
 	{
-		char16_t* foodText = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_EXTRA_KHAZAR_21);
-		char16_t* lifeText = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_EXTRA_KHAZAR_20);
-		char16_t* ageText = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_EXTRA_KHAZAR_22);
+		char16_t* foodText = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_STATE_INFO_FOOD_IN_BELLY);
+		char16_t* lifeText = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_STATE_INFO_LIFE);
+		char16_t* ageText = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_STATE_INFO_AGE);
 		char16_t* stateText = HelpTextDataBase::HelpTextDatabase.GetHelpText(info->StateHelpText);
 		swprintf(text + wcslen(text), L"%s\n%s%d %s%.0f%% %s%.0f%%", stateText, ageText, GetAge(), lifeText,
 		         GetLife() * 100.0f, foodText, food * 100.0f);
 		if (IsPregnant())
 		{
-			wcscat(text, HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_EXTRA_KHAZAR_24));
+			wcscat(text, HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_STATE_INFO_PREGNANT));
 		}
 		if (IsPoisoned())
 		{
-			wcscat(text, HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_EXTRA_KHAZAR_23));
+			wcscat(text, HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_STATE_INFO_POISONED));
 		}
 	}
 	else
 	{
 		swprintf(text + wcslen(text), L"%s\n", CHAR2WCHAR(info->name));
-		char16_t* format = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_TEMPLE_SCROLLS_11);
+		char16_t* format = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_19);
 		swprintf(text + wcslen(text), format, GetAge(), GetLife(), food);
 		if (IsPregnant())
 		{
@@ -2046,7 +2005,7 @@ void Villager::Draw()
 {
 	GInterface* playerInterface = GGame::g_game->MyInterface();
 	CHand*      hand = playerInterface->hand.Get();
-	if (hand->CurrentState == HAND_STATES_HOLDING && hand->HeldObject == (uint32_t)this)
+	if (hand->CurrentState == HAND_STATES_HOLDING && hand->HeldObject == this)
 	{
 		return;
 	}
@@ -2098,7 +2057,7 @@ void Villager::DrawCarriedObject()
 	if (carried != NULL)
 	{
 		bool32_t onScreen = LH3DObject::g_b_last_on_screen;
-		carried->SetLinkedPosition(Game3dObject, 1.0f, 0);
+		carried->SetLinkedPosition(Game3dObject, 1.0f, LH3DObject::LINKED_TYPE_HAND);
 		carried->SetColorSpecular(Game3dObject->color, Game3dObject->specular);
 		carried->AddDrawing();
 		LH3DObject::g_b_last_on_screen = onScreen;
@@ -2187,9 +2146,9 @@ void PileFood::Draw()
 		if (potType == POT_INFO_MAGIC_FOOD || potType == POT_INFO_STORAGE_PIT_FOOD_PILE)
 		{
 			float raised = altitude / GetHeight() + 1.0f;
-			raised = raised > 0.0f ? min(raised, 1.0f) : 0.0f;
+			raised = CLAMPED(raised, 0.0f, 1.0f);
 			static float uvSpeed = 0.25f;
-			static_cast<LH3DObject*>(Game3dObject)->SetAnimatedUV_1(0.0f, (1.0f - raised) * uvSpeed);
+			static_cast<LH3DObject*>(Game3dObject)->SetAnimatedUV(0.0f, (1.0f - raised) * uvSpeed);
 		}
 
 		MapCoords coords = Pos;
@@ -2222,7 +2181,7 @@ void Animal::Draw()
 {
 	GInterface* playerInterface = GGame::g_game->MyInterface();
 	CHand*      hand = playerInterface->hand.Get();
-	if (hand->CurrentState == HAND_STATES_HOLDING && hand->HeldObject == (uint32_t)this)
+	if (hand->CurrentState == HAND_STATES_HOLDING && hand->HeldObject == this)
 	{
 		return;
 	}

@@ -87,19 +87,44 @@ enum DANCE_GROUP_MOVEMENT_KIND
 	DANCE_GROUP_MOVEMENT_KIND_CREATURE_FACIAL = 0x26,
 	DANCE_GROUP_MOVEMENT_KIND_CREATURE_GESTURE = 0x27,
 	DANCE_GROUP_MOVEMENT_KIND_CREATURE_POINT = 0x28,
+#ifndef VERSION_BW1WCI
+	DANCE_GROUP_MOVEMENT_KIND_CREATURE_TALK = 0x29,
+	DANCE_GROUP_MOVEMENT_KIND_CREATURE_LAUGH = 0x2a,
+#endif
 };
 
 union DancerActionParam {
-	float    Value;
+	float Value;
+#ifndef VERSION_BW1WCI
+	int32_t Integer;
+#endif
 	bool32_t Direction;
+};
+
+struct DancePos
+{
+	float x;
+	float z;
+
+	void operator+=(const DancePos& other)
+	{
+		x += other.x;
+		z += other.z;
+	}
 };
 
 struct DancerAction
 {
 	DANCE_GROUP_MOVEMENT_KIND Kind;
-	DancerActionParam         Param1;
-	float                     Param2;
-	int32_t                   EndTime;
+	union {
+		struct
+		{
+			DancerActionParam Param1;
+			float             Param2;
+		};
+		DancePos Pos;
+	};
+	int32_t EndTime;
 
 	// BW1W120 inlined BW1M119 012b1ce0
 	DancerAction()
@@ -115,8 +140,14 @@ static_assert(sizeof(DancerAction) == 0x10, "Data type is of wrong size");
 
 struct DanceGroupActionArgument
 {
-	uint32_t     Value;
-	uint32_t     Value2;
+	union {
+		uint32_t Value;
+		float    FloatValue;
+	};
+	union {
+		uint32_t Value2;
+		float    FloatValue2;
+	};
 	uint32_t     Value3;
 	uint32_t     Unused;
 	DancerAction Action;
@@ -146,19 +177,7 @@ enum DANCE_GROUP_VILLAGER_TYPE
 #define DANCE_DANCER_ANGLE_FULL_TURN 256.0f
 #define DANCE_DANCER_ANGLE_UNIT      1.0f
 #define DANCE_DANCER_ANGLE_MAX       (DANCE_DANCER_ANGLE_FULL_TURN - DANCE_DANCER_ANGLE_UNIT)
-#define DANCE_SHAPE_ANGLE_FULL_TURN  2048.0f
-
-struct DancePos
-{
-	float x;
-	float z;
-
-	void operator+=(const DancePos& other)
-	{
-		x += other.x;
-		z += other.z;
-	}
-};
+#define DANCE_SHAPE_ANGLE_FULL_TURN  GAME_ANGLE_FULL_TURN
 
 struct DanceGroupProportion
 {
@@ -204,7 +223,7 @@ public:
 	GroupBehaviour* behaviour;
 
 	LHLinkedList<Living*> Dancers; /* 0x1c */
-	uint32_t              Index;
+	unsigned long         Index;
 	DanceGroupChange      Change; /* 0x28 */
 	bool32_t              Hidden;
 	bool32_t              IsPath; /* 0x40 */
@@ -277,6 +296,12 @@ public:
 	MapCoords* GetParentCentre();
 	// BW1W120 0050d600 BW1M119 012af0f0
 	DanceGroup* GetGroup(unsigned long index);
+	// BW1W120 inlined BW1M119 010ffff0
+	float GetSize();
+	// BW1W120 inlined BW1M119 01100030
+	DancePos& GetPos();
+	// BW1W120 inlined BW1M119 null
+	float GetAngle();
 };
 
 static_assert(sizeof(DanceGroup) == 0x17c, "Data type is of wrong size");

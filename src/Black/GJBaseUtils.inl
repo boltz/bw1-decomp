@@ -1,22 +1,11 @@
-// Member definitions for the templates declared in GJBaseUtils.h, which includes this file.
-//
-// The original allocates with the source path and line of the allocation; every build embeds its own
-// path for this file, and the GJArray::SetSize allocation is on line 428 in all of them.
-#if defined(VERSION_BW1W100)
-#define GJ_BASE_UTILS_FILE "C:\\dev\\black\\GJBaseUtils.inl"
-#elif defined(VERSION_BW1W110)
-#define GJ_BASE_UTILS_FILE "C:\\dev\\Black\\GJBaseUtils.inl"
-#else
-#define GJ_BASE_UTILS_FILE "C:\\dev\\MP\\Black\\GJBaseUtils.inl"
-#endif
-
 // GJVector
 
 template <class T> inline GJVector<T>::GJVector() : Data(NULL), Capacity(0), Size(0), GrowthIncrement(10) {}
 
 template <class T> inline GJVector<T>::~GJVector()
 {
-	for (T* entry = Data; entry < Data + Size; ++entry)
+	T* end = Data + Size;
+	for (T* entry = Data; entry < end; ++entry)
 	{
 		entry->~T();
 	}
@@ -35,11 +24,43 @@ template <class T> inline void GJVector<T>::Clear()
 template <class T> inline void GJVector<T>::PushBack(const T& value)
 {
 	if (Capacity == Size)
-	{
 		Grow(Size + GrowthIncrement);
-	}
 	MemoryAllocator.Construct(Data + Size, value);
 	++Size;
+}
+
+template <class T> inline void GJVector<T>::SetSize(long size)
+{
+	if (size > Size)
+	{
+		IncSizeTo(size);
+	}
+	else if (size < Size)
+	{
+		DecSizeTo(size);
+	}
+}
+
+template <class T> inline void GJVector<T>::IncSizeTo(long size)
+{
+	Grow(size);
+	T* end = Data + size;
+	T* entry = Data + Size;
+	while (entry < end)
+	{
+		MemoryAllocator.Construct(entry++);
+	}
+	Size = size;
+}
+
+template <class T> inline void GJVector<T>::DecSizeTo(long size)
+{
+	T* end = Data + Size;
+	for (T* entry = Data + size; entry < end; ++entry)
+	{
+		entry->~T();
+	}
+	Size = size;
 }
 
 template <class T> inline void GJVector<T>::Grow(long capacity)
@@ -59,9 +80,64 @@ template <class T> inline void GJVector<T>::Grow(long capacity)
 	}
 }
 
+template <class T> inline GJVector<T>& GJVector<T>::operator=(const GJVector<T>& other)
+{
+	if (this == &other)
+	{
+		return *this;
+	}
+	T* data = MemoryAllocator.Allocate(other.Size);
+	T* destination = data;
+	for (T* entry = other.Data; entry < other.Data + other.Size; ++entry)
+	{
+		MemoryAllocator.Construct(destination++, *entry);
+	}
+	MemoryAllocator.DeAllocate(Data, Capacity);
+	Data = data;
+	Size = Capacity = other.Size;
+	return *this;
+}
+
+template <class T> inline void GJVector<T>::FillWith(const T& value)
+{
+	T* end = Data + Size;
+	for (T* entry = Data; entry < end; ++entry)
+	{
+		*entry = value;
+	}
+}
+
 template <class T> inline long GJVector<T>::GetSize() const
 {
 	return Size;
+}
+
+template <class T> inline T* GJVector<T>::GetMemBuffer()
+{
+	return Data;
+}
+
+template <class T> inline long GJVector<T>::Find(const T& item, long start_index)
+{
+	for (long i = start_index; i < Size; i++)
+	{
+		if (Data[i] == item)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+template <class T> inline void GJVector<T>::RemoveAt(long index)
+{
+	T* end = Data + Size;
+	T* entry = Data + index;
+	for (; entry < end - 1; ++entry)
+	{
+		*entry = *(entry + 1);
+	}
+	Size--;
 }
 
 template <class T> inline T& GJVector<T>::operator[](long index)
@@ -94,7 +170,7 @@ template <class T> inline long GJArray<T>::SetSize(long size)
 	Size = size;
 	if (Size != 0)
 	{
-		Data = new (GJ_BASE_UTILS_FILE, 428) T[Size];
+		Data = NEW(428) T[Size];
 	}
 	if (Data == NULL)
 	{
@@ -188,4 +264,20 @@ template <class T> inline void GJDoubleLinkList<T>::RemoveFromList(T* item)
 	item->Previous = NULL;
 }
 
-#undef GJ_BASE_UTILS_FILE
+template <class T> inline T* GJDoubleLinkList<T>::FindUsingAddress(const T* item) const
+{
+	for (T* entry = First; entry != NULL; entry = entry->Next)
+	{
+		if (item == entry)
+		{
+			return entry;
+		}
+	}
+	return NULL;
+}
+
+template <class T> inline void GJDoubleLinkList<T>::DeleteFromList(T* item)
+{
+	RemoveFromList(item);
+	delete item;
+}

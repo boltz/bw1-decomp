@@ -7,13 +7,72 @@
 #include <chlasm/Enum.h>        /* For enum MAGIC_TYPE */
 #include <chlasm/ScriptEnums.h> /* For enum SCRIPT_INTERFACE_LEVEL, enum SCRIPT_OBJECT_TYPE */
 
-#include <Lionhead/LH3DLib/development/LHPoint.h> /* For struct LHPoint */
+#include <Lionhead/LH3DLib/development/LH3DColor.h> /* For struct LH3DColor */
+#include <Lionhead/LH3DLib/development/LHPoint.h>   /* For struct LHPoint */
 
 #include "Base.h"        /* For struct Base */
 #include "MapCoords.h"   /* For struct MapCoords */
 #include "BaseInfo.h"    /* For struct GBaseInfo */
 #include "ScriptDLL.h"   /* For enum VMScriptType, enum VMType */
 #include "InfoLoaders.h" /* For INFO_DATA_BLOCK */
+
+#define SCRIPT_LIBRARY_MESSAGE_ERROR_LIMIT 3
+#define SCRIPT_LIST_MIN_LINE_LENGTH        4
+#define SCRIPT_FADE_TICKS_PER_SECOND       10.0
+
+#ifdef VERSION_BW1WCI
+#define SCRIPT_DRAW_FLAGS_ALL    3
+#define SCRIPT_RESET_VISUAL_TIME 12.0f
+#endif
+
+#ifdef VERSION_BW1WCI
+#define FILELINE(line, creature_isle_line) creature_isle_line
+#else
+#define FILELINE(line, creature_isle_line) line
+#endif
+
+#define SCRIPT_ASSERT(condition, message)                                                                              \
+	if (!(condition))                                                                                                  \
+	{                                                                                                                  \
+		GScript::ScriptErrorMessage(message);                                                                          \
+	}                                                                                                                  \
+	(condition)
+
+#ifdef VERSION_BW1WCI
+#define SCRIPT_ANIM_LIMIT MAX_COUNT_3D_ANIMS
+#else
+#define SCRIPT_ANIM_LIMIT 441
+#endif
+#define SCRIPT_SNAPSHOT_MAX_VALUES      12
+#define SCRIPT_STATIC_ANIM_DURATION     10.0f
+#define SCRIPT_NEGLIGIBLE_DISTANCE      0.5f
+#define SCRIPT_DELETE_FIZZ_AMOUNT       1.0f
+#define SCRIPT_DELETE_FIZZ_DURATION     2.0f
+#define SCRIPT_SPIN_RANGE               200.0f
+#define SCRIPT_SPIN_OFFSET              100.0f
+#define SCRIPT_SPIN_SCALE               100.0f
+#define SCRIPT_DEGREES_IN_CIRCLE        360.0f
+#define SCRIPT_INVALID_LAND_HEIGHT      (-10.0f)
+#define SCRIPT_SECONDS_PER_MILLISECOND  0.001f
+#define SCRIPT_HAND_GRAB_DISTANCE       75.0f
+#define SCRIPT_AUTO_PITCH               (PI_F / 7)
+#define SCRIPT_AUTO_PITCH_HEIGHT        15.0f
+#define SCRIPT_ACTION_TEXT              828
+#define SCRIPT_BUILD_DESIRE_SCALE       5.0f
+#define SCRIPT_BAD_POS_MIN              (-1.0f)
+#define SCRIPT_BAD_POS_MAX              50.0f
+#define SCRIPT_REMOVE_FIRE_RADIUS       5.0f
+#define SCRIPT_SCORE_NONE               (-1)
+#define SCRIPT_LANDING_PATH_POINTS      1024
+#define SCRIPT_LANDING_MAX_TIME         60.0f
+#define SCRIPT_LANDING_STEP             0.01f
+#define SCRIPT_LANDING_FIRST_CHECK      1.0f
+#define SCRIPT_LANDING_CHECK_INTERVAL   0.05f
+#define SCRIPT_ANIM_REPEATS_LIMIT       31
+#define SCRIPT_HIGHLIGHT_SEARCH_CELLS   81
+#define SCRIPT_ATTACKED_AGGRESSION      0.15
+#define SCRIPT_POPULATE_SPREAD_PER_ITEM 0.1
+#define SCRIPT_POPULATE_SPREAD_MINIMUM  4.0
 
 enum SCRIPT_FEATURE_COMMANDS
 {
@@ -92,36 +151,45 @@ enum SCRIPT_FEATURE_COMMANDS
 	SCRIPT_FEATURE_COMMANDS_LINK_FOOTPATH = 0x48,
 	SCRIPT_FEATURE_COMMANDS_CREATE_BONFIRE = 0x49,
 	SCRIPT_FEATURE_COMMANDS_CREATE_BASE = 0x4a,
-	SCRIPT_FEATURE_COMMANDS_CREATE_NEW_FEATURE = 0x4b,
-	SCRIPT_FEATURE_COMMANDS_SET_INTERACT_DESIRE = 0x4c,
-	SCRIPT_FEATURE_COMMANDS_TOGGLE_COMPUTER_PLAYER = 0x4d,
-	SCRIPT_FEATURE_COMMANDS_SET_COMPUTER_PLAYER_CREATURE_LIKE = 0x4e,
-	SCRIPT_FEATURE_COMMANDS_MULTIPLAYER_DEBUG = 0x4f,
-	SCRIPT_FEATURE_COMMANDS_CREATE_STREET_LANTERN = 0x50,
-	SCRIPT_FEATURE_COMMANDS_CREATE_STREET_LIGHT = 0x51,
-	SCRIPT_FEATURE_COMMANDS_SET_LAND_NUMBER = 0x52,
-	SCRIPT_FEATURE_COMMANDS_CREATE_ONE_SHOT_SPELL = 0x53,
-	SCRIPT_FEATURE_COMMANDS_CREATE_ONE_SHOT_SPELL_PU = 0x54,
-	SCRIPT_FEATURE_COMMANDS_CREATE_FIRE_FLY = 0x55,
-	SCRIPT_FEATURE_COMMANDS_TOWN_DESIRE_BOOST = 0x56,
-	SCRIPT_FEATURE_COMMANDS_CREATE_ANIMATED_STATIC = 0x57,
-	SCRIPT_FEATURE_COMMANDS_FIRE_FLY_SPELL_REWARD_PROB = 0x58,
-	SCRIPT_FEATURE_COMMANDS_CREATE_NEW_TOWN_FIELD = 0x59,
-	SCRIPT_FEATURE_COMMANDS_CREATE_SPELL_DISPENSER = 0x5a,
-	SCRIPT_FEATURE_COMMANDS_LOAD_COMPUTER_PLAYER_PERSONALLTY = 0x5b,
-	SCRIPT_FEATURE_COMMANDS_SET_COMPUTER_PLAYER_PERSONALLTY = 0x5c,
-	SCRIPT_FEATURE_COMMANDS_SET_GLOBAL_LAND_BALANCE = 0x5d,
-	SCRIPT_FEATURE_COMMANDS_SET_LAND_BALANCE = 0x5e,
-	SCRIPT_FEATURE_COMMANDS_CREATE_DRINK_WAYPOINT = 0x5f,
-	SCRIPT_FEATURE_COMMANDS_SET_TOWN_INFLUENCE_MULTIPLIER = 0x60,
-	SCRIPT_FEATURE_COMMANDS_SET_PLAYER_INFLUENCE_MULTIPLIER = 0x61,
-	SCRIPT_FEATURE_COMMANDS_SET_TOWN_BALANCE_BELIEF_SCALE = 0x62,
-	SCRIPT_FEATURE_COMMANDS_START_GAME_MESSAGE = 0x63,
-	SCRIPT_FEATURE_COMMANDS_ADD_GAME_MESSAGE_LINE = 0x64,
-	SCRIPT_FEATURE_COMMANDS_EDIT_LEVEL = 0x65,
-	SCRIPT_FEATURE_COMMANDS_SET_NIGHTTIME = 0x66,
-	SCRIPT_FEATURE_COMMANDS_MAKE_LAST_OBJECT_ARTIFACT = 0x67,
-	SCRIPT_FEATURE_COMMANDS_SET_LOST_TOWN_SCALE = 0x68,
+#ifdef VERSION_BW1WCI
+	SCRIPT_FEATURE_COMMANDS_CREATE_BASE_WITH_ANGLE,
+#endif
+	SCRIPT_FEATURE_COMMANDS_CREATE_NEW_FEATURE,
+	SCRIPT_FEATURE_COMMANDS_SET_INTERACT_DESIRE,
+	SCRIPT_FEATURE_COMMANDS_TOGGLE_COMPUTER_PLAYER,
+	SCRIPT_FEATURE_COMMANDS_SET_COMPUTER_PLAYER_CREATURE_LIKE,
+	SCRIPT_FEATURE_COMMANDS_MULTIPLAYER_DEBUG,
+	SCRIPT_FEATURE_COMMANDS_CREATE_STREET_LANTERN,
+	SCRIPT_FEATURE_COMMANDS_CREATE_STREET_LIGHT,
+	SCRIPT_FEATURE_COMMANDS_SET_LAND_NUMBER,
+	SCRIPT_FEATURE_COMMANDS_CREATE_ONE_SHOT_SPELL,
+	SCRIPT_FEATURE_COMMANDS_CREATE_ONE_SHOT_SPELL_PU,
+	SCRIPT_FEATURE_COMMANDS_CREATE_FIRE_FLY,
+	SCRIPT_FEATURE_COMMANDS_TOWN_DESIRE_BOOST,
+	SCRIPT_FEATURE_COMMANDS_CREATE_ANIMATED_STATIC,
+	SCRIPT_FEATURE_COMMANDS_FIRE_FLY_SPELL_REWARD_PROB,
+	SCRIPT_FEATURE_COMMANDS_CREATE_NEW_TOWN_FIELD,
+	SCRIPT_FEATURE_COMMANDS_CREATE_SPELL_DISPENSER,
+	SCRIPT_FEATURE_COMMANDS_LOAD_COMPUTER_PLAYER_PERSONALLTY,
+	SCRIPT_FEATURE_COMMANDS_SET_COMPUTER_PLAYER_PERSONALLTY,
+	SCRIPT_FEATURE_COMMANDS_SET_GLOBAL_LAND_BALANCE,
+	SCRIPT_FEATURE_COMMANDS_SET_LAND_BALANCE,
+	SCRIPT_FEATURE_COMMANDS_CREATE_DRINK_WAYPOINT,
+	SCRIPT_FEATURE_COMMANDS_SET_TOWN_INFLUENCE_MULTIPLIER,
+#ifdef VERSION_BW1WCI
+	SCRIPT_FEATURE_COMMANDS_SET_A_TOWNS_INFLUENCE_MULTIPLIER,
+#endif
+	SCRIPT_FEATURE_COMMANDS_SET_PLAYER_INFLUENCE_MULTIPLIER,
+	SCRIPT_FEATURE_COMMANDS_SET_TOWN_BALANCE_BELIEF_SCALE,
+	SCRIPT_FEATURE_COMMANDS_START_GAME_MESSAGE,
+	SCRIPT_FEATURE_COMMANDS_ADD_GAME_MESSAGE_LINE,
+	SCRIPT_FEATURE_COMMANDS_EDIT_LEVEL,
+	SCRIPT_FEATURE_COMMANDS_SET_NIGHTTIME,
+	SCRIPT_FEATURE_COMMANDS_MAKE_LAST_OBJECT_ARTIFACT,
+	SCRIPT_FEATURE_COMMANDS_SET_LOST_TOWN_SCALE,
+#ifdef VERSION_BW1WCI
+	SCRIPT_FEATURE_COMMANDS_CREATE_CREATURE_ISLES_BUILDING,
+#endif
 };
 
 // OBJECT_DELETE's "with fade / explosion / temple explode" options.
@@ -143,21 +211,31 @@ class GPlayer;
 class Living;
 struct MapCoords;
 class Town;
+class Dance;
+class Flock;
+class Object;
+class Spell;
 
 struct ScriptObjectDispatch
 {
-	void*(__cdecl* FindAtPos)(const MapCoords&, int(__cdecl*)(GameThingWithPos*, SCRIPT_OBJECT_TYPE, uint32_t),
-	                          SCRIPT_OBJECT_TYPE, uint32_t); /* 0x00 */
-	void*(__cdecl* FindNearPos)(const MapCoords&, int(__cdecl*)(GameThingWithPos*, SCRIPT_OBJECT_TYPE, uint32_t),
-	                            SCRIPT_OBJECT_TYPE, uint32_t, float); /* 0x04 */
-	void*(__cdecl* FindIn)(GameThingWithPos*, int(__cdecl*)(GameThingWithPos*, SCRIPT_OBJECT_TYPE, uint32_t),
-	                       SCRIPT_OBJECT_TYPE, uint32_t); /* 0x08 */
-	void*(__cdecl* FindInNear)(GameThingWithPos*, int(__cdecl*)(GameThingWithPos*, SCRIPT_OBJECT_TYPE, uint32_t),
-	                           SCRIPT_OBJECT_TYPE, uint32_t, const MapCoords&, float); /* 0x0c */
-	void*(__cdecl* FindInNotNear)(GameThingWithPos*, int(__cdecl*)(GameThingWithPos*, SCRIPT_OBJECT_TYPE, uint32_t),
-	                              SCRIPT_OBJECT_TYPE, uint32_t, const MapCoords&, float); /* 0x10 */
-	void*(__cdecl* Loop)(GameThingWithPos*, int(__cdecl*)(GameThingWithPos*, SCRIPT_OBJECT_TYPE, uint32_t),
-	                     SCRIPT_OBJECT_TYPE, uint32_t); /* 0x14 */
+	typedef int(__cdecl* CheckFunction)(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	typedef void*(__cdecl* FindAtPosFunction)(const MapCoords& pos, CheckFunction check, SCRIPT_OBJECT_TYPE type,
+	                                          uint32_t subtype);
+	typedef void*(__cdecl* FindNearPosFunction)(const MapCoords& pos, CheckFunction check, SCRIPT_OBJECT_TYPE type,
+	                                            uint32_t subtype, float radius);
+	typedef void*(__cdecl* FindInFunction)(GameThingWithPos* container, CheckFunction check, SCRIPT_OBJECT_TYPE type,
+	                                       uint32_t subtype);
+	typedef void*(__cdecl* LoopFunction)(GameThingWithPos* container, CheckFunction check, SCRIPT_OBJECT_TYPE type,
+	                                     uint32_t subtype);
+
+	FindAtPosFunction   FindAtPos;   /* 0x00 */
+	FindNearPosFunction FindNearPos; /* 0x04 */
+	FindInFunction      FindIn;      /* 0x08 */
+	void*(__cdecl* FindInNear)(GameThingWithPos* container, CheckFunction check, SCRIPT_OBJECT_TYPE type,
+	                           uint32_t subtype, const MapCoords& pos, float radius); /* 0x0c */
+	void*(__cdecl* FindInNotNear)(GameThingWithPos* container, CheckFunction check, SCRIPT_OBJECT_TYPE type,
+	                              uint32_t subtype, const MapCoords& pos, float radius); /* 0x10 */
+	LoopFunction Loop;                                                                   /* 0x14 */
 };
 
 class GScript : public Base
@@ -168,59 +246,86 @@ public:
 	// BW1W120 006ec270 BW1M119 014dc700
 	bool32_t Load(GameOSFile& file);
 	// BW1W120 006eb710 BW1M119 014de060
-	// RET 4 and script-object ECX at callers establish a member, not a static function.
-	// TODO: Existing int result retained pending a complete task-ID caller audit.
-	int StartScript(char* name);
+	uint32_t StartScript(char* name);
 	// BW1W120 00d95c10
 	static ScriptDLL* g_scriptDLL;
 	// BW1W120 006eb760 BW1M119 014ddfe0
 	bool32_t IsScriptRunning(char* name) const;
 	// BW1W120 006eb790 BW1M119 014ddf60
 	float GetGlobalVariableValue(char* name);
-	// TODO: Original name unknown; Reset/LoadBinary own this loaded-binary flag.
 	// BW1W120 00d95c0c
-	static bool32_t Dat_00D95C0C;
-	// BW1W120 00c0c740
-	static ScriptObjectDispatch g_scriptObjectDispatch[SCRIPT_OBJECT_TYPE_LAST - 1];
+	static bool32_t ScriptsLoaded;
+	// BW1W120 00c0c728
+	static ScriptObjectDispatch g_scriptObjectDispatch[SCRIPT_OBJECT_TYPE_LAST];
 
-	uint32_t CountDownTimerEnabled;
-	uint32_t CountDownTimerRemaining;
-	uint32_t CountDownTimerVisible;
+	bool32_t CountDownTimerEnabled;
 #ifdef VERSION_BW1WCI
-	uint32_t ci_field_0x14;
+	bool32_t CountDownTimerCountsUp;
+#endif
+	uint32_t CountDownTimerRemaining;
+#ifdef VERSION_BW1WCI
+	SCRIPT_COUNTDOWN_DRAW CountDownTimerDraw;
+#else
+	bool32_t CountDownTimerVisible;
 #endif
 	MapCoords FindPos;
 	float     FindRadius;
-	uint32_t  LoopValue;
-	uint32_t  LoopValue2;
 #ifdef VERSION_BW1WCI
-	uint32_t ci_field_0x30;
+	uint32_t LoopState;
 #endif
-	uint8_t  field_0x2c[0x8];
+	uint32_t LoopValue;
+	uint32_t LoopValue2;
+	char*    StopList;
+	char*    StopFileList;
 	uint32_t LoopCount;
 	uint32_t LoopParam;
 	bool32_t LoopSetControlledByScript;
 	LHPoint  FocusPos;
-	uint8_t  field_0x4c[0x20];
+	Dance*   LoopDance;
+	Town*    LoopTown;
+	LHPoint  StoredCameraPosition;
+	LHPoint  StoredCameraFocus;
 	int(__cdecl* LoopCallback)(GameThingWithPos*, SCRIPT_OBJECT_TYPE, uint32_t);
 	GameThingWithPos* HitObject;
 	GameThingWithPos* ObjectWhichHit;
 #ifdef VERSION_BW1WCI
-	GameThingWithPos* ci_field_0x80;
+	GameThingWithPos* ObjectHitLand;
 #endif
-	uint8_t  field_0x78[0xc];
-	uint32_t field_0x84;
-	uint8_t  field_0x88[0xc];
-	bool32_t AlignmentMusic;
-	long     LastMusicLine;
-	long     LastMusicWord;
-	uint32_t CitadelInteract;
-	uint8_t  field_0xa4[0x8];
-	uint32_t GameSpeedTask;
-	uint8_t  field_0xb0[0xc];
+	bool32_t DrawLeash;
+	bool32_t UnusedCameraControlFlag;
+#ifndef VERSION_BW1WCI
+	bool32_t DrawHighlight;
+#endif
+	bool32_t PlayCreatureSounds;
 #ifdef VERSION_BW1WCI
-	uint8_t ci_field_0xc8[0x10];
+	bool32_t PlayVillagerSounds;
 #endif
+	bool32_t               HandDemoTrigger;
+	bool32_t               HandDemoWithPause;
+	bool32_t               GameSoundDisabled;
+	bool32_t               AlignmentMusic;
+	uint32_t               LastMusicLine;
+	uint32_t               LastMusicWord;
+	bool32_t               CitadelInteract;
+	SCRIPT_INTERFACE_LEVEL InterfaceLevel;
+	uint32_t               CameraControlTask;
+	uint32_t               GameSpeedTask;
+#ifdef VERSION_BW1WCI
+	bool32_t FightLock;
+	bool32_t FightQueueOnly;
+	bool32_t StayInFightCamera;
+	union {
+		uint32_t DrawFlags;
+		struct
+		{
+			uint32_t DrawScoreboard : 1;
+			uint32_t DrawHighlight : 1;
+		};
+	};
+#endif
+	float     FadeSpeed;
+	float     FadeValue;
+	LH3DColor FadeColour;
 
 	// Override methods
 
@@ -231,20 +336,54 @@ public:
 
 	// BW1W120 006eb100 BW1M119 014de810
 	static GScript* Create();
+	// BW1W120 006eb470 BW1M119 null
+	static LH_RETURN CompileScriptList(char* file_name);
+	// BW1W120 006eb860 BW1M119 inlined
+	static void UnloadScriptDLL();
+	// BW1W120 006ebb80 BW1M119 null
+	static uint32_t ConvertGamePlayerToScriptPlayer(unsigned long player);
+	// BW1W120 006ec670 BW1M119 014dc620
+	static bool32_t InterruptRunningScript();
+	// BW1W120 006ec6d0 BW1M119 0109ec30
+	static void CleanupOnScriptTask(unsigned long task);
+	// BW1W120 006ec750 BW1M119 01045870
+	static void VMStartCall(unsigned long function);
+	// BW1W120 006ec770 BW1M119 null
+	static void VMEndCall(unsigned long function);
+	// BW1W120 0070ceb0 BW1M119 01507bd0
+	static void ClearVariableTable();
+	// BW1W120 0070ced0 BW1M119 null
+	static void ValidateVariableTable();
 	// BW1W120 006ec780 BW1M119 014dc4f0
 	static void StopHelpScripts();
 	// BW1W120 0070d080 BW1M119 01507620
-	static void ReplaceScriptGameThing(GameThingWithPos* old_thing, GameThingWithPos* new_thing);
+	static uint32_t ReplaceScriptGameThing(GameThingWithPos* old_thing, GameThingWithPos* new_thing);
 	// BW1W120 006eb9a0 BW1M119 0101e7e0
 	static uint32_t ConvertScriptPlayerToGamePlayer(unsigned long player);
 	// BW1W120 0070cf90 BW1M119 010069f0
 	static void IncrementScriptReference(unsigned long id);
 	// BW1W120 0070cfd0 BW1M119 010029b0
 	static void DecrementScriptReference(unsigned long id);
+	// BW1W120 0070d010 BW1M119 null
+	static uint8_t GetScriptReferenceCount(unsigned long id);
+	// BW1W120 0070d020 BW1M119 01507820
+	static void IncrementScriptReference(GameThingWithPos* thing);
+	// BW1W120 0070d050 BW1M119 01507740
+	static void DecrementScriptReference(GameThingWithPos* thing);
+	// BW1W120 0070bb20 BW1M119 015063f0
+	static Spell* CastSpellOnObject(Object* object, MAGIC_TYPE type, const MapCoords& source, GameThing* creator,
+	                                bool32_t check_can_cast, float radius, float duration, float curl,
+#ifdef VERSION_BW1WCI
+	                                bool32_t creates_reaction,
+#endif
+	                                const LHPoint& velocity);
 	// BW1W120 0070bd60 BW1M119 01506140
-	static GameThing* CastSpellAtPos(const MapCoords& position, MAGIC_TYPE type, const MapCoords& source,
-	                                 GameThing* owner, int param_5, float param_6, float param_7, float param_8,
-	                                 const LHPoint& point);
+	static Spell* CastSpellAtPos(const MapCoords& position, MAGIC_TYPE type, const MapCoords& source,
+	                             GameThing* creator, bool32_t check_can_cast, float radius, float duration, float curl,
+#ifdef VERSION_BW1WCI
+	                             bool32_t creates_reaction,
+#endif
+	                             const LHPoint& velocity);
 	// BW1W120 0070b220 BW1M119 01503f10
 	static void SetInterfaceInteraction(SCRIPT_INTERFACE_LEVEL level);
 	// BW1W120 006ec8f0 BW1M119 014e2f90
@@ -283,6 +422,8 @@ public:
 	static void StartCameraControl();
 	// BW1W120 006ecef0 BW1M119 014e2750
 	static void EndCameraControl();
+	// BW1W120 006ecd70 BW1M119 014e27d0
+	static void ActualEndCameraControl();
 	// BW1W120 006ed170 BW1M119 010148d0
 	static void HasCameraArrived();
 	// BW1W120 006ed200 BW1M119 014e0f10
@@ -383,8 +524,22 @@ public:
 	static void GetComputerPlayerPersonalltyAttitude();
 	// BW1W120 006ef2f0 BW1M119 014e3090
 	static void ClearComputerPlayerActions();
+	// BW1W120 006ef4e0 BW1M119 014e5f50
+	static void AttachToFlock(unsigned long thing_id, unsigned long flock_id, bool32_t as_leader);
+	// BW1W120 006ef810 BW1M119 014e5df0
+	static bool32_t AttachToTownLoopFunction(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	// BW1W120 006ef8a0 BW1M119 014e5bf0
+	static void AttachToTown(unsigned long thing_id, unsigned long town_id, Town* town);
+	// BW1W120 006f02a0 BW1M119 014e4be0
+	static bool32_t AttachToDanceLoopFunction(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	// BW1W120 006f0320 BW1M119 014e4a10
+	static void AttachToDance(unsigned long thing_id, unsigned long dance_id, Dance* dance, bool32_t as_leader);
 	// BW1W120 006ef3c0 BW1M119 014e6440
 	static void AttachToId();
+	// BW1W120 006efaf0 BW1M119 014e5910
+	static void DetachFromTown(unsigned long thing_id, Town* town);
+	// BW1W120 006efb80 BW1M119 014e5710
+	static void DetachFromFlock(unsigned long thing_id, Flock* flock);
 	// BW1W120 006ef9e0 BW1M119 014e5a40
 	static void DetachFromId();
 	// BW1W120 006efdc0 BW1M119 014e5290
@@ -469,6 +624,14 @@ public:
 	static void GetDeadLiving();
 	// BW1W120 006f3590 BW1M119 014e7070
 	static void GetSpellIconFromTemple();
+#ifdef VERSION_BW1WCI
+	// BW1WCI 00707a20 BW1MCI119 01516490
+	static void CreateTempleForPlayer();
+	// BW1WCI 00709440 BW1MCI119 01513da0
+	static void CreateTown();
+	// BW1WCI 007095a0 BW1MCI119 01513ca0
+	static void CallBuildingWoodPile();
+#endif
 	// BW1W120 006f3790 BW1M119 014ef090
 	static void CreateCreatureFromCreature();
 	// BW1W120 006f38f0 BW1M119 014eefc0
@@ -591,8 +754,53 @@ public:
 	static void GetCreatureFightAction();
 	// BW1W120 006f5fc0 BW1M119 014ea6f0
 	static void GetCreatureFightQueuedHits();
+#ifdef VERSION_BW1WCI
+	// BW1WCI 0070c530 BW1MCI119 01519130
+	static void SetFightCameraExit();
+	// BW1WCI 0070c5f0 BW1MCI119 01518ce0
+	static void SetObjectFollowMaster();
+	// BW1WCI 0070c7c0 BW1MCI119 01518bc0
+	static void SetObjectDistanceFromHome();
+	// BW1WCI 0070c840 BW1MCI119 01518a70
+	static void SetCreatureMaster();
+	// BW1WCI 0070c8e0 BW1MCI119 01518960
+	static void SetObjectNavigation();
+	// BW1WCI 0070c960 BW1MCI119 015187f0
+	static void GetCreatureDesire();
+	// BW1WCI 0070ca40 BW1MCI119 01518720
+	static void GetCreatureCurrentAction();
+	// BW1WCI 0070caa0 BW1MCI119 01518600
+	static void GetCreatureSpellSkill();
+	// BW1WCI 0070cb50 BW1MCI119 01518510
+	static void CreatureKnowsAction();
+	// BW1WCI 0070cbd0 BW1MCI119 015183b0
+	static void SetObjectTattoo();
+	// BW1WCI 0070ccd0 BW1MCI119 01518320
+	static void ClearFightQueue();
+	// BW1WCI 0070cd10 BW1MCI119 01518270
+	static void SetCreatureLightbulb();
+	// BW1WCI 0070cd70 BW1MCI119 015181c0
+	static void SetCreatureCanDrop();
+	// BW1WCI 0070cdc0 BW1MCI119 01518140
+	static void IsCreatureHelpOn();
+	// BW1WCI 0070cde0 BW1MCI119 01518050
+	static void SetCreatureCanLearn();
+	// BW1WCI 0070ce60 BW1MCI119 01517e90
+	static void ObjectHandPosition();
+	// BW1WCI 0070d000 BW1MCI119 01517dd0
+	static void SetCreatureRightHandOnly();
+	// BW1WCI 0070d050 BW1MCI119 01517ce0
+	static void GetBraceletPos();
+	// BW1WCI 0070d100 BW1MCI119 01517bc0
+	static void GetObjectObjectLeashedTo();
+	// BW1WCI 007098a0 BW1MCI119 0151de90
+	static void CreateYoungCreatureWithKnowledge();
+	// BW1WCI 0070a070 BW1MCI119 0151d5c0
+	static void CreatureDoActionAtPos();
+#else
 	// BW1W120 006f6060 BW1M119 014ea690
 	static void SetFightExit();
+#endif
 	// BW1W120 006f6080 BW1M119 014ea590
 	static void SetCreatureAutoScale();
 	// BW1W120 006f7910 BW1M119 014f0d70
@@ -604,25 +812,37 @@ public:
 	// BW1W120 006f7f50 BW1M119 014ffb00
 	static void TempTextWithNumber();
 	// BW1W120 006f8280 BW1M119 014ff8e0
-	static int SetStateLoopFunction(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	static bool32_t SetStateLoopFunction(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006f82c0 BW1M119 014ff870
 	static void SetScriptFlyingState(Living* living, uint32_t state);
 	// BW1W120 006f82e0 BW1M119 014ff710
 	static void SetScriptState(Living* living, uint32_t state);
 	// BW1W120 006f8370 BW1M119 014ff590
 	static void SetScriptState();
+#ifdef VERSION_BW1WCI
+	// BW1WCI 0070f4a0 BW1MCI119 01530530
+	static bool32_t SetPlayAnimLoopFunction(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	// BW1WCI 0070f5a0 BW1MCI119 015302a0
+	static void GameThingPlayAnim();
+	// BW1WCI 0070f790 BW1MCI119 015300a0
+	static bool32_t SetStateWithParamsLoopFunction(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	// BW1WCI 0070f8d0 BW1MCI119 0152fd60
+	static void SetStateWithParams();
+#endif
+#ifndef VERSION_BW1WCI
 	// BW1W120 006f8460 BW1M119 014ff4a0
-	static int SetStatePosLoopFunction(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	static bool32_t SetStatePosLoopFunction(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006f84c0 BW1M119 014ff2b0
 	static void SetScriptStatePos();
 	// BW1W120 006f8600 BW1M119 014ff1e0
-	static int SetStateFloatLoopFunction(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	static bool32_t SetStateFloatLoopFunction(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006f8640 BW1M119 014ff070
 	static void SetScriptStateFloat();
 	// BW1W120 006f8730 BW1M119 014fef90
-	static int SetStateULLoopFunction(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	static bool32_t SetStateULLoopFunction(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006f8770 BW1M119 014fedd0
 	static void SetScriptStateULData();
+#endif
 	// BW1W120 006f88a0 BW1M119 0104d150
 	static void GetPosition();
 	// BW1W120 006f8a00 BW1M119 014fea60
@@ -636,11 +856,13 @@ public:
 	// BW1W120 006f8e80 BW1M119 014fe4c0
 	static void MoveGameThing();
 	// BW1W120 0070d0f0 BW1M119 010031b0
-	static uint32_t AddScriptGameThing(GameThingWithPos* thing, int take_control);
+	static uint32_t AddScriptGameThing(GameThingWithPos* thing, bool32_t created_by_script);
+	// BW1W120 0070d2f0 BW1M119 015070e0
+	static uint32_t FindOrAddScriptGameThing(GameThingWithPos* thing);
 	// BW1W120 0070d220 BW1M119 0104f750
 	static GameThingWithPos* GetScriptGameThing(uint32_t id);
 	// BW1W120 0070d540 BW1M119 010037f0
-	static void ReleaseControlFromScript(GameThingWithPos* thing, unsigned long id, int param_3);
+	static void ReleaseControlFromScript(GameThingWithPos* thing, unsigned long id, bool32_t keep_script_id);
 	// BW1W120 0070d1a0 BW1M119 015074d0
 	static void RemoveScriptGameThing(uint32_t id);
 	// BW1W120 006f90b0 BW1M119 0102e4a0
@@ -672,9 +894,9 @@ public:
 	// BW1W120 006f9f50 BW1M119 014fd1c0
 	static void OverrideStateAnimation();
 	// BW1W120 006fa0d0 BW1M119 014fd080
-	static int RemoveAllReactionsLoopFn(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	static bool32_t RemoveAllReactionsLoopFn(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006fa160 BW1M119 014fcef0
-	static int RemoveAllReactionsOfTypeLoopFn(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	static bool32_t RemoveAllReactionsOfTypeLoopFn(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006fa070 BW1M119 014fd110
 	static void CreateReaction();
 	// BW1W120 006fa0e0 BW1M119 014fcf90
@@ -705,8 +927,8 @@ public:
 	static void SetVelocityHeadingSpeed();
 	// BW1W120 006fa9e0 BW1M119 014fc020
 	static void StartGameSpeed();
-	// BW1W120 006faa40 BW1M119 null
-	void EndGameSpeedForTask(uint32_t task);
+	// BW1W120 006faa40 BW1M119 010a22f0
+	void ClearGameSpeedControl(unsigned long task);
 	// BW1W120 006faa60 BW1M119 014fbf20
 	static void ActualEndGameSpeed();
 	// BW1W120 006faab0 BW1M119 014fbe90
@@ -744,11 +966,11 @@ public:
 	// BW1W120 006fb520 BW1M119 014fae80
 	static void IsPoisoned();
 	// BW1W120 006fb580 BW1M119 014fadd0
-	static int CountPoisonedFunction(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	static bool32_t CountPoisonedFunction(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006fb5b0 BW1M119 014fac60
 	static void GetPoisonedSize();
 	// BW1W120 006fb680 BW1M119 014fabc0
-	static int SetPoisonedLoopFn(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	static bool32_t SetPoisonedLoopFn(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006fb6a0 BW1M119 014faa50
 	static void SetPoisoned();
 	// BW1W120 006fb780 BW1M119 014fa930
@@ -771,6 +993,8 @@ public:
 	static void ClearHitObject();
 	// BW1W120 006fbe20 BW1M119 01026720
 	static void IsHitObject();
+	// BW1W120 006fbe90 BW1M119 014f9cd0
+	static bool32_t GetSlowestLoopFn(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006fbee0 BW1M119 014f9b40
 	static void GetSlowestInId();
 	// BW1W120 006fbfd0 BW1M119 014f9a50
@@ -831,6 +1055,10 @@ public:
 	static void SetObjectRelativeBelief();
 	// BW1W120 006fd520 BW1M119 014f7760
 	static void SetBelief();
+#ifndef VERSION_BW1W100
+	// BW1W120 006fd600 BW1M119 null
+	static void SetTownBeliefCap();
+#endif
 	// BW1W120 006fd6c0 BW1M119 014f76b0
 	static void SetVirtualInfluence();
 	// BW1W120 006fd720 BW1M119 014f7570
@@ -849,6 +1077,8 @@ public:
 	static void PlayHandDemo();
 	// BW1W120 006fdb80 BW1M119 014f6f60
 	static void IsHandDemoPlayed();
+	// BW1W120 006fdbb0 BW1M119 014f6ec0
+	static bool32_t SetSkeletonLoopFn(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006fdbd0 BW1M119 014f6d90
 	static void SetSkeleton();
 	// BW1W120 006fdc80 BW1M119 014f6cc0
@@ -857,6 +1087,8 @@ public:
 	static void AddTargetPos();
 	// BW1W120 006fdd80 BW1M119 014f6b00
 	static void AddTargetObject();
+	// BW1W120 006fddf0 BW1M119 014f6a70
+	static bool32_t SetIndestructableLoopFn(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006fde20 BW1M119 014f6940
 	static void SetIndestructable();
 	// BW1W120 006fdee0 BW1M119 014f6890
@@ -923,8 +1155,10 @@ public:
 	static void GetObjectCapacity();
 	// BW1W120 006ff390 BW1M119 014f4170
 	static void GetObjectAdultCapacity();
+#ifndef VERSION_BW1WCI
 	// BW1W120 006ff4a0 BW1M119 014f4090
 	static void SquareRoot();
+#endif
 	// BW1W120 006ff4e0 BW1M119 014f4020
 	static void SetPauseWeather();
 	// BW1W120 006ff500 BW1M119 014f3fb0
@@ -967,6 +1201,7 @@ public:
 	static void GetTemplePosition();
 	// BW1W120 006ffcb0 BW1M119 014f2d90
 	static void GetTempleEntrancePosition();
+#ifndef VERSION_BW1W100
 	// BW1W120 006ffef0 BW1M119 014f2d20
 	static void CanSkipTutorial();
 	// BW1W120 006fff10 BW1M119 014f2cb0
@@ -975,12 +1210,17 @@ public:
 	static void IsKeepingOldCreature();
 	// BW1W120 006fff50 BW1M119 014f2bb0
 	static void CurrentProfileHasCreature();
+#endif
 	// BW1W120 00708c50 BW1M119 01501070
 	static void SetClippingDistance();
 	// BW1W120 00708c80 BW1M119 01501000
 	static void SetDrawLeash();
 	// BW1W120 00708cb0 BW1M119 01500f90
 	static void SetDrawHighlight();
+#ifdef VERSION_BW1WCI
+	// BW1WCI 00722510 BW1MCI119 01532440
+	static void SetDrawScoreboard();
+#endif
 	// BW1W120 00708ce0 BW1M119 01500d30
 	static void SetHighGFXDetail();
 	// BW1W120 00708e30 BW1M119 01500c40
@@ -1037,6 +1277,16 @@ public:
 	static void StopImmersion();
 	// BW1W120 0070ba80 BW1M119 015037c0
 	static void StopAllImmersion();
+#ifdef VERSION_BW1WCI
+	// BW1WCI 00725e90 BW1MCI119 01535fd0
+	static void SetObjectInPlayerHand();
+	// BW1WCI 00725f20 BW1MCI119 01535f00
+	static void GetMousePercentageAcross();
+	// BW1WCI 00725f60 BW1MCI119 01535e30
+	static void GetMousePercentageDown();
+	// BW1WCI 00725fa0 BW1MCI119 01535cf0
+	static void MouseButtonDown();
+#endif
 	// BW1W120 0070bfa0 BW1M119 01505ef0
 	static void SpellOnThing();
 	// BW1W120 0070c190 BW1M119 01505d00
@@ -1073,16 +1323,54 @@ public:
 	static void GetManaForSpell();
 	// BW1W120 0070cd80 BW1M119 01504c00
 	static void ClearPlayerSpellCharging();
+#ifdef VERSION_BW1WCI
+	// BW1WCI 00727310 BW1MCI119 01537880
+	static void SpecialEffectFromFile();
+	// BW1WCI 00727470 BW1MCI119 01537560
+	static void SpecialEffectFromPos();
+	// BW1WCI 00701a20 BW1MCI119 0150fa20
+	static void HoldWideScreen();
+	// BW1WCI 00703fc0 BW1MCI119 0150c6b0
+	static void StartCannonCamera();
+	// BW1WCI 00704010 BW1MCI119 0150c5b0
+	static void EndCannonCamera();
+	// BW1WCI 007040c0 BW1MCI119 0150c4d0
+	static void SetCannonSize();
+	// BW1WCI 00704130 BW1MCI119 0150c3d0
+	static void SetCannonStrength();
+	// BW1WCI 007041c0 BW1MCI119 0150c250
+	static void SetCameraHeadingFollow();
+	// BW1WCI 007042b0 BW1MCI119 0150bff0
+	static void SetCameraAutoTrackFollow();
+	// BW1WCI 0072afc0 BW1MCI119 0153c500
+	static void StopDialogueSound();
+	// BW1WCI 0072afd0 BW1MCI119 0153c490
+	static void SetVillagerSound();
+	// BW1WCI 0072b750 BW1MCI119 0153df80
+	static void SpiritPlayAnimInWorld();
+	// BW1WCI 0072c860 BW1MCI119 0153ede0
+	static void SetCountDownTimerDraw();
+	// BW1WCI 0072c890 BW1MCI119 0153ed60
+	static void GetCountDownTimerTime();
+	// BW1WCI 0072c380 BW1MCI119 0153efa0
+	static void DrawStopWatch(SCRIPT_COUNTDOWN_DRAW draw, float time, unsigned long colour, float size);
+#endif
 	// BW1W120 0070d360 BW1M119 01506f20
 	static void DeleteAllScriptCreatedGameThings();
 	// BW1W120 0070dae0 BW1M119 01044780
 	static void GetProperty();
+	// BW1W120 0070e820 BW1M119 015086e0
+	static void SetProperty(GameThingWithPos* thing, SCRIPT_OBJECT_PROPERTY_TYPE property, float value);
+	// BW1W120 0070f350 BW1M119 01508640
+	static bool32_t SetPropertyLoopFn(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 0070f380 BW1M119 015084c0
 	static void SetProperty();
 	// BW1W120 0070f480 BW1M119 01508350
 	static void ChangeObjectProperties();
 	// BW1W120 0070f7f0 BW1M119 0101f560
 	static void PlaySoundEffect();
+	// BW1W120 0070f8e0 BW1M119 0150a850
+	static void SaySoundEffect(unsigned long text, bool32_t positional, bool32_t extra, LHPoint* pos);
 	// BW1W120 0070f9b0 BW1M119 0150a780
 	static void SaySoundEffect();
 	// BW1W120 0070fa50 BW1M119 0150a670
@@ -1189,10 +1477,12 @@ public:
 	static void GetCountDownTimer();
 	// BW1W120 007111d0 BW1M119 0150d110
 	static void CountDownTimerExists();
+#ifndef VERSION_BW1WCI
 	// BW1W120 007111f0 BW1M119 0150d0c0
 	static void HideCountDownTimer();
 	// BW1W120 00711210 BW1M119 0150d070
 	static void RevealCountDownTimer();
+#endif
 	// BW1W120 00711230 BW1M119 0150cfd0
 	static void GetMoonPercentage();
 	// BW1W120 00711280 BW1M119 01006d90
@@ -1207,51 +1497,183 @@ public:
 	static void ResetGameTimeProperties();
 
 	// BW1W120 006f9090 BW1M119 014fe420
-	static int SetFocusLoopFn(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t param_3);
+	static bool32_t SetFocusLoopFn(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+
+	// Constructors
+
+	// BW1W120 inlined BW1M119 inlined
+	GScript() { SetToZero(); }
 
 	// Non-virtual methods
 
+	// BW1W120 inlined BW1M119 0123b620
+	static ScriptDLL* GetLib() { return g_scriptDLL; }
+	// BW1W120 inlined BW1M119 01014890
+	GameThingWithPos* GetHitObject() { return HitObject; }
+	// BW1W120 inlined BW1M119 inlined
+	static bool32_t AreScriptsLoaded() { return ScriptsLoaded; }
 	// BW1W120 inlined BW1M119 01184d00
-	long GetLastMusicWord() { return LastMusicWord; }
+	uint32_t GetLastMusicWord() { return LastMusicWord; }
+	// BW1W120 006eb1d0 BW1M119 inlined
+	void Initialise();
+	// BW1W120 006eb2b0 BW1M119 014de590
+	void SetToZero();
 	// BW1W120 006eb2d0 BW1M119 014de360
-	void Reset(int param_2);
+	void Reset(bool32_t load_challenge);
+	// BW1W120 006eb5f0 BW1M119 null
+	LH_RETURN LoadGlobalChallenges();
+	// BW1W120 006eb680 BW1M119 inlined
+	void ValidateHitObjects();
+	// BW1W120 006eb7b0 BW1M119 null
+	float GetLocalVariableValue(char* script_name, char* name);
+	// BW1W120 006eb7e0 BW1M119 014dde40
+	bool32_t StartScriptStoppingHelpScriptsInControl(char* name);
+#ifdef VERSION_BW1WCI
+	// BW1WCI 0072c310 BW1MCI119 0153f620
+	void ProcessTimer();
+	// BW1WCI 0072c360 BW1MCI119 inlined
+	bool32_t IsCountDownTimerDrawn();
+	// BW1WCI 0072c790 BW1MCI119 0153ee60
+	void DrawCountDownTimer();
+#else
+	// BW1W120 006eb930 BW1M119 inlined
+	void ProcessCountDownTimer();
+#endif
+	// BW1W120 006eb980 BW1M119 inlined
+	void SaveState(char* path);
+#ifndef VERSION_BW1W100
+	// BW1W120 006ebd40 BW1M119 null
+	void LoadScriptState(char* name);
+	// BW1W120 006ebdf0 BW1M119 null
+	void SaveScriptState(char* name);
+#endif
+	// BW1W120 006ecf20 BW1M119 010a23e0
+	void ClearCameraControl(unsigned long task);
+	// BW1W120 0070d480 BW1M119 01046520
+	void ProcessReferenceTable();
 	// BW1W120 006eb6f0 BW1M119 014de110
 	void ValidateScriptVariables();
+	// BW1W120 006eb220 BW1M119 014de5f0
+	void Load(char* file_name);
 	// BW1W120 006eb610 BW1M119 014de270
 	void LoadBinary(char* binary);
 	// BW1W120 006eb6b0 BW1M119 010813d0
 	void Process();
 	// BW1W120 006eb9d0 BW1M119 01084630
-	void  ProcessFade(bool param_1);
-	float GetCountDownTimerRemainingTime(); // 006eb950
+	void ProcessFade(bool paused);
+	// BW1W120 006eb950 BW1M119 014ddbb0
+	float GetCountDownTimerRemainingTime();
 	// BW1W120 006eba90 BW1M119 014dd990
-	void SetupScreenFadeTo(uint8_t r, uint8_t g, uint8_t b, signed char a);
+	void SetupScreenFadeTo(uint8_t red, uint8_t green, uint8_t blue, signed char time);
+	// BW1W120 006ebb00 BW1M119 014dd890
+	void SetupScreenFadeBackToNormal(signed char time);
+	// BW1W120 006ebb50 BW1M119 014dd830
+	bool32_t IsScreenFaded();
 	// BW1W120 006ebbc0 BW1M119 014dd630
 	void CleanGameForScriptReboot();
 	// BW1W120 006ec790 BW1M119 014dc490
-	void PUSH(void* param_1, VMType param_2);
+	static void PUSH(void* value, VMType type);
 	// BW1W120 006ec7b0 BW1M119 014dc390
 	void SetHitObject(GameThingWithPos* hit_object, GameThingWithPos* object_which_hit);
+#ifdef VERSION_BW1WCI
+	// BW1WCI 00701850 BW1MCI119 015093c0
+	void SetObjectHitLand(GameThingWithPos* thing);
+	// BW1WCI inlined BW1MCI119 0152a8d0
+	GameThingWithPos* GetObjectHitLand() { return ObjectHitLand; }
+	// BW1WCI 00713400 BW1MCI119 0152a7f0
+	static void IsHitLandObject();
+	// BW1WCI 00713470 BW1MCI119 0152a780
+	static void ClearHitLandObject();
+	// BW1WCI 00713490 BW1MCI119 0152a6c0
+	static void GetLastObjectToHitLand();
+	// BW1WCI 00717540 BW1MCI119 01523360
+	static void SetObjectScore();
+	// BW1WCI 00717660 BW1MCI119 01523010
+	static void GetObjectScore();
+	// BW1WCI 00717780 BW1MCI119 01522f50
+	static void DeleteFire();
+	// BW1WCI 00717800 BW1MCI119 01522dc0
+	static void EpOfObject();
+	// BW1WCI 007179c0 BW1MCI119 01522a10
+	static void GetObjectLandingPos();
+	// BW1WCI 00717d20 BW1MCI119 01522910
+	static void SetObjectDieCheck();
+	// BW1WCI 00717da0 BW1MCI119 015227f0
+	static void SetDolphinMove();
+	// BW1WCI 00717ea0 BW1MCI119 01522710
+	static void InWidescreen();
+	// BW1WCI 00717ef0 BW1MCI119 01522640
+	static void SetAffectedBySnow();
+	// BW1WCI 00717f60 BW1MCI119 015225d0
+	static void SetDolphinSpeed();
+	// BW1WCI 00717f90 BW1MCI119 01522560
+	static void SetDolphinWait();
+	// BW1WCI 00717fc0 BW1MCI119 01522490
+	static void FireGun();
+	// BW1WCI 00718030 BW1MCI119 01522370
+	static void SetGunAnglePitch();
+	// BW1WCI 007180c0 BW1MCI119 015222d0
+	static void SetCanBeLeashed();
+	// BW1WCI 00718110 BW1MCI119 01522210
+	static void SetBookMarkOnObject();
+	// BW1WCI 00718170 BW1MCI119 01522100
+	static void SetObjectColour();
+	// BW1WCI 00718210 BW1MCI119 01521f80
+	static void DeleteFragmentsInRadius();
+	// BW1WCI 00718300 BW1MCI119 01521eb0
+	static void DeleteFragmentsForObject();
+	// BW1WCI 00718360 BW1MCI119 01521e40
+	static void SetFightLock();
+	// BW1WCI 00718390 BW1MCI119 01521dd0
+	static void SetFightQueueOnly();
+	// BW1WCI 007183c0 BW1MCI119 01521d40
+	static void ClearSpellsOnObject();
+	// BW1WCI 00718400 BW1MCI119 01521c70
+	static void SetObjectImmuneToSpells();
+	// BW1WCI 00718460 BW1MCI119 01521bd0
+	static void IsObjectImmuneToSpells();
+#endif
+	// BW1W120 006f0880 BW1M119 014e6f90
+	static bool NameCheck(const char* script_name, const char* filename);
+	// BW1W120 006f0930 BW1M119 014e6eb0
+	static bool FilenameCheck(const char* script_name, const char* filename);
+	// BW1W120 006f09c0 BW1M119 014e6dc0
+	static bool NotNameCheck(const char* script_name, const char* filename);
+	// BW1W120 006f09e0 BW1M119 014e6c00
+	static bool FilenameAndNotScriptCheck(const char* script_name, const char* filename);
+	// BW1W120 006f0a60 BW1M119 014e6b10
+	static bool NotFilenameCheck(const char* script_name, const char* filename);
+	// BW1W120 006f0a80 BW1M119 014e6ab0
+	bool32_t StopScript(char* names);
 	// BW1W120 006f0cc0 BW1M119 014e6610
-	void StopScriptsOfType(VMScriptType param_1);
+	static void StopScriptsOfType(VMScriptType type);
+	// BW1W120 006f62a0 BW1M119 014ef450
+	static void VMDebugCallBack();
 	// BW1W120 006f62b0 BW1M119 014ef410
 	static void ScriptErrorMessage(char* msg);
 	// BW1W120 006f62c0 BW1M119 010053d0
 	static void ScriptWarningMessage(char* msg);
 	// BW1W120 006f6d00 BW1M119 014f27d0
 	static uint32_t GetSubType(GameThingWithPos* thing);
+	// BW1W120 006f11a0 BW1M119 014e9830
+	static GameThingWithPos* CreateScriptThing(const LHPoint& pos, SCRIPT_OBJECT_TYPE type, uint32_t subtype,
+	                                           float y_angle, float scale);
+	// BW1W120 006f3b00 BW1M119 null
+	static void CreatureTurnOnDesireAndMakeItMaximum();
+	// BW1W120 006f3400 BW1M119 014e7390
+	static bool32_t FindNearDeadLivingCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006f6fa0 BW1M119 014f26e0
-	static int FindGeneralCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	static bool32_t FindGeneralCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006f6ff0 BW1M119 014f25c0
-	static int FindCheckPoisoned(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	static bool32_t FindCheckPoisoned(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006f7030 BW1M119 014f24a0
-	static int FindCheckNotPoisoned(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	static bool32_t FindCheckNotPoisoned(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006f7070 BW1M119 01013fc0
-	static int FindNearGeneralCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	static bool32_t FindNearGeneralCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006f7100 BW1M119 014f22b0
-	static int FindFireNearGeneralCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	static bool32_t FindFireNearGeneralCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006f7190 BW1M119 014f2130
-	static int FindGeneralNotNearCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	static bool32_t FindGeneralNotNearCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006f7220 BW1M119 014f2030
 	static void* FindAtPos(const MapCoords& pos,
 	                       int(__cdecl* callback)(GameThingWithPos*, SCRIPT_OBJECT_TYPE, uint32_t),
@@ -1327,7 +1749,7 @@ public:
 	                                int(__cdecl* callback)(GameThingWithPos*, SCRIPT_OBJECT_TYPE, uint32_t),
 	                                SCRIPT_OBJECT_TYPE type, uint32_t subtype, const MapCoords& pos, float radius);
 	// BW1W120 006f7800 BW1M119 014f10d0
-	static int LoopFnCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	static bool32_t LoopFnCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006f7850 BW1M119 014f1010
 	static void* TownLoop(GameThingWithPos* thing,
 	                      int(__cdecl* callback)(GameThingWithPos*, SCRIPT_OBJECT_TYPE, uint32_t),
@@ -1360,10 +1782,35 @@ public:
 	static int FindCheckNotPoisonedExcludingScriptObjects(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type,
 	                                                      uint32_t subtype);
 	// BW1W120 006f7ae0 BW1M119 014f0800
-	static int FindNearInStateCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
+	static bool32_t FindNearInStateCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 006f7b40 BW1M119 014f0710
 	static int FindNearInStateCheckExcludingScriptObjects(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type,
 	                                                      uint32_t subtype);
+	// BW1W120 0070cee0 BW1M119 01003350
+	static uint32_t FindFreeScriptGameThingSlot();
+#ifdef VERSION_BW1WCI
+	// BW1WCI 0072c2c0 BW1MCI119 0153f690
+	void InitialiseCountDownTimer(float seconds, bool32_t counts_up);
+#else
+	// BW1W120 006eb8b0 BW1M119 014ddc30
+	void InitialiseCountDownTimer(float seconds);
+#endif
+	// BW1W120 006eb890 BW1M119 014ddd10
+	static void SetPointOutOfWorld(LHPoint* point);
+	// BW1W120 006efd60 BW1M119 014e54e0
+	static void DecreaseContainerContentsScriptReference(GameThingWithPos* thing);
+	// BW1W120 006efcd0 BW1M119 014e55e0
+	static void ReleaseContainerContents(GameThingWithPos* thing);
+	// BW1W120 0070d440 BW1M119 01506e80
+	static bool32_t IsCreatedByScript(unsigned long slot);
+	// BW1W120 0070cf50 BW1M119 01507ad0
+	static unsigned long FindScriptGameThing(GameThingWithPos* thing);
+	// BW1W120 00710350 BW1M119 0150caf0
+	static HELP_SPIRIT_TYPE ConvertScriptSpiritToHelpSpirit(SCRIPT_SPIRIT_TYPE spirit);
+	// BW1W120 0070f600 BW1M119 010021c0
+	static void ReleaseScriptThingIntoTheGame(GameThingWithPos* thing, unsigned long slot, bool32_t force);
+	// BW1W120 006f0430 BW1M119 014e4880
+	static void DetachFromDance(unsigned long thing_id, Dance* dance);
 };
 #ifdef VERSION_BW1WCI
 static_assert(sizeof(GScript) == 0xd8, "Data type is of wrong size");
@@ -1371,20 +1818,31 @@ static_assert(sizeof(GScript) == 0xd8, "Data type is of wrong size");
 static_assert(sizeof(GScript) == 0xbc, "Data type is of wrong size");
 #endif
 
+#define SCRIPT_OPPOSING_CREATURE_TYPES 3
+
+#if defined(VERSION_BW1W100)
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) - 7)
+#elif defined(VERSION_BW1WCI)
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) + 90)
+#endif
+
 class GScriptOpposingCreature : public GBaseInfo
 {
 public:
-	uint8_t field_0x10[0xc];
+	uint32_t OpposingTypes[SCRIPT_OPPOSING_CREATURE_TYPES];
 
 	// Override methods
 
-	// BW1W120 006f3770 BW1M119 014eb2a0
-	virtual ~GScriptOpposingCreature();
 	// BW1W120 006f3710 BW1M119 014ef2f0
-	virtual GBaseInfo* GetBaseInfo(uint32_t& param_1);
+	virtual GBaseInfo* GetBaseInfo(uint32_t& info_count);
 
-	INFO_DATA_BLOCK(field_0x10, field_0x10)
-	INFO_ROOT_LOADERS("Script.h", 923)
+	INFO_DATA_BLOCK(OpposingTypes, OpposingTypes)
+	INFO_ROOT_LOADERS(923, "Script.h")
 };
+
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) (line)
 
 #endif /* BW1_DECOMP_SCRIPT_INCLUDED_H */

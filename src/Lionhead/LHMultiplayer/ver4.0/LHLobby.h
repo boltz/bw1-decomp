@@ -118,6 +118,9 @@ public:
 static_assert(offsetof(LHLobbyChannel, PacketSave) == 0x90, "LHLobbyChannel packet save offset is incorrect");
 static_assert(sizeof(LHLobbyChannel) == 0xb4, "LHLobbyChannel size is incorrect");
 
+// BW1W120 10068e60 BW1M119 01356fd8 (LHCombined Release)
+LH_MULTIPLAYER_API extern LHTransportInfo LH_LIONHEAD_DEFAULT_LISTNER_ADDRESS;
+
 class LH_MULTIPLAYER_API LHLobby : public LHConnection
 {
 public:
@@ -129,7 +132,6 @@ public:
 	LH_USER_ID                          LastJoinUserID;                                    /* 0x108 */
 	LHLinkedList<LHLobbyServerChannel*> ServerChannels;                                    /* 0x10c */
 
-#ifdef _LH_MULTIPLAYER_LIB_
 	// BW1W120 10068b48 BW1M119 013566c0 (LHCombined Release)
 	static bool GameRunning;
 	// BW1W120 10068b4c BW1M119 013566c4 (LHCombined Release)
@@ -174,7 +176,6 @@ private:
 public:
 	// BW1W120 10068d8c BW1M119 01356fd4 (LHCombined Release)
 	static unsigned long OpenLobbyCount;
-#endif
 
 private:
 	// BW1W120 1000d0b0 BW1M119 010ef4a0 (LHCombined Release)
@@ -235,10 +236,8 @@ public:
 	bool32_t IsGlobalLobbyConnection() { return GetConnectedUserID().IsGlobal(); }
 	// BW1W120 10002df0 BW1M119 inlined
 	unsigned long GetNumberOfChannels() { return Channels.count; }
-#ifdef _LH_MULTIPLAYER_LIB_
 	// BW1W120 10002e00 BW1M119 inlined
 	static LHLobby* GetInternalLobbyServerConnection() { return InternalLobbyServerConnection; }
-#endif
 
 private:
 	// BW1W120 1000c740 BW1M119 010f0aa0 (LHCombined Release)

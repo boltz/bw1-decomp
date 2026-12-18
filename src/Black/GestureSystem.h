@@ -63,12 +63,12 @@ public:
 	// Override methods
 
 	// BW1W120 0054bb60 BW1M119 01550d80
-	virtual ~GestureSystem();
+	virtual ~GestureSystem() {}
 
 	// Constructors
 
 	// BW1W120 0054bb40 BW1M119 inlined
-	GestureSystem();
+	GestureSystem() { field_0xc94 = 1; }
 
 	// Non-virtual methods
 

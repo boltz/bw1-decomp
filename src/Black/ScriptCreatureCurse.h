@@ -3,24 +3,17 @@
 
 #include <assert.h> /* For static_assert */
 
-// Forward Declares
-
 class Creature;
 
 struct ScriptCreatureCurse
 {
-	float height; /* 0x0 */
-	float strength;
-	float alignment;
+	float Height; /* 0x0 */
+	float Strength;
+	float Alignment;
 
-	ScriptCreatureCurse()
-	{
-		alignment = 0.0f;
-		strength = 0.0f;
-		height = 0.0f;
-	}
-
-	// Non-virtual methods
+	// Inliner IL size: <= 40
+	// BW1W120 inlined BW1M119 inlined
+	ScriptCreatureCurse() { Height = Strength = Alignment = 0.0f; }
 
 	// BW1W120 006f6190 BW1M119 015f04a0
 	void Init(Creature* creature);

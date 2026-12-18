@@ -5,51 +5,11 @@
 #include "Game3DObject.h"
 #include "Town.h"
 
-#if defined(VERSION_BW1W100)
-#define CRECHE_FILE "C:\\dev\\black\\Creche.cpp"
-#elif defined(VERSION_BW1W110)
-#define CRECHE_FILE "C:\\dev\\Black\\Creche.cpp"
-#else
-#define CRECHE_FILE "C:\\dev\\MP\\Black\\Creche.cpp"
-#endif
-
 Creche::Creche(const MapCoords& coords, const GAbodeInfo* info, Town* town, float y_angle, float scale, float food,
                int wood)
 	: Abode(coords, info, town, y_angle, scale, food, wood)
 {
 }
-
-MapCoords Creche::GetArrivePos()
-{
-	return Pos;
-}
-
-bool32_t Creche::CanActAsAContainer(Creature* param_1)
-{
-	return false;
-}
-
-bool32_t Creche::IsStoragePit(Creature* param_1)
-{
-	return false;
-}
-
-LH3DObject::ObjectType Creche::Get3DType()
-{
-	return LH3DObject::MORPHABLE;
-}
-
-uint32_t Creche::GetSaveType()
-{
-	return GAME_THING_TYPE_CRECHE;
-}
-
-char* Creche::GetDebugText()
-{
-	return "Creche:";
-}
-
-Creche::~Creche() {}
 
 void Creche::ToBeDeleted(bool32_t delete_now)
 {
@@ -81,7 +41,7 @@ void Creche::DeleteDependancys()
 Creche* Creche::Create(const MapCoords& coords, const GAbodeInfo* info, Town* town, float y_angle, float scale,
                        float food, int wood)
 {
-	Creche* creche = new (CRECHE_FILE, 50) Creche(coords, info, town, y_angle, scale, food, wood);
+	Creche* creche = NEW(50) Creche(coords, info, town, y_angle, scale, food, wood);
 	if (creche != NULL)
 	{
 		creche->CallVirtualFunctionsForCreation(coords);
@@ -89,6 +49,8 @@ Creche* Creche::Create(const MapCoords& coords, const GAbodeInfo* info, Town* to
 	}
 	return creche;
 }
+
+void Creche::UnreferencedEmptyFunction(int value) {}
 
 void Creche::MakeFunctional()
 {

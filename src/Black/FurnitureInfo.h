@@ -19,10 +19,12 @@ public:
 
 	// Override methods
 
-	// BW1W120 0054a3c0 BW1M119 010fbda0
-	virtual ~GFurnitureInfo();
 	// BW1W120 0054a350 BW1M119 010fbeb0
-	virtual GBaseInfo* GetBaseInfo(uint32_t& param_1);
+	virtual GBaseInfo* GetBaseInfo(uint32_t& info_count)
+	{
+		info_count = FURNITURE_INFO_LAST;
+		return Infos;
+	}
 
 	// Static data
 
@@ -36,7 +38,7 @@ public:
 
 	// TODO(#377): The original declared this class in Furniture.h.
 	INFO_DATA_BLOCK(field_0x100, field_0x100)
-	INFO_DERIVED_LOADERS(GObjectInfo, "Furniture.h", 18)
+	INFO_DERIVED_LOADERS(18, "Furniture.h", GObjectInfo)
 };
 
 #endif /* BW1_DECOMP_FURNITURE_INFO_INCLUDED_H */

@@ -6,12 +6,12 @@
 
 inline float MapCoords::MetersX() const
 {
-	return (float)(WholeX() * MetresPerMapCell / MAP_COORDS_UNITS_PER_CELL);
+	return (float)((WholeX() * MetresPerMapCell) / MAP_COORDS_UNITS_PER_CELL);
 }
 
 inline float MapCoords::MetersZ() const
 {
-	return (float)(WholeZ() * MetresPerMapCell / MAP_COORDS_UNITS_PER_CELL);
+	return (float)((WholeZ() * MetresPerMapCell) / MAP_COORDS_UNITS_PER_CELL);
 }
 
 inline void MapCoords::SetMetersX(float meters)
@@ -22,6 +22,33 @@ inline void MapCoords::SetMetersX(float meters)
 inline void MapCoords::SetMetersZ(float meters)
 {
 	SetWholeZ((long)(meters * MAP_COORDS_UNITS_PER_CELL / MetresPerMapCell));
+}
+
+inline MapCoords::MapCoords(float x, float z, float altitude)
+{
+	SetMetersX(x);
+	SetMetersZ(z);
+	SetAltitude(altitude);
+}
+
+inline float MapCoords::MapMetersX()
+{
+	return MapX() * MetresPerMapCell;
+}
+
+inline float MapCoords::MapMetersZ()
+{
+	return MapZ() * MetresPerMapCell;
+}
+
+inline void MapCoords::SetMapMetersX(float x)
+{
+	SetMapX((short)(x / MetresPerMapCell));
+}
+
+inline void MapCoords::SetMapMetersZ(float z)
+{
+	SetMapZ((short)(z / MetresPerMapCell));
 }
 
 #endif /* BW1_DECOMP_MAP_COORDS_METERS_INCLUDED_H */

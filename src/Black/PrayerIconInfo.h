@@ -19,15 +19,13 @@ public:
 
 	// Override methods
 
-	// BW1W120 00670770 BW1M119 01127b40
-	virtual ~GPrayerIconInfo();
 	// BW1W120 00670720 BW1M119 01127dc0
-	virtual GBaseInfo* GetBaseInfo(uint32_t& param_1);
+	virtual GBaseInfo* GetBaseInfo(uint32_t& info_count);
 
 	// Static data
 
 	// BW1W120 00d4de88
-	static GPrayerIconInfo Infos[PLAYER_INFO_LAST];
+	static GPrayerIconInfo Infos[PRAYER_ICON_INFO_LAST];
 
 	// Static methods
 
@@ -36,7 +34,7 @@ public:
 
 	// TODO(#377): The original declared this class in Prayer.h.
 	INFO_DATA_BLOCK(field_0x104, field_0x104)
-	INFO_DERIVED_LOADERS(GSingleMapFixedInfo, "Prayer.h", 58)
+	INFO_DERIVED_LOADERS(58, "Prayer.h", GSingleMapFixedInfo)
 };
 
 #endif /* BW1_DECOMP_PRAYER_ICON_INFO_INCLUDED_H */

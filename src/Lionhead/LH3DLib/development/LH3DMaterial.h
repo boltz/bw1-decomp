@@ -25,6 +25,12 @@ static_assert(sizeof(MaterialProperties) == 0x5, "Data type is of wrong size");
 
 #define LH3D_ENV_MAP_TABLE_SIZE 16
 
+enum LH3D_MATERIAL_ENV_MAP
+{
+	LH3D_MATERIAL_ENV_MAP_NONE = 0,
+	LH3D_MATERIAL_ENV_MAP_ADDITIVE = 2,
+};
+
 struct LH3DMaterial
 {
 	// The rows of g_list_render_func_normal and g_list_render_func_global_alpha.
@@ -107,6 +113,9 @@ struct LH3DMaterial
 		texture = NULL;
 	}
 
+	// BW1W120 inlined BW1M119 010cf520 (LHCombined Release)
+	void Release() { texture = NULL; }
+
 	// Non-virtual methods
 
 	// BW1W120 inlined BW1M119 0102b300 (LHCombined Release)
@@ -117,6 +126,12 @@ struct LH3DMaterial
 	bool32_t IsNeedTilling() { return Flags & FLAG_NEED_TILLING; }
 	// BW1W120 inlined BW1M119 inlined
 	int GetEnvMap() { return (Flags / FLAG_ENV_MAP) & (LH3D_ENV_MAP_TABLE_SIZE - 1); }
+	// BW1W120 inlined BW1M119 inlined
+	void SetEnvMap(int env_map)
+	{
+		Flags &= FLAG_ENV_MAP - 1;
+		Flags |= (env_map & (LH3D_ENV_MAP_TABLE_SIZE - 1)) << 5;
+	}
 	// BW1W120 inlined BW1M119 0106b420 (LHCombined Release)
 	unsigned long GetTextureId() { return (unsigned long)texture; }
 	// BW1W120 inlined BW1M119 010303e0 (LHCombined Release)

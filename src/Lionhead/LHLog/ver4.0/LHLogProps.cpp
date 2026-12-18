@@ -6,7 +6,10 @@
 #include "LHLogger.h"
 #include "LHLogMacros.h"
 
-#define FILEPATH "LHLogProps.cpp"
+#if defined(VERSION_BW1W100) || defined(VERSION_BW1W110) || defined(VERSION_BW1WCI)
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) + 1)
+#endif
 
 #define IDD_LOG_DIALOG                102
 #define IDC_CLOSE                     1000
@@ -48,25 +51,29 @@
 #define LH_LOG_DIALOG_STARTING      (-2)
 #define LH_LOG_DIALOG_CLOSE_TIMEOUT 300
 
-#define LH_REG_WRITE_STRING(key, name, line)                                                                           \
+#define LH_REG_WRITE_STRING(line, key, name)                                                                           \
 	if (RegSetValueExA(key, #name, 0, REG_SZ, (BYTE*)name, strlen(name)) != ERROR_SUCCESS)                             \
 	LH_LOG_WIN32_ERROR(line)
-#define LH_REG_WRITE_FLAG(key, name, line)                                                                             \
+#define LH_REG_WRITE_FLAG(line, key, name)                                                                             \
 	if (RegSetValueExA(key, #name, 0, REG_SZ, (BYTE*)(name ? "TRUE" : "FALSE"),                                        \
 	                   name ? sizeof("TRUE") - 1 : sizeof("FALSE") - 1) != ERROR_SUCCESS)                              \
 	LH_LOG_WIN32_ERROR(line)
-#define LH_REG_WRITE_DWORD(key, name, line)                                                                            \
+#define LH_REG_WRITE_DWORD(line, key, name)                                                                            \
 	if (RegSetValueExA(key, #name, 0, REG_DWORD, (BYTE*)&name, sizeof(name)) != ERROR_SUCCESS)                         \
 	LH_LOG_WIN32_ERROR(line)
 
 char* RegistryKey = "Software\\Lionhead Studios Ltd\\LHLog";
 char* DefaultLogFilename = "./lhlog.txt";
 
-static char             LineBuffer[LH_LOG_LINE_BUFFER_SIZE];
-static int              LineLength;
-static CRITICAL_SECTION MessageLock;
+static char             LineBuffer[LH_LOG_LINE_BUFFER_SIZE] = {0};
+static int              LineLength = 0;
+static CRITICAL_SECTION MessageLock = {0};
+static char*            LHLogLibraryName = NULL;
+#if !defined(VERSION_BW1W120) && !defined(VERSION_BW1W130)
+static LHErrorCode* LHLogErrorCodes = NULL;
+#endif
 
-void* LHLogPropsSet::DialogHandle;
+void* LHLogPropsSet::DialogHandle = NULL;
 
 LHLogPropsSet::LHLogPropsSet()
 {
@@ -102,6 +109,31 @@ LHLogPropsSet::LHLogPropsSet()
 	HostIP[0] = '\0';
 }
 
+#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
+void LHLogPropsSet::Initialise()
+#else
+LHLogPropsSet::Initialise()
+#endif
+{
+	InitializeCriticalSection(&MessageLock);
+	Uninitialised = false;
+	DialogClosedEvent = CreateEventA(NULL, false, false, NULL);
+	ReadFromRegistry();
+}
+
+LHLogPropsSet::~LHLogPropsSet()
+{
+	if (!Uninitialised)
+	{
+		ClearLogMessageBuffer();
+		if (IsWindow((HWND)DialogHandle))
+		{
+			SendMessageA((HWND)DialogHandle, WM_LH_LOG_CLOSE_DIALOG, 0, 0);
+			WaitForSingleObject(DialogClosedEvent, LH_LOG_DIALOG_CLOSE_TIMEOUT);
+		}
+	}
+}
+
 void LHLogPropsSet::ClearLogMessageBuffer()
 {
 	MessageIndex = 0;
@@ -126,29 +158,29 @@ void LHLogPropsSet::WriteToRegistry()
 		return;
 	}
 
-	LH_REG_WRITE_STRING(key, AssertFilter, 109);
-	LH_REG_WRITE_STRING(key, LogFilter, 110);
-	LH_REG_WRITE_FLAG(key, InvertAssertFilterFlag, 111);
-	LH_REG_WRITE_FLAG(key, AssertFilterAsLogFlag, 112);
-	LH_REG_WRITE_FLAG(key, InvertLogFilterFlag, 113);
-	LH_REG_WRITE_FLAG(key, DisableFilterFlag, 114);
-	LH_REG_WRITE_STRING(key, LogFilename, 115);
-	LH_REG_WRITE_STRING(key, HostIP, 116);
-	LH_REG_WRITE_FLAG(key, SourceFlag, 117);
-	LH_REG_WRITE_FLAG(key, LineFlag, 118);
-	LH_REG_WRITE_FLAG(key, SysTimeFlag, 119);
-	LH_REG_WRITE_FLAG(key, ThreadFlag, 120);
-	LH_REG_WRITE_FLAG(key, TimeFlag, 121);
-	LH_REG_WRITE_FLAG(key, PidFlag, 122);
-	LH_REG_WRITE_FLAG(key, AssertFlag, 123);
-	LH_REG_WRITE_FLAG(key, AutoScrollFlag, 124);
-	LH_REG_WRITE_FLAG(key, DisplayOnStartFlag, 125);
-	LH_REG_WRITE_FLAG(key, TruncateFlag, 126);
-	LH_REG_WRITE_FLAG(key, DebuggerFlag, 127);
-	LH_REG_WRITE_FLAG(key, FileFlag, 128);
-	LH_REG_WRITE_FLAG(key, WindowFlag, 129);
-	LH_REG_WRITE_FLAG(key, RemoteFlag, 130);
-	LH_REG_WRITE_DWORD(key, Level, 131);
+	LH_REG_WRITE_STRING(109, key, AssertFilter);
+	LH_REG_WRITE_STRING(110, key, LogFilter);
+	LH_REG_WRITE_FLAG(111, key, InvertAssertFilterFlag);
+	LH_REG_WRITE_FLAG(112, key, AssertFilterAsLogFlag);
+	LH_REG_WRITE_FLAG(113, key, InvertLogFilterFlag);
+	LH_REG_WRITE_FLAG(114, key, DisableFilterFlag);
+	LH_REG_WRITE_STRING(115, key, LogFilename);
+	LH_REG_WRITE_STRING(116, key, HostIP);
+	LH_REG_WRITE_FLAG(117, key, SourceFlag);
+	LH_REG_WRITE_FLAG(118, key, LineFlag);
+	LH_REG_WRITE_FLAG(119, key, SysTimeFlag);
+	LH_REG_WRITE_FLAG(120, key, ThreadFlag);
+	LH_REG_WRITE_FLAG(121, key, TimeFlag);
+	LH_REG_WRITE_FLAG(122, key, PidFlag);
+	LH_REG_WRITE_FLAG(123, key, AssertFlag);
+	LH_REG_WRITE_FLAG(124, key, AutoScrollFlag);
+	LH_REG_WRITE_FLAG(125, key, DisplayOnStartFlag);
+	LH_REG_WRITE_FLAG(126, key, TruncateFlag);
+	LH_REG_WRITE_FLAG(127, key, DebuggerFlag);
+	LH_REG_WRITE_FLAG(128, key, FileFlag);
+	LH_REG_WRITE_FLAG(129, key, WindowFlag);
+	LH_REG_WRITE_FLAG(130, key, RemoteFlag);
+	LH_REG_WRITE_DWORD(131, key, Level);
 	RegCloseKey(key);
 }
 
@@ -255,6 +287,50 @@ bool32_t AddToLineBuffer(char* text)
 		LineLength = 0;
 	}
 	return complete;
+}
+
+void LHLogPropsSet::InsertString(char* text, bool32_t save)
+{
+	bool32_t first = true;
+	if (AddToLineBuffer(text))
+	{
+		if (save)
+		{
+			SaveText(LineBuffer);
+		}
+		if (IsWindow((HWND)DialogHandle) && text != NULL)
+		{
+			MessageCount++;
+			if (SendDlgItemMessageA((HWND)DialogHandle, IDC_MESSAGES, LB_ADDSTRING, 0, (LPARAM)LineBuffer) == LB_ERR)
+			{
+				int topIndex;
+				do
+				{
+					if (first)
+					{
+						topIndex = SendDlgItemMessageA((HWND)DialogHandle, IDC_MESSAGES, LB_GETTOPINDEX, 0, 0);
+						first = false;
+					}
+					SendDlgItemMessageA((HWND)DialogHandle, IDC_MESSAGES, LB_DELETESTRING, 0, 0);
+					MessageCount--;
+					topIndex--;
+				} while (SendDlgItemMessageA((HWND)DialogHandle, IDC_MESSAGES, LB_ADDSTRING, 0, (LPARAM)LineBuffer) ==
+				         LB_ERR);
+				if (!first && !AutoScrollFlag)
+				{
+					SendDlgItemMessageA((HWND)DialogHandle, IDC_MESSAGES, LB_SETTOPINDEX, topIndex, 0);
+				}
+			}
+			if (AutoScrollFlag)
+			{
+				if (MessageCount > LH_LOG_DIALOG_SCROLL_LINES)
+				{
+					SendDlgItemMessageA((HWND)DialogHandle, IDC_MESSAGES, LB_SETTOPINDEX, 0, 0);
+				}
+				SendDlgItemMessageA((HWND)DialogHandle, IDC_MESSAGES, LB_SETTOPINDEX, MessageCount - 1, 0);
+			}
+		}
+	}
 }
 
 void LHLogPropsSet::ClearMessages()
@@ -488,77 +564,12 @@ void LHLogPropsSet::ReadFromRegistry()
 	}
 }
 
-void LHLogPropsSet::Initialise()
-{
-	InitializeCriticalSection(&MessageLock);
-	Uninitialised = false;
-	DialogClosedEvent = CreateEventA(NULL, false, false, NULL);
-	ReadFromRegistry();
-}
-
-LHLogPropsSet::~LHLogPropsSet()
-{
-	if (!Uninitialised)
-	{
-		ClearLogMessageBuffer();
-		if (IsWindow((HWND)DialogHandle))
-		{
-			SendMessageA((HWND)DialogHandle, WM_LH_LOG_CLOSE_DIALOG, 0, 0);
-			WaitForSingleObject(DialogClosedEvent, LH_LOG_DIALOG_CLOSE_TIMEOUT);
-		}
-	}
-}
-
-void LHLogPropsSet::InsertString(char* text, bool32_t save)
-{
-	bool32_t first = true;
-	if (AddToLineBuffer(text))
-	{
-		if (save)
-		{
-			SaveText(LineBuffer);
-		}
-		if (IsWindow((HWND)DialogHandle) && text != NULL)
-		{
-			MessageCount++;
-			if (SendDlgItemMessageA((HWND)DialogHandle, IDC_MESSAGES, LB_ADDSTRING, 0, (LPARAM)LineBuffer) == LB_ERR)
-			{
-				int topIndex;
-				do
-				{
-					if (first)
-					{
-						topIndex = SendDlgItemMessageA((HWND)DialogHandle, IDC_MESSAGES, LB_GETTOPINDEX, 0, 0);
-						first = false;
-					}
-					SendDlgItemMessageA((HWND)DialogHandle, IDC_MESSAGES, LB_DELETESTRING, 0, 0);
-					MessageCount--;
-					topIndex--;
-				} while (SendDlgItemMessageA((HWND)DialogHandle, IDC_MESSAGES, LB_ADDSTRING, 0, (LPARAM)LineBuffer) ==
-				         LB_ERR);
-				if (!first && !AutoScrollFlag)
-				{
-					SendDlgItemMessageA((HWND)DialogHandle, IDC_MESSAGES, LB_SETTOPINDEX, topIndex, 0);
-				}
-			}
-			if (AutoScrollFlag)
-			{
-				if (MessageCount > LH_LOG_DIALOG_SCROLL_LINES)
-				{
-					SendDlgItemMessageA((HWND)DialogHandle, IDC_MESSAGES, LB_SETTOPINDEX, 0, 0);
-				}
-				SendDlgItemMessageA((HWND)DialogHandle, IDC_MESSAGES, LB_SETTOPINDEX, MessageCount - 1, 0);
-			}
-		}
-	}
-}
-
 // BW1W120 10005e10 BW1M119 null
 static BOOL CALLBACK LogDialogProc(HWND dialog, UINT message, WPARAM wparam, LPARAM lparam);
 
 BOOL CALLBACK LogDialogProc(HWND dialog, UINT message, WPARAM wparam, LPARAM lparam)
 {
-	static bool32_t       ready;
+	static bool32_t       ready = false;
 	static LHLogPropsSet* props;
 	static LHLogPropsSet  backup;
 

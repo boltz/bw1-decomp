@@ -135,18 +135,18 @@ uint16_t LH3DTech::g_list_indices_2[LH3D_MAX_POINTS];
 Vertex3D      LH3DTech::g_cache_t_points[LH3D_MAX_POINTS];
 unsigned long LH3DTech::g_cache_flags[LH3D_MAX_POINTS];
 #endif
-LH3DCamera LH3DTech::g_camera;
-LHMatrix   g_mat_paper;
-LHMatrix   LH3DTech::g_copy_of_world_to_clipping;
-LHMatrix   LH3DTech::g_world_to_camera;
-LHMatrix   LH3DTech::g_camera_to_world;
-LHMatrix   LH3DTech::g_world_to_local;
-LHMatrix   LH3DTech::g_mist;
-LHPoint    DEFAULT_SUN(-500000.0f, 500000.0f, -500000.0f);
-LHPoint    LH3DTech::g_sun_light(DEFAULT_SUN);
-LHPoint    LH3DTech::g_sun_light_clipping(0.0f, 1.0f, 0.0f);
-LHPoint    LH3DTech::g_ambient_wind_direction(1.0f, 0.0f, 0.0f);
-LHTimer    LH3DTech::g_timer;
+LH3DCameraView LH3DTech::g_camera;
+LHMatrix       g_mat_paper;
+LHMatrix       LH3DTech::g_copy_of_world_to_clipping;
+LHMatrix       LH3DTech::g_world_to_camera;
+LHMatrix       LH3DTech::g_camera_to_world;
+LHMatrix       LH3DTech::g_world_to_local;
+LHMatrix       LH3DTech::g_mist;
+LHPoint        DEFAULT_SUN(-500000.0f, 500000.0f, -500000.0f);
+LHPoint        LH3DTech::g_sun_light(DEFAULT_SUN);
+LHPoint        LH3DTech::g_sun_light_clipping(0.0f, 1.0f, 0.0f);
+LHPoint        LH3DTech::g_ambient_wind_direction(1.0f, 0.0f, 0.0f);
+LHTimer        LH3DTech::g_timer;
 
 #ifdef VERSION_BW1W100
 float LH3DTech::g_max_screen[2] = {639.0f, 479.0f};
@@ -175,7 +175,7 @@ static inline void SetPlane(LHPlane& plane, const LHPoint& normal, const LHPoint
 #ifndef VERSION_BW1W100
 void TestVertexBuffer()
 {
-	Report3D__FPCce("Avant.\n");
+	Report3D("Avant.\n");
 	D3DVERTEXBUFFERDESC desc;
 	memset(&desc, 0, sizeof(desc));
 	desc.dwSize = sizeof(desc);
@@ -194,7 +194,7 @@ void TestVertexBuffer()
 	void* data = NULL;
 	buffer->Lock(0, &data, NULL);
 	buffer->Unlock();
-	Report3D__FPCce("Apres.\n");
+	Report3D("Apres.\n");
 }
 #endif
 
@@ -1315,7 +1315,7 @@ void __fastcall LH3DTech::ClipAndDrawLines(int num_lines, LHPoint* positions, un
 	g_max_screen[1] = max_y;
 }
 
-void __cdecl Report3D__FPCce(const char* fmt, ...)
+void __cdecl Report3D(const char* fmt, ...)
 {
 	char    buffer[LH3D_TECH_REPORT_SIZE];
 	va_list args;

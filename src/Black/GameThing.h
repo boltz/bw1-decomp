@@ -8,11 +8,13 @@
 #include <re_common.h>                        /* For bool32_t */
 #include <Lionhead/LHLib/ver5.0/LHListNode.h> /* For LHListNode */
 
-#include "Base.h" /* For struct Base, struct BaseVftable */
+#include "Base.h" /* For struct Base */
+
+#define GAME_THING_MAX_ALIGNMENT_CHANGE_PER_GAME_TURN (1.0f / 36000.0f)
 
 enum GAME_THING_TYPE
 {
-	GAME_THING_TYPE_UNUSED_000 = 0x0,
+	GAME_THING_TYPE_NONE = 0x0,
 	GAME_THING_TYPE_GFOOTPATH = 0x1,
 	GAME_THING_TYPE_GFOOTPATH_LINK = 0x2,
 	GAME_THING_TYPE_GFOOTPATH_NODE = 0x3,
@@ -285,7 +287,13 @@ enum GAME_THING_TYPE
 	GAME_THING_TYPE_UR_LIGHT_SHEET_ON_OBJECT_ATOM_DATA = 0x10e,
 	GAME_THING_TYPE_UR_LIGHT_SHEET_ON_OBJECT_COLLECTION_DATA = 0x10f,
 	GAME_THING_TYPE_CITADEL_ENTRANCE = 0x110,
-	_GAME_THING_TYPE_COUNT = 0x111
+#ifdef VERSION_BW1WCI
+	GAME_THING_TYPE_SPOT_VISUAL_ALEX = 0x118,
+	GAME_THING_TYPE_FENCE_VIS = 0x119,
+	GAME_THING_TYPE_HULA_HOOP_VIS = 0x11a,
+	GAME_THING_TYPE_PLANNED_SPELL_DISPENSER = 0x11b,
+#endif
+	_GAME_THING_TYPE_COUNT
 };
 
 // Forward Declares
@@ -298,6 +306,7 @@ class GFootpathLink;
 class GInterfaceStatus;
 class GPlayer;
 class GameOSFile;
+struct LH3DColor;
 class Living;
 struct MapCoords;
 class MultiMapFixed;
@@ -309,12 +318,17 @@ class Town;
 class Tree;
 class Villager;
 
+#define GAME_THING_FLAG_NO_BURN_DAMAGE_BIT 2
+#define GAME_THING_FLAG_FIREPROOF_BIT      3
+#define GAME_THING_FLAG_NOT_LEASHABLE_BIT  7
+#define GAME_THING_FLAG_NOT_LEASHABLE      (1 << GAME_THING_FLAG_NOT_LEASHABLE_BIT)
+
 enum GAME_THING_FLAGS
 {
 	GAME_THING_FLAG_UNAVAILABLE = 1 << 0,
 	GAME_THING_FLAG_DEAD = 1 << 1,
-	GAME_THING_FLAG_NO_BURN_DAMAGE = 1 << 2,
-	GAME_THING_FLAG_FIREPROOF = 1 << 3,
+	GAME_THING_FLAG_NO_BURN_DAMAGE = 1 << GAME_THING_FLAG_NO_BURN_DAMAGE_BIT,
+	GAME_THING_FLAG_FIREPROOF = 1 << GAME_THING_FLAG_FIREPROOF_BIT,
 	GAME_THING_FLAG_PSYS_FLYING = 1 << 4,
 	GAME_THING_FLAG_REAPPEARED = 1 << 5,
 	GAME_THING_FLAG_NAME_HIDDEN = 1 << 6,
@@ -356,22 +370,22 @@ public:
 	// BW1W120 00401830 BW1M119 01574ee0
 	virtual bool32_t IsCreature(Creature* creature) { return false; }
 #ifdef VERSION_BW1WCI
-	// BW1WCI 00401830 BW1M119 null
-	virtual bool32_t CreatureIsleVirtual0x38(uint32_t param_1) { return false; }
+	// BW1WCI 00401830 BW1MCI119 011badb0
+	virtual bool32_t IsCreatureNotFighting(Creature* creature) { return false; }
 #endif
 	// BW1W120 00401840 BW1M119 01480930
 	virtual bool32_t IsCreatureNotTooNear(Creature* creature) { return false; }
 	// BW1W120 00405130 BW1M119 013e8040
-	virtual float GetDrawImportance();
+	virtual float GetDrawImportance() { return 0.0f; }
 	// BW1W120 00401850 BW1M119 013e7ff0
-	virtual float GetMaxAlignmentChangePerGameTurn() { return maxAlignmentChangePerGameTurn; }
+	virtual float GetMaxAlignmentChangePerGameTurn() { return GAME_THING_MAX_ALIGNMENT_CHANGE_PER_GAME_TURN; }
 	// BW1W120 00401860 BW1M119 01575450
 	virtual GComputerSeen* GetComputerSeen() { return NULL; }
 	// BW1W120 0056ff10 BW1M119 01387ea0
 	virtual Town* GetTown();
 #ifdef VERSION_BW1WCI
-	// BW1WCI 00401870 BW1M119 null
-	virtual bool CreatureIsleVirtual0x50() { return false; }
+	// BW1WCI 00401870 BW1MCI119 010c7a60
+	virtual bool IsInvisible() { return false; }
 #endif
 	// BW1W120 00401870 BW1M119 01575490
 	virtual float GetVillagerActivityDesire(Villager* villager) { return 0.0f; }
@@ -380,16 +394,16 @@ public:
 	// BW1W120 00401890 BW1M119 013e5ad0
 	virtual uint32_t UpdateVillagerActivityEffect(Villager* villager) { return 0; }
 	// BW1W120 0056fed0 BW1M119 0157f120
-	virtual float MaintainSpell(uint32_t spell, float amount);
+	virtual float MaintainSpell(Spell* spell, float amount);
 	// BW1W120 0056fee0 BW1M119 01433210
 	virtual void UpdateSpellInfo(Spell* spell, PSysProcessInfo* info);
 	// BW1W120 00405140 BW1M119 013e5910
-	virtual float GetRadius();
+	virtual float GetRadius() { return 0.0f; }
 	// BW1W120 00405150 BW1M119 01502990
-	virtual float Get2DRadius();
+	virtual float Get2DRadius() { return 0.0f; }
 #ifdef VERSION_BW1WCI
-	// BW1WCI 004018b0 BW1M119 null
-	virtual void CreatureIsleVirtual0x70(uint32_t param_1) {}
+	// BW1WCI 004018b0 BW1MCI119 011e4d30
+	virtual void SetColour(LH3DColor& colour) {}
 #endif
 	// BW1W120 004018a0 BW1M119 01187f90
 	virtual GPlayer* GetPlayerWhoLastPickedMeUp() { return NULL; }
@@ -402,13 +416,13 @@ public:
 	// BW1W120 004018c0 BW1M119 011a7300
 	virtual uint32_t AddFootpathLink(GFootpath* footpath) { return 0; }
 	// BW1W120 00405180 BW1M119 010af4e0
-	virtual uint32_t GetNearestPathTo(const MapCoords& coords, float max_distance, bool32_t backwards);
+	virtual uint32_t GetNearestPathTo(const MapCoords& coords, float max_distance, bool32_t backwards) { return 0; }
 	// BW1W120 00570330 BW1M119 011c2750
 	virtual void UseFootpathIfNecessary(Living* living, const MapCoords& coords, uint8_t state);
 	// BW1W120 00405190 BW1M119 011a3bd0
-	virtual bool32_t AddFootpath(GFootpath* footpath);
+	virtual bool32_t AddFootpath(GFootpath* footpath) { return false; }
 	// BW1W120 004051a0 BW1M119 011a2f70
-	virtual bool32_t RemoveFootpath(GFootpath* footpath);
+	virtual bool32_t RemoveFootpath(GFootpath* footpath) { return false; }
 	// BW1W120 005705f0 BW1M119 0111a5c0
 	virtual uint32_t JustAddResource(RESOURCE_TYPE type, uint32_t amount, bool poisoned);
 	// BW1W120 00570600 BW1M119 010e8c60
@@ -416,12 +430,18 @@ public:
 	// BW1W120 00570610 BW1M119 0151aca0
 	virtual uint32_t JustGetResource(RESOURCE_TYPE type, uint32_t amount, bool* poisoned);
 	// BW1W120 004051b0 BW1M119 011a2fc0
-	virtual uint32_t GetResource(RESOURCE_TYPE type);
+	virtual uint32_t GetResource(RESOURCE_TYPE type) { return 0; }
 	// BW1W120 004051c0 BW1M119 010b6040
 	virtual uint32_t AddResource(RESOURCE_TYPE type, uint32_t amount, GInterfaceStatus* status, bool poisoned,
-	                             const MapCoords* coords, int from_other_player);
+	                             const MapCoords* coords, int from_other_player)
+	{
+		return 0;
+	}
 	// BW1W120 004051d0 BW1M119 01344990
-	virtual uint32_t RemoveResource(RESOURCE_TYPE type, uint32_t amount, GInterfaceStatus* status, bool* poisoned);
+	virtual uint32_t RemoveResource(RESOURCE_TYPE type, uint32_t amount, GInterfaceStatus* status, bool* poisoned)
+	{
+		return 0;
+	}
 	// BW1W120 004018d0 BW1M119 01183ae0
 	virtual Creature* CastCreature() { return NULL; }
 	// BW1W120 004018e0 BW1M119 0159bec0
@@ -439,21 +459,21 @@ public:
 	// BW1W120 00401920 BW1M119 010a3070
 	virtual bool32_t IsDeletedOnNewMap() { return true; }
 	// BW1W120 00405200 BW1M119 01577b30
-	virtual uint16_t GetNumberOfInstanceForGlobalList();
+	virtual uint16_t GetNumberOfInstanceForGlobalList() { return 1; }
 	// BW1W120 00405210 BW1M119 015832d0
-	virtual float GetTownArtifactValue();
+	virtual float GetTownArtifactValue() { return 0.0f; }
 	// BW1W120 00405220 BW1M119 0116fb50
 	virtual bool CanBecomeArtifact() { return false; }
 	// BW1W120 00405230 BW1M119 0116ebe0
 	virtual void DrawInHand(GInterfaceStatus* status) {}
 	// BW1W120 00405240 BW1M119 0106a010
-	virtual bool32_t IsFunctional();
+	virtual bool32_t IsFunctional() { return IsAvailable(); }
 	// BW1W120 00425da0 BW1M119 014a3120
 	virtual char* GetDebugText();
 	// BW1W120 0071bc20 BW1M119 01517ad0
-	virtual uint32_t GetSampleForAttack() { return 0; }
+	virtual uint32_t GetSampleForAttack();
 	// BW1W120 0071bdd0 BW1M119 01517810
-	virtual uint32_t GetGuidanceResourceType() { return 0; }
+	virtual uint32_t GetGuidanceResourceType();
 	// BW1W120 00401930 BW1M119 011cfde0
 	virtual uint32_t GetShowNeedsPos(uint32_t need, MapCoords* pos) { return 0; }
 	// BW1W120 0056fcf0 BW1M119 011063a0
@@ -465,10 +485,10 @@ public:
 	// BW1W120 0056fda0 BW1M119 013fd010
 	virtual void SaveExtraData(GameOSFile& file);
 	// BW1W120 00405250 BW1M119 013e3d10
-	virtual void ResolveLoad();
+	virtual void ResolveLoad() {}
 #ifdef VERSION_BW1WCI
-	// BW1WCI 004051f0 BW1M119 null
-	virtual void CreatureIsleVirtual0x108();
+	// BW1WCI 004051f0 BW1MCI119 010dcb70
+	virtual void SetDiseapearFlag() {}
 #endif
 
 	// Static methods

@@ -9,6 +9,7 @@
 
 #include <Lionhead/LH3DLib/development/LH3DColor.h>        /* For struct LH3DColor */
 #include <Lionhead/LHLib/ver5.0/LHLinkedList.h>            /* For LHLinkedList */
+#include <Lionhead/LHLib/ver5.0/LHTimer.h>                 /* For LHTimer */
 #include <Lionhead/LHMultiplayer/ver4.0/LHNetUser.h>       /* For struct LH_USER_ID */
 #include <Lionhead/LHMultiplayer/ver4.0/LHTransportInfo.h> /* For class LHTransportInfo */
 
@@ -199,6 +200,7 @@ struct GBCategory
 		Players = NULL;
 	}
 };
+
 // A friend as it is stored in the player's profile.
 struct love_baby
 {
@@ -258,6 +260,11 @@ enum MUSIC_PLAYER_CAPABILITY
 	MUSIC_PLAYER_CAPABILITY_SEEK = 0x200
 };
 
+#define FRIEND_ONLINE_TIMEOUT 450000
+
+// BW1W120 00d06320
+extern LHTimer OnlineTimer;
+
 class GatheringBox : public DialogBoxBase
 {
 public:
@@ -268,17 +275,21 @@ public:
 
 	// BW1W120 00d0643c
 	static GatheringBox* Instance;
+	// BW1W120 00d060ec
+	static GBCategory* CurrentPlayers;
 
-	SetupList*                        PlayList;
-	SetupSlider*                      VolumeSlider;
-	SetupSlider*                      PositionSlider;
-	SetupStaticTextNoHit*             SongName;
-	SetupMP3Button*                   ShuffleButton;
-	SetupMP3Button*                   RepeatButton;
-	SetupMP3Button*                   MusicButton;
-	HMODULE                           MusicLibrary;
-	MusicPlayer                       Music;
-	int                               LastMusicUpdate;
+#ifndef VERSION_BW1W100
+	SetupList*            PlayList;
+	SetupSlider*          VolumeSlider;
+	SetupSlider*          PositionSlider;
+	SetupStaticTextNoHit* SongName;
+	SetupMP3Button*       ShuffleButton;
+	SetupMP3Button*       RepeatButton;
+	SetupMP3Button*       MusicButton;
+	HMODULE               MusicLibrary;
+	MusicPlayer           Music;
+	int                   LastMusicUpdate;
+#endif
 	bool                              QuickChatOpen;
 	SetupEdit*                        ChatEdit;
 	SetupList*                        PlayerList;
@@ -420,11 +431,15 @@ public:
 		return INCOMINGTEXTTYPE_NONE;
 	}
 	// BW1W120 inlined BW1M119 0132e1d0
-	IncomingBubbleInfo* GetTopIncoming()
+	IncomingBubbleInfo* GetTopIncoming() { return IncomingList.GetHead(); }
+
+	// BW1W120 inlined
+	GatheringBox()
 	{
-		if (IncomingList.head.Get() != NULL)
-			return IncomingList.head.Get()->payload;
-		return NULL;
+		if (!OnlineTimer.Running())
+		{
+			OnlineTimer.Restart(FRIEND_ONLINE_TIMEOUT);
+		}
 	}
 };
 // BW1W120 00573cd0 BW1M119 0132cdb0

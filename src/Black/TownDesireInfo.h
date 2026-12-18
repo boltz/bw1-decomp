@@ -50,8 +50,6 @@ public:
 
 	// Override methods
 
-	// BW1W120 00744b90 BW1M119 015662f0
-	virtual ~GTownDesireInfo();
 	// BW1W120 00744b20 BW1M119 015681c0
 	virtual GBaseInfo* GetBaseInfo(uint32_t& param_1);
 
@@ -67,7 +65,7 @@ public:
 
 	// TODO(#377): The original declared this class in TownDesire.h.
 	INFO_DATA_BLOCK(AssociatedPrayerSite, HelpCondition)
-	INFO_ROOT_LOADERS("TownDesire.h", 46)
+	INFO_ROOT_LOADERS(46, "TownDesire.h")
 };
 
 #endif /* BW1_DECOMP_TOWN_DESIRE_INFO_INCLUDED_H */

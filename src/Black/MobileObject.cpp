@@ -28,26 +28,16 @@
 #include "Poo.h"
 #include "Setup.h"
 #include "re_common.h"
-
-#if defined(VERSION_BW1W100) || defined(VERSION_BW1WCI)
-#define MOBILE_OBJECT_SOURCE_FILE "C:\\dev\\black\\MobileObject.cpp"
-#elif defined(VERSION_BW1W110)
-#define MOBILE_OBJECT_SOURCE_FILE "C:\\dev\\Black\\MobileObject.cpp"
-#elif defined(VERSION_BW1W130)
-#define MOBILE_OBJECT_SOURCE_FILE "D:\\Work\\Games\\dd\\Black\\MobileObject.cpp"
-#else
-#define MOBILE_OBJECT_SOURCE_FILE "C:\\dev\\MP\\Black\\MobileObject.cpp"
-#endif
+#include "Creed.h"
 
 #ifdef VERSION_BW1WCI
-#define MOBILE_OBJECT_LINE(line) ((line) < 109 ? (line) : (line) + 4)
-#else
-#define MOBILE_OBJECT_LINE(line) (line)
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) < 109 ? (line) : (line) + 4)
 #endif
 
 GMobileObjectInfo GMobileObjectInfo::InfoList[MOBILE_OBJECT_INFO_LAST];
 
-uint32_t g_MobileObjectCheckSum = 0;
+uint32_t MobileObject::MobileObjectCheckSum = 0;
 
 MobileObject::MobileObject(const MapCoords& coords, const GMobileObjectInfo* info, Object* parent, float y_angle,
                            float scale)
@@ -73,7 +63,7 @@ MobileObject::~MobileObject()
 void MobileObject::ToBeDeleted(bool32_t delete_now)
 {
 	GGame::g_game->GameLists.MobileObjects.Remove(this);
-	if (GGame::g_game->GameLists.objects.Contains(this))
+	if (GGame::g_game->GameLists.objects.IsThisInList(this))
 	{
 		GGame::g_game->GameLists.objects.Remove(this);
 	}
@@ -86,8 +76,8 @@ void MobileObject::AddMobileObjectCheckSum()
 	     node = node->next.Get())
 	{
 		MobileObject* mobileObject = node->payload;
-		g_MobileObjectCheckSum += mobileObject->Pos.x;
-		g_MobileObjectCheckSum += mobileObject->Pos.z;
+		MobileObjectCheckSum += mobileObject->Pos.x;
+		MobileObjectCheckSum += mobileObject->Pos.z;
 	}
 }
 
@@ -97,28 +87,25 @@ MobileObject* MobileObject::Create(const MapCoords& coords, const GMobileObjectI
 	MobileObject* mobileObject = NULL;
 	if (info == &GMobileObjectInfo::GetInfo()[MOBILE_OBJECT_INFO_LUMP_OF_POO])
 	{
-		mobileObject =
-			new (MOBILE_OBJECT_SOURCE_FILE, MOBILE_OBJECT_LINE(97)) Poo(coords, info, parent, y_angle, scale);
+		mobileObject = NEW(97) Poo(coords, info, parent, y_angle, scale);
 	}
 	else if (info->MobileObjectType == MOBILE_OBJECT_INFO_CROP)
 	{
-		mobileObject =
-			new (MOBILE_OBJECT_SOURCE_FILE, MOBILE_OBJECT_LINE(101)) FieldCrop(coords, info, parent, y_angle, scale);
+		mobileObject = NEW(101) FieldCrop(coords, info, parent, y_angle, scale);
 	}
 	else if (info->MobileObjectType == MOBILE_OBJECT_INFO_CREED)
 	{
-		mobileObject =
-			new (MOBILE_OBJECT_SOURCE_FILE, MOBILE_OBJECT_LINE(105)) Creed(coords, info, parent, y_angle, scale);
+		mobileObject = NEW(105) Creed(coords, info, parent, y_angle, scale);
 	}
 #ifdef VERSION_BW1WCI
 	else if (info->MobileObjectType != MOBILE_OBJECT_DOLPHIN)
 	{
-		mobileObject = new (MOBILE_OBJECT_SOURCE_FILE, 113) MobileObject(coords, info, parent, y_angle, scale);
+		mobileObject = NEW(109) MobileObject(coords, info, parent, y_angle, scale);
 	}
 #else
 	else
 	{
-		mobileObject = new (MOBILE_OBJECT_SOURCE_FILE, 109) MobileObject(coords, info, parent, y_angle, scale);
+		mobileObject = NEW(109) MobileObject(coords, info, parent, y_angle, scale);
 	}
 #endif
 	if (mobileObject != NULL)
@@ -297,11 +284,11 @@ void MobileObject::GetWorldMatrix(LHMatrix* matrix)
 
 bool32_t MobileObject::SetupMoveAlongPath(SCRIPT_PATH path, float start, float end, bool32_t reverse)
 {
-	if (!GGame::g_game->GameLists.objects.Contains(this))
+	if (!GGame::g_game->GameLists.objects.IsThisInList(this))
 	{
 		GGame::g_game->GameLists.objects.Add(this);
 	}
-	Path = new (MOBILE_OBJECT_SOURCE_FILE, MOBILE_OBJECT_LINE(312)) DataPath();
+	Path = NEW(312) DataPath();
 	Path->scripted_camera = ScriptedCamera::Create(path);
 	Path->EndPercentage = end;
 	Path->Reverse = reverse;
@@ -468,9 +455,9 @@ uint32_t MobileObject::ApplyThisToObject(GInterfaceStatus* status, Object* targe
 {
 	if (target != NULL && target->DeleteObjectAndTakeResource(this, status))
 	{
-		return OBJECT_APPLY_RESULT_RESOURCE_TAKEN;
+		return GAME_RETURNS_RESOURCE_TAKEN;
 	}
-	return OBJECT_APPLY_RESULT_NONE;
+	return GAME_RETURNS_NONE;
 }
 
 int MobileObject::GetDefaultResource()
@@ -544,8 +531,7 @@ void FieldCrop::ToBeDeleted(bool32_t delete_now)
 FieldCrop* FieldCrop::Create(const MapCoords& coords, const GMobileObjectInfo* info, Object* field, float y_angle,
                              float scale)
 {
-	FieldCrop* crop =
-		new (MOBILE_OBJECT_SOURCE_FILE, MOBILE_OBJECT_LINE(634)) FieldCrop(coords, info, field, y_angle, scale);
+	FieldCrop* crop = NEW(634) FieldCrop(coords, info, field, y_angle, scale);
 	if (crop != NULL)
 	{
 		crop->CallVirtualFunctionsForCreation(coords);
@@ -639,7 +625,7 @@ uint32_t FieldCrop::ApplyThisToMapCoord(GInterfaceStatus* status, const MapCoord
                                         GestureSystemPacketData* packet)
 {
 	ThrowObjectFromHand(status, false);
-	return OBJECT_APPLY_RESULT_THROWN;
+	return GAME_RETURNS_REMOVE_FROM_HAND;
 }
 
 bool32_t FieldCrop::CanBecomeAPhysicsObject()
@@ -680,9 +666,9 @@ uint32_t FieldCrop::ApplyThisToObject(GInterfaceStatus* status, Object* target, 
 {
 	if (target != NULL && target->DeleteObjectAndTakeResource(this, status))
 	{
-		return OBJECT_APPLY_RESULT_RESOURCE_TAKEN;
+		return GAME_RETURNS_RESOURCE_TAKEN;
 	}
-	return OBJECT_APPLY_RESULT_NONE;
+	return GAME_RETURNS_NONE;
 }
 
 SCRIPT_OBJECT_TYPE Poo::GetScriptObjectType()

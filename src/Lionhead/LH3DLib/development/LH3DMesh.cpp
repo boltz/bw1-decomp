@@ -11,12 +11,14 @@
 #include "LH3DLODData.h"          /* For LH3DLODData */
 #include "LH3DMath.h"             /* For LH3DMath */
 #include "LH3DMem.h"              /* For LH3DMem */
+#include "LH3DMeshFootprint.h"    /* For struct LH3DMeshFootprint, struct LH3DMeshFootprintData */
 #include "LH3DObject.h"           /* For LH3DObject */
 #include "LH3DPrimitive.h"        /* For LH3DPrimitive */
 #include "LH3DRender.h"           /* For LH3DRender */
 #include "LH3DSubMesh.h"          /* For LH3DSubMesh */
+#include "LH3DMeshVertices.h"     /* For LH3DMesh::GetVerticesCount */
 #include "LH3DTShadow.h"          /* For LH3D_T_SHADOW_SIZE */
-#include "LH3DTech.h"             /* For LH3DTech, Report3D__FPCce */
+#include "LH3DTech.h"             /* For LH3DTech, Report3D */
 #include "LH3DTexture.h"          /* For LH3DTexture */
 #include "LH3DTnLData.h"          /* For LH3DTnLData */
 #include "LH3DVertexGroup.h"      /* For LH3DVertexGroup */
@@ -65,13 +67,6 @@ enum LH3D_MESH_LIGHT_MAP_DRAW
 	LH3D_MESH_LIGHT_MAP_DRAW_UV_REMAP = 2,
 };
 
-struct LH3DMeshExtraMetrics
-{
-	uint32_t  Size; /* 0x0 */
-	uint32_t  Count;
-	LHMatrix* Matrices; /* 0x8 */
-};
-
 struct LH3DTnLVertex
 {
 	LHPoint Position; /* 0x0 */
@@ -80,24 +75,6 @@ struct LH3DTnLVertex
 	float   V;
 };
 static_assert(sizeof(LH3DTnLVertex) == 0x20, "Data type is of wrong size");
-
-struct LH3DMeshFootprint
-{
-	int                Width; /* 0x0 */
-	int                Height;
-	uint32_t           field_0x8;
-	uint16_t*          Pixels;   /* 0xc */
-	LH3DMeshFootprint* Previous; /* 0x10 */
-	int                NumMatrices;
-};
-static_assert(sizeof(LH3DMeshFootprint) == 0x18, "Data type is of wrong size");
-
-struct LH3DMeshFootprintData
-{
-	uint32_t           Count; /* 0x0 */
-	LH3DMeshFootprint* First;
-	uint32_t           Size;
-};
 
 struct LH3DMeshNormalList
 {
@@ -178,16 +155,6 @@ static inline int AddEdge(LH3DLODEdge* edges, int count, int a, int b, int verte
 	edges[i].VerticesA[0] = vertex_a;
 	edges[i].VerticesB[0] = vertex_b;
 	return count + 1;
-}
-
-inline long LH3DMesh::GetVerticesCount()
-{
-	long count = 0;
-	for (int i = 0; i < SubmeshCount; i++)
-	{
-		count += submeshes[i]->GetVerticesCount();
-	}
-	return count;
 }
 
 inline long LH3DSubMesh::GetTriangleCount()
@@ -633,17 +600,17 @@ void LH3DLODData::DrawLOD(LH3DMesh* mesh, int lod)
 			LH3DTech::g_points_count = 0;
 			for (int t = 0; t < primitive->NumTriangles; t++, triangle++)
 			{
-				unsigned long* flags = &LH3DTech::g_cache_flags[LH3DTech::g_points_count];
 				Vertex3D*      point = &LH3DTech::g_cache_t_points[LH3DTech::g_points_count];
-				int            a = triangle->A + firstVertex;
-				int            b = triangle->B + firstVertex;
-				int            c = triangle->C + firstVertex;
-				int            ta = Indices[a].TVertex;
-				int            tb = Indices[b].TVertex;
-				int            tc = Indices[c].TVertex;
-				int            va = Indices[a].Vertex;
-				int            vb = Indices[b].Vertex;
-				int            vc = Indices[c].Vertex;
+				unsigned long* flags = &LH3DTech::g_cache_flags[LH3DTech::g_points_count];
+				int            va = triangle->A + firstVertex;
+				int            vb = triangle->B + firstVertex;
+				int            vc = triangle->C + firstVertex;
+				int            ta = Indices[va].TVertex;
+				int            tb = Indices[vb].TVertex;
+				int            tc = Indices[vc].TVertex;
+				va = Indices[va].Vertex;
+				vb = Indices[vb].Vertex;
+				vc = Indices[vc].Vertex;
 				while (ta >= lod)
 				{
 					ta = TVertices[ta].Parent;
@@ -681,16 +648,18 @@ void LH3DLODData::DrawLOD(LH3DMesh* mesh, int lod)
 				{
 					continue;
 				}
-				int ia;
-				int ib;
-				int ic;
+				int             ia;
+				int             ib;
+				int             ic;
+				LH3DLODTVertex* tv;
+				LH3DLODVertex*  lodVertex;
 				if (Vertices[va].PointPrimitive == j)
 				{
 					ia = Vertices[va].PointIndex;
 				}
 				else
 				{
-					LH3DLODTVertex* tv = &TVertices[ta];
+					tv = &TVertices[ta];
 					*flags = tv->ClipFlags;
 					point->x = tv->Transformed.x;
 					point->y = tv->Transformed.y;
@@ -699,7 +668,7 @@ void LH3DLODData::DrawLOD(LH3DMesh* mesh, int lod)
 					{
 						point->z = 1.0f - point->rhw;
 					}
-					LH3DLODVertex* lodVertex = &Vertices[va];
+					lodVertex = &Vertices[va];
 					point->color = lodVertex->Color;
 					point->specular = 0;
 					flags++;
@@ -716,7 +685,7 @@ void LH3DLODData::DrawLOD(LH3DMesh* mesh, int lod)
 				}
 				else
 				{
-					LH3DLODTVertex* tv = &TVertices[tb];
+					tv = &TVertices[tb];
 					*flags = tv->ClipFlags;
 					point->x = tv->Transformed.x;
 					point->y = tv->Transformed.y;
@@ -725,11 +694,11 @@ void LH3DLODData::DrawLOD(LH3DMesh* mesh, int lod)
 					{
 						point->z = 1.0f - point->rhw;
 					}
-					LH3DLODVertex* lodVertex = &Vertices[vb];
+					lodVertex = &Vertices[vb];
 					point->color = lodVertex->Color;
 					point->specular = 0;
-					flags++;
 					point->uv = lodVertex->UV;
+					flags++;
 					ib = LH3DTech::g_points_count;
 					point++;
 					Vertices[vb].PointIndex = ib;
@@ -742,7 +711,7 @@ void LH3DLODData::DrawLOD(LH3DMesh* mesh, int lod)
 				}
 				else
 				{
-					LH3DLODTVertex* tv = &TVertices[tc];
+					tv = &TVertices[tc];
 					*flags = tv->ClipFlags;
 					point->x = tv->Transformed.x;
 					point->y = tv->Transformed.y;
@@ -751,11 +720,11 @@ void LH3DLODData::DrawLOD(LH3DMesh* mesh, int lod)
 					{
 						point->z = 1.0f - point->rhw;
 					}
-					LH3DLODVertex* lodVertex = &Vertices[vc];
+					lodVertex = &Vertices[vc];
 					point->color = lodVertex->Color;
 					point->specular = 0;
-					flags++;
 					point->uv = lodVertex->UV;
+					flags++;
 					ic = LH3DTech::g_points_count;
 					point++;
 					Vertices[vc].PointIndex = ic;
@@ -792,8 +761,8 @@ LH3DMesh* LH3DMesh::Create(void* buf, bool32_t dont_care_about_texture)
 	if ((source->magic[0] != LH3D_MESH_MAGIC_CHAR(0)) | (source->magic[1] != LH3D_MESH_MAGIC_CHAR(1)) |
 	    (source->magic[2] != LH3D_MESH_MAGIC_CHAR(2)) | (source->magic[3] != LH3D_MESH_MAGIC_CHAR(3)))
 	{
-		Report3D__FPCce("It's an old Mesh.\n");
-		Report3D__FPCce("Crash Soon.\n");
+		Report3D("It's an old Mesh.\n");
+		Report3D("Crash Soon.\n");
 		if (g_pack)
 		{
 			GetPackedMesh(0)->AddReference();
@@ -890,11 +859,12 @@ LH3DMesh* LH3DMesh::Create(void* buf, bool32_t dont_care_about_texture)
 				for (uint32_t j = 0; j < footprints->Count; j++)
 				{
 					LH3DMeshFootprint* footprint = (LH3DMeshFootprint*)data;
-					int                count = footprint->NumMatrices;
+					int                count = footprint->NumTriangles;
+					footprint->Pixels =
+						(uint16_t*)(data + count * sizeof(LH3DMeshFootprintTriangle) + sizeof(LH3DMeshFootprint));
 					footprint->Previous = previous;
-					footprint->Pixels = (uint16_t*)(data + count * sizeof(LHMatrix) + sizeof(LH3DMeshFootprint));
-					data += footprint->Height * footprint->Width * sizeof(uint16_t) + count * sizeof(LHMatrix) +
-					        sizeof(LH3DMeshFootprint);
+					data += footprint->Height * footprint->Width * sizeof(uint16_t) +
+					        count * sizeof(LH3DMeshFootprintTriangle) + sizeof(LH3DMeshFootprint);
 					previous = current;
 					current = (LH3DMeshFootprint*)data;
 				}
@@ -1452,7 +1422,7 @@ void LH3DMesh::Blend(long blend, LH3DMesh* from, LH3DMesh* to)
 {
 	if (SkinCount != from->SkinCount || SkinCount != to->SkinCount)
 	{
-		Report3D__FPCce("LH3DMesh::Blend Bad parameters.\n");
+		Report3D("LH3DMesh::Blend Bad parameters.\n");
 		return;
 	}
 	for (int i = 0; i < SkinCount; i++)
@@ -1489,15 +1459,12 @@ void LH3DMesh::Blend(LH3DMesh* from, LH3DMesh* to, float blend, bool blend_skins
 	uint8_t* to_metrics = to->GetEMetricsData();
 	if (metrics)
 	{
-		LHMatrix* matrix = ((LH3DMeshExtraMetrics*)metrics)->Matrices;
 		LHMatrix* from_matrix = ((LH3DMeshExtraMetrics*)from_metrics)->Matrices;
 		LHMatrix* to_matrix = ((LH3DMeshExtraMetrics*)to_metrics)->Matrices;
-		for (uint32_t j = 0; j < ((LH3DMeshExtraMetrics*)metrics)->Count; j++)
+		LHMatrix* matrix = ((LH3DMeshExtraMetrics*)metrics)->Matrices;
+		for (int j = 0; j < ((LH3DMeshExtraMetrics*)metrics)->Count; j++, from_matrix++, to_matrix++, matrix++)
 		{
 			matrix->SetBlend(*from_matrix, *to_matrix, blend);
-			matrix++;
-			from_matrix++;
-			to_matrix++;
 		}
 	}
 	if (blend_skins)
@@ -1521,7 +1488,7 @@ void LH3DMesh::CreatePackInternal(void* data)
 {
 	if (g_pack)
 	{
-		Report3D__FPCce("CreatePack: ERROR already create.\n");
+		Report3D("CreatePack: ERROR already create.\n");
 		return;
 	}
 	PackHeader* header = (PackHeader*)data;
@@ -1536,12 +1503,12 @@ void LH3DMesh::CreatePackInternal(void* data)
 
 void LH3DMesh::CreatePack()
 {
-	g_cached_tex_file.Open(LH_FILE_MODE_READ_ONLY);
+	g_cached_tex_file.Open(LH_FILE_READ_ONLY);
 	LH3DTexture::SetPackedTexture();
 	LHSegment segment;
 	if (g_cached_tex_file.GetSegment(LH3D_MESH_SEGMENT_NAME, &segment, true) != LH_FILE_RESULT_NOT_FOUND)
 	{
-		CreatePackInternal(segment.buffer);
+		CreatePackInternal(segment.Data);
 	}
 }
 
@@ -1549,11 +1516,11 @@ void LH3DMesh::CreatePack()
 void LH3DMesh::SavePack(void* data, long size, const char* filename)
 {
 	LHReleasedFile file(filename);
-	file.Open(LH_FILE_MODE_UPDATE);
+	file.Open(LH_FILE_APPEND);
 	LHSegment segment;
-	segment.buffer = (uint8_t*)data;
-	segment.size = size;
-	strcpy((char*)segment.name, LH3D_MESH_SEGMENT_NAME);
+	segment.Data = (uint8_t*)data;
+	segment.Size = size;
+	strcpy((char*)segment.Name, LH3D_MESH_SEGMENT_NAME);
 	file.WriteSegment(&segment);
 	file.Close();
 }
@@ -1569,7 +1536,7 @@ bool32_t LH3DMesh::Open()
 {
 	if (g_b_open)
 	{
-		Report3D__FPCce("LH3DMesh::Open: already open!\n");
+		Report3D("LH3DMesh::Open: already open!\n");
 		return false;
 	}
 	g_b_open = true;
@@ -1583,7 +1550,7 @@ bool32_t LH3DMesh::Close()
 	bool32_t result = true;
 	if (!g_b_open)
 	{
-		Report3D__FPCce("LH3DMesh::Close: not open!\n");
+		Report3D("LH3DMesh::Close: not open!\n");
 		return false;
 	}
 	if (g_pack)
@@ -1598,7 +1565,7 @@ bool32_t LH3DMesh::Close()
 	}
 	if (g_count)
 	{
-		Report3D__FPCce("LH3DMesh::Close: %d Meshes not released!\n", g_count);
+		Report3D("LH3DMesh::Close: %d Meshes not released!\n", g_count);
 		result = false;
 	}
 	if (g_list_shadow_pt)
@@ -1615,7 +1582,7 @@ void LH3DPrimitive::ComputeBoundingBox(LHPoint& maxima, LHPoint& minima, int& in
 	LHPoint point;
 	LHResetFPU();
 	LH3DVertex* vertex = Vertices;
-	if (!(LH3DSubMesh::g_current_sub_mesh->flags_ & LH3D_SUB_MESH_FLAGS_SKINNED))
+	if (!LH3DSubMesh::g_current_sub_mesh->Skinned)
 	{
 		for (int i = 0; i < NumVertices; i++)
 		{
@@ -1884,112 +1851,117 @@ void __fastcall ComputeNornal(LH3DMesh* mesh)
 	g_can_be_only_one_vertex = (LH3DVertex*)LH3DMem::Alloc(count * sizeof(LH3DVertex));
 	g_nb_pt_cboo = 0;
 	int i;
+	int j;
+	int k;
+	int g;
+	int t;
 	if (mesh->flags & LH3D_MESH_FLAGS_HAS_BONES)
 	{
 		LHMatrix identity;
 		identity.SetIdentity();
 		LH3DAnim::SetTransform(LH3DMesh::g_current_list_matrix, mesh, identity);
 		LH3DSubMesh* submesh = mesh->GetListPtrSubmesh()[0];
-		for (i = 0; i < submesh->GetPrimitiveCount(); i++)
+		for (j = 0; j < submesh->GetPrimitiveCount(); j++)
 		{
-			LH3DPrimitive* primitive = submesh->GetListPtrPrimitive()[i];
-			int            k = 0;
-			for (int g = 0; g < primitive->NumVertexGroups; g++)
+			LH3DPrimitive* primitive = submesh->GetListPtrPrimitive()[j];
+			int            index = 0;
+			for (g = 0; g < primitive->NumVertexGroups; g++)
 			{
 				LH3DVertexGroup* group = &primitive->VertexGroups[g];
 				LHMatrix         matrix = LH3DMesh::g_current_list_matrix[group->BoneIndex];
-				for (int j = 0; j < group->vertex_count; j++)
+				for (k = 0; k < group->vertex_count; k++)
 				{
-					LHPoint point = primitive->GetListVertex()[k].position;
+					LHPoint point = primitive->GetListVertex()[index].position;
 					matrix.TransformPoint(point);
 					AddThisPoint(&point);
-					k++;
+					index++;
 				}
 			}
 		}
-		for (i = 0; i < submesh->GetPrimitiveCount(); i++)
+		for (j = 0; j < submesh->GetPrimitiveCount(); j++)
 		{
-			LH3DPrimitive* primitive = submesh->GetListPtrPrimitive()[i];
-			int            k = 0;
-			for (int g = 0; g < primitive->NumVertexGroups; g++)
+			LH3DPrimitive* primitive = submesh->GetListPtrPrimitive()[j];
+			int            index = 0;
+			for (g = 0; g < primitive->NumVertexGroups; g++)
 			{
 				LH3DVertexGroup* group = &primitive->VertexGroups[g];
 				LHMatrix         matrix = LH3DMesh::g_current_list_matrix[group->BoneIndex];
-				for (int j = 0; j < group->vertex_count; j++)
+				for (k = 0; k < group->vertex_count; k++)
 				{
-					LHPoint* point = &g_tmp_can_be_only_one[k];
-					point->Set(primitive->GetListVertex()[k].position);
+					LHPoint* point = &g_tmp_can_be_only_one[index];
+					point->Set(primitive->GetListVertex()[index].position);
 					matrix.TransformPoint(*point);
-					k++;
+					index++;
 				}
 			}
-			for (int t = 0; t < primitive->GetTriangleCount(); t++)
+			for (t = 0; t < primitive->GetTriangleCount(); t++)
 			{
 				LH3DTriangle* triangle = &primitive->Triangles[t];
 				LHPoint       a = g_tmp_can_be_only_one[triangle->GetA()];
 				a -= g_tmp_can_be_only_one[triangle->GetB()];
 				LHPoint c = g_tmp_can_be_only_one[triangle->GetC()];
 				c -= g_tmp_can_be_only_one[triangle->GetB()];
-				LHPoint normal = c ^ a;
+				LHPoint normal;
+				normal.CrossProduct(c, a);
 				normal.Normalise();
-				AddNormal(&g_tmp_can_be_only_one[triangle->GetA()], &normal);
-				AddNormal(&g_tmp_can_be_only_one[triangle->GetB()], &normal);
-				AddNormal(&g_tmp_can_be_only_one[triangle->GetC()], &normal);
+				AddNormal(&g_tmp_can_be_only_one[triangle->A], &normal);
+				AddNormal(&g_tmp_can_be_only_one[triangle->B], &normal);
+				AddNormal(&g_tmp_can_be_only_one[triangle->C], &normal);
 			}
 		}
 		for (i = 0; i < g_nb_pt_cboo; i++)
 		{
 			g_can_be_only_one_normal[i].Normalise();
 		}
-		for (i = 0; i < submesh->GetPrimitiveCount(); i++)
+		for (j = 0; j < submesh->GetPrimitiveCount(); j++)
 		{
-			LH3DPrimitive* primitive = submesh->GetListPtrPrimitive()[i];
-			int            k = 0;
-			for (int g = 0; g < primitive->NumVertexGroups; g++)
+			LH3DPrimitive* primitive = submesh->GetListPtrPrimitive()[j];
+			int            index = 0;
+			for (g = 0; g < primitive->NumVertexGroups; g++)
 			{
 				LH3DVertexGroup* group = &primitive->VertexGroups[g];
 				LHMatrix         matrix = LH3DMesh::g_current_list_matrix[group->BoneIndex];
-				for (int j = 0; j < group->vertex_count; j++)
+				for (k = 0; k < group->vertex_count; k++)
 				{
-					LHPoint* point = &g_tmp_can_be_only_one[k];
-					point->Set(primitive->GetListVertex()[k].position);
+					LHPoint* point = &g_tmp_can_be_only_one[index];
+					point->Set(primitive->GetListVertex()[index].position);
 					matrix.TransformPoint(*point);
-					k++;
+					index++;
 				}
 			}
-			for (int t = 0; t < primitive->GetTriangleCount(); t++)
+			for (t = 0; t < primitive->GetTriangleCount(); t++)
 			{
 				LH3DTriangle* triangle = &primitive->Triangles[t];
 				LHPoint       normal;
-				GetNormal(&g_tmp_can_be_only_one[triangle->GetA()], &normal);
+				GetNormal(&g_tmp_can_be_only_one[triangle->A], &normal);
 				primitive->GetListVertex()[triangle->GetA()].normal.Set(normal);
-				GetNormal(&g_tmp_can_be_only_one[triangle->GetB()], &normal);
+				GetNormal(&g_tmp_can_be_only_one[triangle->B], &normal);
 				primitive->GetListVertex()[triangle->GetB()].normal.Set(normal);
-				GetNormal(&g_tmp_can_be_only_one[triangle->GetC()], &normal);
+				GetNormal(&g_tmp_can_be_only_one[triangle->C], &normal);
 				primitive->GetListVertex()[triangle->GetC()].normal.Set(normal);
 			}
 		}
-		for (i = 0; i < submesh->GetPrimitiveCount(); i++)
+		for (j = 0; j < submesh->GetPrimitiveCount(); j++)
 		{
-			LH3DPrimitive* primitive = submesh->GetListPtrPrimitive()[i];
-			int            k = 0;
-			for (int g = 0; g < primitive->NumVertexGroups; g++)
+			LH3DPrimitive* primitive = submesh->GetListPtrPrimitive()[j];
+			int            index = 0;
+			for (g = 0; g < primitive->NumVertexGroups; g++)
 			{
 				LH3DVertexGroup* group = &primitive->VertexGroups[g];
 				LHMatrix         matrix = LH3DMesh::g_current_list_matrix[group->BoneIndex];
 				LHMatrix         inverse;
 				inverse.SetInverse(matrix);
 				inverse.GetPos().SetNull();
-				for (int j = 0; j < group->vertex_count; j++)
+				for (k = 0; k < group->vertex_count; k++)
 				{
-					LHPoint normal = primitive->GetListVertex()[k].normal;
+					LHPoint normal = primitive->GetListVertex()[index].normal;
 					inverse.TransformPoint(normal);
 					if (normal.x == 0.0f && normal.y == 0.0f && normal.z == 0.0f)
 					{
 						normal.Set(0.0f, 1.0f, 0.0f);
 					}
-					primitive->GetListVertex()[k].normal = normal;
-					k++;
+					primitive->GetListVertex()[index].normal.Set(normal);
+					index++;
 				}
 			}
 		}
@@ -1999,10 +1971,10 @@ void __fastcall ComputeNornal(LH3DMesh* mesh)
 		for (i = 0; i < mesh->GetSubmeshCount(); i++)
 		{
 			LH3DSubMesh* submesh = mesh->GetListPtrSubmesh()[i];
-			for (int j = 0; j < submesh->GetPrimitiveCount(); j++)
+			for (j = 0; j < submesh->GetPrimitiveCount(); j++)
 			{
 				LH3DPrimitive* primitive = submesh->GetListPtrPrimitive()[j];
-				for (int k = 0; k < primitive->GetVerticesCount(); k++)
+				for (k = 0; k < primitive->GetVerticesCount(); k++)
 				{
 					AddThisVertex(&primitive->Vertices[k]);
 				}
@@ -2011,21 +1983,22 @@ void __fastcall ComputeNornal(LH3DMesh* mesh)
 		for (i = 0; i < mesh->GetSubmeshCount(); i++)
 		{
 			LH3DSubMesh* submesh = mesh->GetListPtrSubmesh()[i];
-			for (int j = 0; j < submesh->GetPrimitiveCount(); j++)
+			for (j = 0; j < submesh->GetPrimitiveCount(); j++)
 			{
 				LH3DPrimitive* primitive = submesh->GetListPtrPrimitive()[j];
-				for (int t = 0; t < primitive->GetTriangleCount(); t++)
+				for (t = 0; t < primitive->GetTriangleCount(); t++)
 				{
 					LH3DTriangle* triangle = &primitive->Triangles[t];
 					LHPoint       a = primitive->GetListVertex()[triangle->GetA()].position;
 					a -= primitive->GetListVertex()[triangle->GetB()].position;
 					LHPoint c = primitive->GetListVertex()[triangle->GetC()].position;
 					c -= primitive->GetListVertex()[triangle->GetB()].position;
-					LHPoint normal = c ^ a;
+					LHPoint normal;
+					normal.CrossProduct(c, a);
 					normal.Normalise();
-					AddNormal(&primitive->Vertices[triangle->GetA()], &normal);
-					AddNormal(&primitive->Vertices[triangle->GetB()], &normal);
-					AddNormal(&primitive->Vertices[triangle->GetC()], &normal);
+					AddNormal(&primitive->Vertices[triangle->A], &normal);
+					AddNormal(&primitive->Vertices[triangle->B], &normal);
+					AddNormal(&primitive->Vertices[triangle->C], &normal);
 				}
 			}
 		}
@@ -2036,10 +2009,10 @@ void __fastcall ComputeNornal(LH3DMesh* mesh)
 		for (i = 0; i < mesh->GetSubmeshCount(); i++)
 		{
 			LH3DSubMesh* submesh = mesh->GetListPtrSubmesh()[i];
-			for (int j = 0; j < submesh->GetPrimitiveCount(); j++)
+			for (j = 0; j < submesh->GetPrimitiveCount(); j++)
 			{
 				LH3DPrimitive* primitive = submesh->GetListPtrPrimitive()[j];
-				for (int k = 0; k < primitive->GetVerticesCount(); k++)
+				for (k = 0; k < primitive->GetVerticesCount(); k++)
 				{
 					LHPoint normal;
 					GetNormal(&primitive->Vertices[k], &normal);
@@ -2262,12 +2235,7 @@ int __fastcall LH3DMesh::DrawLightMap(SubMeshDrawData* draw_data, int num_draw_d
 				SubmeshName* name = &name_data->Names[i];
 				if (name->Bone >= 0 && name->Bone < LH3D_MESH_LIST_MATRIX_SIZE)
 				{
-					matrix.m[9] = matrix.m[0] * name->Pivot.x + matrix.m[3] * name->Pivot.y +
-					              matrix.m[6] * name->Pivot.z + matrix.m[9];
-					matrix.m[10] = matrix.m[1] * name->Pivot.x + matrix.m[4] * name->Pivot.y +
-					               matrix.m[7] * name->Pivot.z + matrix.m[10];
-					matrix.m[11] = matrix.m[2] * name->Pivot.x + matrix.m[5] * name->Pivot.y +
-					               matrix.m[8] * name->Pivot.z + matrix.m[11];
+					TransformPoint(matrix.GetPos(), name->Pivot, matrix);
 					matrix.PreMultiply(g_my_list_matrix[name->Bone]);
 					LHPoint pivot(-name->Pivot.x, -name->Pivot.y, -name->Pivot.z);
 					matrix.m[9] = matrix.m[0] * pivot.x + matrix.m[3] * pivot.y + matrix.m[6] * pivot.z + matrix.m[9];
@@ -2316,7 +2284,8 @@ int __fastcall LH3DMesh::DrawLightMap(SubMeshDrawData* draw_data, int num_draw_d
 				int max_y = 0;
 				for (int k = 0; k < LH3D_MESH_BOX_CORNERS; k++)
 				{
-					LHPoint point = box_matrix * corners[k];
+					LHPoint point;
+					TransformPoint(point, corners[k], box_matrix);
 					corners[k] = point;
 					int      x;
 					int      y;
@@ -2346,18 +2315,9 @@ int __fastcall LH3DMesh::DrawLightMap(SubMeshDrawData* draw_data, int num_draw_d
 								y_out++;
 							}
 						}
-						if (x < min_x)
-						{
-							min_x = x;
-						}
-						if (x > max_x)
-						{
-							max_x = x;
-						}
-						if (y < min_y)
-						{
-							min_y = y;
-						}
+						min_x = min(x, min_x);
+						max_x = max(x, max_x);
+						min_y = min(y, min_y);
 						if (y > max_y)
 						{
 							max_y = y;
@@ -2374,9 +2334,8 @@ int __fastcall LH3DMesh::DrawLightMap(SubMeshDrawData* draw_data, int num_draw_d
 				{
 					if (behind != 0)
 					{
-						min_x = 0;
+						min_x = min_y = 0;
 						max_x = width;
-						min_y = 0;
 						max_y = height;
 					}
 					if (mouse_x >= min_x && mouse_x < max_x && mouse_y >= min_y && mouse_y < max_y)

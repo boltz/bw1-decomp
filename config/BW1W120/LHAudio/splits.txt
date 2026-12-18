@@ -51,6 +51,7 @@ Lionhead/LHAudio/ver7.0/LHAudioBank.cpp:
 	.rdata      start:0x10030300 end:0x10030308
 	.xdata$x    start:0x100330A8 end:0x100330D0
 	.data       start:0x1003716C end:0x10037264
+	.bss        start:0x10042768 end:0x10042770
 
 Lionhead/LHAudio/ver7.0/LHAudioDebug.cpp:
 	.text       start:0x10002F50 end:0x10003030
@@ -125,14 +126,26 @@ Lionhead/LHAudio/ver7.0/Version.cpp:
 
 LHAudio/LHFile/ver3.0/LHFile.cpp:
 	.text       start:0x10015F50 end:0x1001A0B0
-	.text$x     start:0x1002F1E0 end:0x1002F200
+	.text$x     start:0x1002F1E0 end:0x1002F1F8
+	.rdata      start:0x10031EC8 end:0x10031ECC
 	.xdata$x    start:0x10033198 end:0x100331C0
 	.CRT$XCU    start:0x10037010 end:0x10037014 align:4
+	.data       start:0x1003C3D0 end:0x1003D567
+	.bss        start:0x10056618 end:0x10056620
 
 LHAudio/LHFile/ver3.0/LHOSFile.cpp:
 	.text       start:0x1001A0B0 end:0x1001B630
 	.text$x     start:0x1002F200 end:0x1002F275
+	.rdata      start:0x10031ECC end:0x10031EDC
 	.xdata$x    start:0x100331C0 end:0x10033260
+	.data       start:0x1003D568 end:0x1003D718
+	.bss        start:0x10056620 end:0x10056624
+
+LHAudio/LHFile/ver3.0/Version.cpp:
+	.text       start:0x1001B630 end:0x1001B680
+	.CRT$XCU    start:0x10037014 end:0x10037018 align:4
+	.data       start:0x1003D718 end:0x1003D8AC
+	.bss        start:0x10056628 end:0x100567D0
 
 LHAudio/zlib/uncompr.c:
 	.text       start:0x1001B680 end:0x1001B720
@@ -347,6 +360,12 @@ LHAudio/lib/libcmt64/msize.obj:
 	.text       start:0x100237AE end:0x1002389C align:1
 	.rdata      start:0x10032318 end:0x10032330
 
+LHAudio/lib/libcmt64/setlocal.obj:
+	.text       start:0x1002389C end:0x10023F15 align:1
+	.rdata      start:0x10032330 end:0x10032384
+	.data       start:0x10040E18 end:0x10040F70
+	.bss        start:0x100568B4 end:0x100568C0
+
 LHAudio/lib/libcmt64/nlsdata2.obj:
 	.bss        start:0x100568C0 end:0x100568E0
 
@@ -377,6 +396,10 @@ LHAudio/lib/libcmt64/_filbuf.obj:
 LHAudio/lib/libcmt64/read.obj:
 	.text       start:0x10024415 end:0x10024653 align:1
 
+LHAudio/lib/libcmt64/memcpy.obj:
+	.text       start:0x10024660 end:0x10024995 align:1
+	.data       start:0x10041408 end:0x10041410
+
 LHAudio/lib/libcmt64/close.obj:
 	.text       start:0x10024995 end:0x10024A75 align:1
 
@@ -393,8 +416,8 @@ LHAudio/lib/libcmt64/stream.obj:
 	.text       start:0x10024D76 end:0x10024E40 align:1
 
 LHAudio/lib/libcmt64/87tran.obj:
-	.text       start:0x10024E40 end:0x10025050 align:1
-	.data       start:0x10041410 end:0x10041470
+	.text       start:0x10024E40 end:0x10025047 align:1
+	.data       start:0x10041410 end:0x1004146A
 
 LHAudio/lib/libcmt64/87disp.obj:
 	.text       start:0x10025050 end:0x10025220 align:1
@@ -458,6 +481,9 @@ LHAudio/lib/libcmt64/validate.obj:
 
 LHAudio/lib/libcmt64/strcmp.obj:
 	.text       start:0x100260C0 end:0x10026144 align:1
+
+LHAudio/lib/libcmt64/memmove.obj:
+	.text       start:0x10026150 end:0x10026485 align:1
 
 LHAudio/lib/libcmt64/abort.obj:
 	.text       start:0x10026485 end:0x1002649C align:1
@@ -668,6 +694,10 @@ LHAudio/lib/libcmt64/fpexcept.obj:
 	.text       start:0x1002D71F end:0x1002DEDC align:1
 	.rdata      start:0x10032F60 end:0x10033018
 	.data       start:0x100423A0 end:0x10042478
+
+LHAudio/lib/libcmt64/matherr.obj:
+	.text       start:0x1002DEDC end:0x1002DEDF align:1
+	.data       start:0x10042478 end:0x1004247C
 
 LHAudio/lib/libcmt64/fpctrl.obj:
 	.text       start:0x1002DEDF end:0x1002DF75 align:1

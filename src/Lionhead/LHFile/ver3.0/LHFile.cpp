@@ -1,3 +1,7 @@
+#include <LHTemplate.h>
+
+static char* LHLogLibraryName;
+
 #include <Lionhead/LHFile/ver3.0/LHFile.h>
 
 #include <stdio.h>
@@ -5,426 +9,447 @@
 #include <string.h>
 #include <windows.h>
 
+#include <Lionhead/LHLib/ver5.0/LHReturn.h>
+#include <Lionhead/LHLog/ver4.0/LHLogger.h>
+#include <Lionhead/LHFile/ver3.0/LHFilePath.h>
 #include <Lionhead/LHFile/ver3.0/LHReleasedFile.h>
 #include <Lionhead/LHFile/ver3.0/LHSegment.h>
 #include <Lionhead/LHFile/ver3.0/LHSegmentDesc.h>
+#include <Lionhead/LHFile/ver3.0/LHFileErrors.h>
 
-// BW1W120 00c2b9e8
-extern char g_GameDriveCharacter;
+#ifndef INVALID_FILE_ATTRIBUTES
+#define INVALID_FILE_ATTRIBUTES 0xFFFFFFFF
+#endif
+#ifndef INVALID_SET_FILE_POINTER
+#define INVALID_SET_FILE_POINTER ((DWORD) - 1)
+#endif
 
-// BW1W120 00c2b9ec
-char* off_C2B9EC = "LiOnHeAd";
+class LHVersion;
+
+// BW1W120 00c2bf58 BW1M119 011df3b0 (LHCombined Release)
+extern LHVersion* __LHFileLib__;
+
+static LHVersion* LHFileLibVersion = __LHFileLib__;
+
+char g_GameDriveCharacter = 'D';
+
+// BW1W120 00c2b9ec BW1M119 011df3b4 (LHCombined Release)
+char* LHFileHeaderString = "LiOnHeAd";
+
+static LHErrorCode LHFileErrors[] = {
+	{LH_FILE_ERROR_NOT_LIONHEAD_FILE, "File %s was not a Lionhead File"},
+	{LH_FILE_ERROR_NOT_FOUND, "File %s was not found"},
+	{LH_FILE_ERROR_WRITING, "Error writing to file %s"},
+	{0, NULL},
+};
+static LHErrorCode* LHLogErrorCodes = LHFileErrors;
 
 LHSegmentDesc::LHSegmentDesc(char* name, int offset, int size)
 {
-	memset(this, 0, 0x21);
-	strncpy(this->name, name, 0x20);
-	this->offset = offset;
-	this->size = size;
+	memset(Name, 0, sizeof(Name));
+	strncpy(Name, name, LH_SEGMENT_NAME_LENGTH);
+	Offset = offset;
+	Size = size;
 }
 
 uint32_t LHFile::SetName(const char* name)
 {
-	if (opened)
-		return 3;
-	if (!name || !strlen(name))
-		return 3;
-	char* v4 = (char*)malloc(strlen(name) + 4);
-	file_name = v4;
-	if (!v4)
-		return 4;
-	strcpy(v4, name);
-	return 0;
+	LH_ASSERT_CORRECTIVE(42, !OpenFlag, "Tim: Call to LHFile::SetName on a file which was open", return LH_ERROR;);
+	LH_ASSERT_CORRECTIVE(43, name && strlen(name), "Tim: Call to LHFile::SetName with invalid or NULL name",
+	                     return LH_ERROR;);
+	Name = (char*)malloc(strlen(name) + 4);
+	if (Name)
+	{
+		strcpy(Name, name);
+		return LH_OK;
+	}
+	else
+		return LH_NO_MEMORY;
 }
 
 uint32_t LHFile::GetSegmentDataInChunks(char* segment_name, char* data, uint32_t total_size, uint32_t chunk_size,
                                         void (*callback)(void), int offset)
 {
-	uint32_t i;
-
-	for (i = total_size; i > chunk_size; offset += chunk_size)
+	while (total_size > chunk_size)
 	{
 		callback();
 		GetSegmentData(segment_name, data, chunk_size, offset);
 		callback();
-		i -= chunk_size;
+		total_size -= chunk_size;
 		data += chunk_size;
+		offset += chunk_size;
 	}
 	callback();
-	if (i)
-		GetSegmentData(segment_name, data, i, offset);
-	return 0;
+	if (total_size)
+		GetSegmentData(segment_name, data, total_size, offset);
+	return LH_OK;
 }
 
 uint32_t LHFile::GetSegmentData(char* segment_name, void* data, uint32_t data_size, int offset)
 {
-	if (!opened)
-		return 3;
+	LH_ASSERT_CORRECTIVE(78, OpenFlag, "Tim: Call to LHFile::GetSegmentData on a file which was not open",
+	                     return LH_ERROR;);
 	if (SegmentOpenFlag)
 		CloseSegment();
 	if (OpenSegment(segment_name))
-		return 2;
+		return LH_FAIL;
 	if (GetSegmentData(data, data_size, offset))
-		return 3;
-	return CloseSegment() != 0 ? 3 : 0;
+		return LH_ERROR;
+	if (CloseSegment())
+		return LH_ERROR;
+	return LH_OK;
 }
 
 uint32_t LHFile::Open(LH_FILE_MODE mode)
 {
-	DWORD    creation_disposition;
-	uint32_t Buffer[2];
-	char     v8;
-
-	if (opened)
-		return 3;
-	if (mode != 2 && mode && mode != 3)
-		return 3;
-	if (!file_name || !strlen(file_name))
-		return 3;
-	if (mode == 3 && custom_write_function)
-		return 3;
-	creation_disposition = 2;
-	if (GetFileAttributesA(file_name) == -1)
+	// clang-format off
+	LH_ASSERT_CORRECTIVE(94, !OpenFlag, "Tim: Call to LHFile::Open on a file which was already open", return LH_ERROR;);
+	LH_ASSERT_CORRECTIVE(95, mode==LH_FILE_READ_ONLY || mode==LH_FILE_NEW || mode==LH_FILE_APPEND,
+	                     "Tim: Invalid mode specified on LHFile::Open", return LH_ERROR;);
+	// clang-format on
+	LH_ASSERT_CORRECTIVE(96, Name && strlen(Name), "Tim: no name or null pointer on LHFile::Open", return LH_ERROR;);
+	if (mode == LH_FILE_APPEND)
 	{
-		if (mode == 2 || mode == 3)
-			return 2;
+		LH_ASSERT_CORRECTIVE(98, !WriteFunc, "Tim: open not supported in this mode", return LH_ERROR;);
 	}
-	else
+	DWORD    creationDisposition = CREATE_ALWAYS;
+	bool32_t exists = GetFileAttributes(Name) != INVALID_FILE_ATTRIBUTES;
+	if (!exists && (mode == LH_FILE_READ_ONLY || mode == LH_FILE_APPEND))
 	{
-		creation_disposition = 5;
-		if (mode == 3)
-			creation_disposition = 3;
+		LH_LOG_ERROR_CODE1(107, LH_FILE_ERROR_NOT_FOUND, Name);
+		return LH_FAIL;
 	}
-	if (!custom_write_function && (!mode || mode == 3))
-		handle = CreateFileA(file_name, 0xC0000000, 3, 0, creation_disposition, 0, 0);
-	if (!custom_read_function && mode == 2)
-		handle = CreateFileA(file_name, 0x80000000, 1, 0, 4, 0, 0);
-	if (!custom_write_function && handle == (void*)-1)
-		return 3;
-	Buffer[0] = 0;
-	opened = 1;
-	Buffer[1] = 0;
+	if (exists)
+		creationDisposition = TRUNCATE_EXISTING;
+	if (exists && mode == LH_FILE_APPEND)
+		creationDisposition = OPEN_EXISTING;
+	if (!WriteFunc && (mode == LH_FILE_NEW || mode == LH_FILE_APPEND))
+		Handle = CreateFile(Name, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
+		                    creationDisposition, 0, NULL);
+	if (!ReadFunc && mode == LH_FILE_READ_ONLY)
+#ifdef VERSION_BW1WCI
+		Handle = CreateFile(Name, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+#else
+		Handle = CreateFile(Name, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_ALWAYS, 0, NULL);
+#endif
+	if (!WriteFunc && Handle == INVALID_HANDLE_VALUE)
+	{
+		LH_LOG_WIN32_ERROR(147);
+		return LH_ERROR;
+	}
+	char header[LH_FILE_HEADER_SIZE + 1];
+	OpenFlag = true;
+	memset(header, 0, sizeof(header));
 	FileMode = mode;
-	v8 = 0;
-	if (mode == 2 || mode == 3)
+	if (mode == LH_FILE_READ_ONLY || mode == LH_FILE_APPEND)
 	{
-		ReadData(Buffer, 8);
-		if (strcmp(off_C2B9EC, (const char*)Buffer))
+		ReadData(header, LH_FILE_HEADER_SIZE);
+		if (strcmp(LHFileHeaderString, header))
 		{
 			Close();
-			return 2;
+			LH_LOG_ERROR_CODE(161, LH_FILE_ERROR_NOT_LIONHEAD_FILE);
+			return LH_FAIL;
 		}
 		VerifyFile();
 	}
-	if (!mode)
+	if (mode == LH_FILE_NEW)
 	{
-		strcpy((char*)Buffer, off_C2B9EC);
-		WriteData(Buffer, 8);
+		strcpy(header, LHFileHeaderString);
+		WriteData(header, LH_FILE_HEADER_SIZE);
 	}
-	CurrentFileOffset = 8;
-	if (mode == 3)
+	CurrentFileOffset = LH_FILE_HEADER_SIZE;
+	if (mode == LH_FILE_APPEND)
 	{
-		LHLinkedNode<LHSegmentDesc*>* node = SegmentList.GetStart();
-		LHSegmentDesc*                desc = node ? node->payload : 0;
-		if (SetLHFilePointer((char*)desc, desc->size))
-			return 3;
+		LHSegmentDesc* last = SegmentList.GetNext(NULL);
+		if (SetLHFilePointer(last->Name, last->Size))
+		{
+			LH_LOG_ERROR(180, LH_LOG_CODE_ERROR, "Could not seek to end of file");
+			return LH_ERROR;
+		}
 	}
-	return 0;
+	return LH_OK;
 }
 
 uint32_t LHReleasedFile::Open(LH_FILE_MODE mode)
 {
-	char v4[256];
-
 	uint32_t result = LHFile::Open(mode);
-	if (result)
+	if (result == LH_OK)
+		return result;
+	if (mode == LH_FILE_READ_ONLY)
 	{
-		if (mode == 2)
+		char path[256];
+		sprintf(path, GAME_DRIVE_PATH_FORMAT, g_GameDriveCharacter, Name);
+		strcpy(Name, path);
+		result = LHFile::Open(LH_FILE_READ_ONLY);
+		if (result == LH_OK)
 		{
-			sprintf(v4, "%c:\\%s", g_GameDriveCharacter, file_name);
-			strcpy(file_name, v4);
-			return LHFile::Open(LH_FILE_MODE_READ_ONLY);
+			LH_LOG_ERROR(202, LH_LOG_CODE_ERROR, "Loaded from CD");
 		}
-		return 2;
+		else
+		{
+			LH_LOG_ERROR(206, LH_LOG_CODE_ERROR, "Could not be loaded from CD either!!!");
+		}
+		return result;
 	}
-	return result;
+	return LH_FAIL;
 }
 
 uint32_t LHFile::VerifyFile()
 {
-	char Buffer[36];
-	LONG lDistanceToMove[2];
-
-	lDistanceToMove[0] = 0;
-	lDistanceToMove[1] = 0;
-	memset(Buffer, 0, 33);
-	int Data = ReadData(Buffer, 0x20);
-	if (Data != 2)
+	LHSegment seg;
+	for (;;)
 	{
-		while (1)
+		uint32_t result = ReadData(seg.Name, LH_SEGMENT_NAME_LENGTH);
+		if (result == LH_FAIL)
+			break;
+		if (result)
+			return LH_ERROR;
+		if (ReadData(&seg.Size, sizeof(seg.Size)))
+			return LH_FAIL;
+		if (FilePointerFunc)
+			FilePointerFunc(seg.Size, FILE_CURRENT, CustomFunctionUserData);
+		else
+			SetFilePointer(Handle, seg.Size, NULL, FILE_CURRENT);
+		uint32_t offset;
+		if (SegmentList.Count)
 		{
-			if (Data)
-				return 3;
-			if (ReadData(lDistanceToMove, 4))
-				return 2;
-			if (custom_set_file_pointer_function)
-				custom_set_file_pointer_function(lDistanceToMove[0], 1, CustomFunctionUserData);
-			else
-				SetFilePointer(handle, lDistanceToMove[0], 0, 1);
-			int v5;
-			if (SegmentList.count)
-			{
-				LHLinkedNode<LHSegmentDesc*>* node = SegmentList.GetStart();
-				LHSegmentDesc*                d = node ? node->payload : 0;
-				v5 = d->size + d->offset + 36;
-			}
-			else
-			{
-				v5 = 44;
-			}
-			SegmentList.Add(new LHSegmentDesc(Buffer, v5, lDistanceToMove[0]));
-			Data = ReadData(Buffer, 0x20);
-			if (Data == 2)
-				break;
+			LHSegmentDesc* last = SegmentList.GetNext(NULL);
+			offset = last->Offset + last->Size + LH_SEGMENT_HEADER_SIZE;
 		}
+		else
+		{
+			offset = LH_FILE_HEADER_SIZE + LH_SEGMENT_HEADER_SIZE;
+		}
+		SegmentList.Add(new LHSegmentDesc(seg.Name, offset, seg.Size));
 	}
-	if (custom_set_file_pointer_function)
-		custom_set_file_pointer_function(8, 0, CustomFunctionUserData);
+	if (FilePointerFunc)
+		FilePointerFunc(LH_FILE_HEADER_SIZE, FILE_BEGIN, CustomFunctionUserData);
 	else
-		SetFilePointer(handle, 8, 0, 0);
-	return 0;
+		SetFilePointer(Handle, LH_FILE_HEADER_SIZE, NULL, FILE_BEGIN);
+	return LH_OK;
 }
 
-uint32_t LHFile::GetNextSegment(LHSegment* segment, int allocate_memory)
+uint32_t LHFile::GetNextSegment(LHSegment* seg, bool32_t allocate_memory)
 {
-	char Buffer[36];
+	char name[LH_SEGMENT_NAME_LENGTH + 1];
 
-	if (!opened)
-		return 3;
-	if (FileMode != 2)
-		return 3;
+	LH_ASSERT_CORRECTIVE(261, OpenFlag, "Tim: Call to LHFile::GetNextSegment on a file which was not open",
+	                     return LH_ERROR;);
+	// clang-format off
+	LH_ASSERT_CORRECTIVE(262, FileMode==LH_FILE_READ_ONLY, "Tim: Call to LHFile::GetNextSegment wrong file mode",
+	                     return LH_ERROR;);
+	// clang-format on
 	if (SegmentOpenFlag)
 		CloseSegment();
-	if (!allocate_memory && (!segment->buffer || !segment->size))
-		return 3;
-	memset(Buffer, 0, 33);
-	ReadData(Buffer, 0x20);
-	return GetSegment(Buffer, segment, allocate_memory);
+	if (!allocate_memory)
+	{
+		LH_ASSERT_CORRECTIVE(267, seg->Data && seg->Size, "Tim: Null pointer passed or zero size specified",
+		                     return LH_ERROR;);
+	}
+	memset(name, 0, sizeof(name));
+	ReadData(name, LH_SEGMENT_NAME_LENGTH);
+	return GetSegment(name, seg, allocate_memory);
 }
 
-uint32_t LHFile::AllocSegDataMem(LHSegment* segment)
+uint32_t LHFile::AllocSegDataMem(LHSegment* seg)
 {
-	if (segment->size >= 0x4C4B400)
-		return 3;
+	// clang-format off
+	LH_ASSERT_CORRECTIVE(277, seg->Size<LH_MAX_SEGMENT_SIZE, LHSPrintf("Tim: Segsize %lu appears too big", seg->Size),
+	                     return LH_ERROR;);
+	// clang-format on
 	FreeLastSeg();
-	segment->buffer = (uint8_t*)malloc(segment->size);
-	if (!segment->buffer)
-		return 4;
-	memcpy(&LastSegment, segment, sizeof(LastSegment));
-	return 0;
+	seg->Data = (uint8_t*)malloc(seg->Size);
+	if (!seg->Data)
+	{
+		LH_LOG_ERROR(282, LH_LOG_CODE_NO_MEMORY, LH_LOG_NO_MEMORY_TEXT);
+		return LH_NO_MEMORY;
+	}
+	memcpy(&LastSegment, seg, sizeof(LastSegment));
+	return LH_OK;
 }
 
 LHFile::~LHFile()
 {
-	free(file_name);
+	free(Name);
 	Close();
 }
 
 void LHFile::FreeLastSeg()
 {
-	if (LastSegment.buffer)
+	if (LastSegment.Data)
 	{
-		free(LastSegment.buffer);
-		LastSegment.buffer = NULL;
+		free(LastSegment.Data);
+		LastSegment.Data = NULL;
 	}
 }
 
-uint32_t LHFile::WriteSegment(LHSegment* segment)
+uint32_t LHFile::WriteSegment(LHSegment* seg)
 {
-	if (!opened)
-		return 3;
-	if (FileMode && FileMode != 3)
-		return 3;
+	LH_ASSERT_CORRECTIVE(307, OpenFlag, "Tim: Call to LHFile::WriteSegment on a file which was not open",
+	                     return LH_ERROR;);
+	// clang-format off
+	LH_ASSERT_CORRECTIVE(308, FileMode==LH_FILE_NEW || FileMode==LH_FILE_APPEND,
+	                     "Tim: Call to LHFile::WriteSegment wrong file mode", return LH_ERROR;);
+	// clang-format on
 	if (SegmentOpenFlag)
 		CloseSegment();
-	if (OpenSegment((char*)segment->name))
-		return 3;
-	if (WriteSegmentData(segment->buffer, segment->size))
-		return 3;
-	return CloseSegment() != 0 ? 3 : 0;
+	if (OpenSegment(seg->Name))
+		return LH_ERROR;
+	if (WriteSegmentData(seg->Data, seg->Size))
+		return LH_ERROR;
+	if (CloseSegment())
+		return LH_ERROR;
+	return LH_OK;
 }
 
-uint32_t LHFile::WriteSegmentHeader(char* segment_name)
+uint32_t LHFile::WriteSegmentHeader(char* name)
 {
-	uint32_t v3[2];
-	uint32_t result;
-	char     Buffer[72];
-
-	v3[0] = 0;
-	v3[1] = 0;
-	memset(&Buffer[36], 0, 33);
-	if (!segment_name)
-		goto fail;
-	if (!strlen(segment_name))
-		goto fail;
-	memset(Buffer, 0, 33);
-	strncpy(Buffer, segment_name, 0x20);
-	v3[0] = 0;
-	if (WriteData(Buffer, 0x20))
-		goto fail;
-	result = WriteData(v3, 4);
-	if (result)
-		goto fail;
-	return result;
-fail:
-	return 3;
+	LHSegment seg;
+	LH_ASSERT_CORRECTIVE(324, name && strlen(name) > 0, "Tim: zero length or bad segment name", return LH_ERROR;);
+	char segmentName[LH_SEGMENT_NAME_LENGTH + 1];
+	memset(segmentName, 0, sizeof(segmentName));
+	strncpy(segmentName, name, LH_SEGMENT_NAME_LENGTH);
+	seg.Size = 0;
+	if (WriteData(segmentName, LH_SEGMENT_NAME_LENGTH) || WriteData(&seg.Size, sizeof(seg.Size)))
+		return LH_ERROR;
+	return LH_OK;
 }
 
 uint32_t LHFile::Close()
 {
-	if (!opened)
-		return 0;
+	if (!OpenFlag)
+		return LH_OK;
 	if (SegmentOpenFlag)
 		CloseSegment();
 	FreeLastSeg();
-	void* v3 = handle;
-	opened = 0;
-	if (v3 && !CloseHandle(v3))
-		return 2;
-	handle = 0;
+	void* handle = Handle;
+	OpenFlag = false;
+	if (handle && !CloseHandle(handle))
+	{
+		LH_LOG_WIN32_ERROR(344);
+		return LH_FAIL;
+	}
+	Handle = NULL;
 	while (1)
 	{
-		LHLinkedNode<LHSegmentDesc*>* v4 = SegmentList.GetStart();
-		if (!v4)
+		LHLinkedNode<LHSegmentDesc*>* node = SegmentList.GetStart();
+		if (!node)
 			break;
-		operator delete(v4->payload);
-		LHLinkedNode<LHSegmentDesc*>* v5 = SegmentList.GetStart();
-		LHSegmentDesc*                v6 = v4->payload;
-		LHLinkedNode<LHSegmentDesc*>* v7 = 0;
-		LHLinkedNode<LHSegmentDesc*>* v8;
-		if (v5)
-		{
-			do
-			{
-				v8 = v5->next.Get();
-				if (v5->payload == v6)
-				{
-					if (v5 == SegmentList.GetStart())
-						SegmentList.head.Set(v8);
-					else
-						v7->next.Set(v8);
-					--SegmentList.count;
-					operator delete(v5);
-				}
-				else
-				{
-					v7 = v5;
-				}
-				v5 = v8;
-			} while (v8);
-		}
+		delete node->Data;
+		SegmentList.Remove(node->Data);
 	}
-	return 0;
+	return LH_OK;
 }
 
 LHSegmentDesc* LHFile::Lookup(char* segment_name)
 {
-	LHLinkedNode<LHSegmentDesc*>* v2;
-	for (v2 = SegmentList.GetStart(); v2; v2 = v2->next.Get())
+	LHLinkedNode<LHSegmentDesc*>* node;
+	for (node = SegmentList.GetStart(); node; node = node->Next.Get())
 	{
-		if (!strcmp((const char*)v2->payload, segment_name))
+		if (!strcmp(node->Data->Name, segment_name))
 			break;
 	}
-	return v2 ? v2->payload : 0;
+	return node ? node->Data : NULL;
+}
+
+uint32_t LHFile::SetLHFilePointer(char* segment_name, int offset)
+{
+	uint32_t base = 0;
+	if (segment_name)
+	{
+		// clang-format off
+		LH_ASSERT_CORRECTIVE(376, OpenFlag && (FileMode==LH_FILE_READ_ONLY || FileMode==LH_FILE_APPEND),
+		                     "Tim: Wrong mode to seek", return LH_ERROR;);
+		// clang-format on
+		LHSegmentDesc* entry = Lookup(segment_name);
+		if (!entry)
+			return LH_FAIL;
+		base = entry->Offset;
+		// clang-format off
+		LH_ASSERT_CORRECTIVE(381, (SLONG)offset<=(SLONG)entry->Size, "Tim: Attempt to seek past end of segment in a file",
+		                     return LH_ERROR;);
+		// clang-format on
+	}
+	if (FilePointerFunc)
+	{
+		CurrentFileOffset = FilePointerFunc(base + offset, FILE_BEGIN, CustomFunctionUserData);
+		if (CurrentFileOffset == INVALID_SET_FILE_POINTER)
+			return LH_ERROR;
+	}
+	else
+	{
+		CurrentFileOffset = SetFilePointer(Handle, base + offset, NULL, FILE_BEGIN);
+		if (CurrentFileOffset == INVALID_SET_FILE_POINTER)
+		{
+			LH_LOG_WIN32_ERROR(395);
+			return LH_ERROR;
+		}
+	}
+	return LH_OK;
 }
 
 uint32_t LHFile::GetSegmentSize(char* segment_name)
 {
 	LHLinkedNode<LHSegmentDesc*>* node;
-	for (node = SegmentList.GetStart(); node; node = node->next.Get())
+	for (node = SegmentList.GetStart(); node; node = node->Next.Get())
 	{
-		if (!strcmp((const char*)node->payload, segment_name))
+		if (!strcmp(node->Data->Name, segment_name))
 			break;
 	}
-	return node ? node->payload->size : -1;
+	return node ? node->Data->Size : -1;
 }
 
-uint32_t LHFile::SetLHFilePointer(char* segment_name, int offset)
+uint32_t LHFile::GetSegment(char* name, LHSegment* seg, bool32_t allocate_memory)
 {
-	int   v4 = 0;
-	DWORD v9;
-	if (segment_name)
-	{
-		if (!opened)
-			goto fail;
-		if (FileMode != 2 && FileMode != 3)
-			goto fail;
-		LHSegmentDesc* SegmentSize = Lookup(segment_name);
-		if (!SegmentSize)
-			return 2;
-		v4 = SegmentSize->offset;
-		if (offset > (int)SegmentSize->size)
-			goto fail;
-	}
-	v9 = custom_set_file_pointer_function ? custom_set_file_pointer_function(offset + v4, 0, CustomFunctionUserData)
-	                                      : SetFilePointer(handle, offset + v4, 0, 0);
-	CurrentFileOffset = v9;
-	if (v9 != -1)
-		goto ok;
-fail:
-	return 3;
-ok:
-	return 0;
-}
-
-uint32_t LHFile::GetSegment(char* segment, LHSegment* dataOut, int bAllocMemory)
-{
-	if (!opened)
-		return 3;
-	if (FileMode != 2)
-		return 3;
+	LH_ASSERT_CORRECTIVE(418, OpenFlag, "Tim: Call to LHFile::GetSegment on a file which was not open",
+	                     return LH_ERROR;);
+	// clang-format off
+	LH_ASSERT_CORRECTIVE(419, FileMode==LH_FILE_READ_ONLY, "Tim: Call to LHFile::GetSegment wrong file mode",
+	                     return LH_ERROR;);
+	// clang-format on
 	if (SegmentOpenFlag)
 		CloseSegment();
-	LHSegmentDesc* segmentLocation = Lookup(segment);
-	if (!segmentLocation)
-		return 2;
-	if (SetLHFilePointer(segment, 0))
-		return 2;
-	strcpy((char*)dataOut->name, segment);
-	uint32_t v7 = segmentLocation->size;
-	dataOut->size = v7;
-	if (bAllocMemory)
+	LHSegmentDesc* entry = Lookup(name);
+	if (!entry)
+		return LH_FAIL;
+	if (SetLHFilePointer(name, 0))
+		return LH_FAIL;
+	strcpy(seg->Name, name);
+	seg->Size = entry->Size;
+	if (allocate_memory)
 	{
-		if (AllocSegDataMem(dataOut))
-			return 3;
+		if (AllocSegDataMem(seg))
+			return LH_ERROR;
 	}
-	else if (!dataOut->buffer || v7 != segmentLocation->size)
+	else
 	{
-		return 3;
+		// clang-format off
+		LH_ASSERT_CORRECTIVE(436, seg->Data && seg->Size==entry->Size, "Tim: Null pointer or incorrect memory size",
+		                     return LH_ERROR;);
+		// clang-format on
 	}
-	return ReadData(dataOut->buffer, segmentLocation->size);
+	return ReadData(seg->Data, entry->Size);
 }
 
 uint32_t LHFile::OpenSegment(char* name)
 {
-	if (!opened)
-		return 3;
+	LH_ASSERT_CORRECTIVE(444, OpenFlag, "Tim: Call to LHFile::OpenSegment on a file which was not open",
+	                     return LH_ERROR;);
 	if (SegmentOpenFlag)
 		CloseSegment();
-	LH_FILE_MODE v4 = FileMode;
-	SegmentOpenFlag = 1;
-	segment_size = 0;
-	segment_name = name;
-	if (v4 == 2)
+	SegmentOpenFlag = true;
+	SegmentSize = 0;
+	SegmentName = name;
+	if (FileMode == LH_FILE_READ_ONLY)
 	{
-		LHSegmentDesc* v5 = Lookup(name);
-		if (!v5)
-			return 2;
-		segment_size = v5->size;
-		SegmentOffset = v5->offset;
+		LHSegmentDesc* entry = Lookup(name);
+		if (!entry)
+			return LH_FAIL;
+		SegmentSize = entry->Size;
+		SegmentOffset = entry->Offset;
 		return SetLHFilePointer(name, 0);
 	}
-	SegmentOffset = CurrentFileOffset + 36;
+	SegmentOffset = CurrentFileOffset + LH_SEGMENT_HEADER_SIZE;
 	return WriteSegmentHeader(name);
 }
 
@@ -432,120 +457,138 @@ uint32_t LHFile::CloseSegment()
 {
 	if (SegmentOpenFlag)
 	{
-		LH_FILE_MODE v2 = FileMode;
-		if (!v2 || v2 == 3)
+		if (FileMode == LH_FILE_NEW || FileMode == LH_FILE_APPEND)
 		{
-			int v3 = CurrentFileOffset;
-			if (SetLHFilePointer(0, SegmentOffset - 4))
-				return 3;
-			WriteData(&segment_size, 4);
-			SetLHFilePointer(0, v3);
+			int position = CurrentFileOffset;
+			if (SetLHFilePointer(NULL, SegmentOffset - sizeof(SegmentSize)))
+			{
+				LH_LOG_ERROR(476, LH_LOG_CODE_ERROR, "Could not set file pointer back to offset when closing segment");
+				return LH_ERROR;
+			}
+			WriteData(&SegmentSize, sizeof(SegmentSize));
+			SetLHFilePointer(NULL, position);
 		}
-		int v5 = segment_size + SegmentOffset;
-		SegmentOpenFlag = 0;
-		SetLHFilePointer(0, v5);
+		SegmentOpenFlag = false;
+		SetLHFilePointer(NULL, SegmentSize + SegmentOffset);
 	}
-	return 0;
+	return LH_OK;
 }
 
 uint32_t LHFile::WriteSegmentData(const void* data, uint32_t length)
 {
-	if (!SegmentOpenFlag)
-		return 3;
-	if (FileMode && FileMode != 3)
-		return 3;
-	segment_size += length;
+	LH_ASSERT_CORRECTIVE(489, SegmentOpenFlag, "Tim: Call to LHFile::WriteSegmentData when segment was not open",
+	                     return LH_ERROR;);
+	// clang-format off
+	LH_ASSERT_CORRECTIVE(490, FileMode==LH_FILE_NEW || FileMode==LH_FILE_APPEND,
+	                     "Tim: Call to LHFile::WriteSegmentData wrong file mode", return LH_ERROR;);
+	// clang-format on
+	SegmentSize += length;
 	WriteData(data, length);
-	return 0;
+	return LH_OK;
+}
+
+uint32_t LHFile::OverwriteSegment(LHSegment seg)
+{
+	// clang-format off
+	LH_ASSERT(500, FileMode==LH_FILE_APPEND, "Paul - file mode is not correct to overwrite");
+	// clang-format on
+	LHSegmentDesc* segment_description = Lookup(seg.Name);
+	LH_ASSERT(503, segment_description, "Paul - trying to overwrite a segment that is not there.");
+	LH_ASSERT(504, segment_description->Size == seg.Size, "Paul - segment size mismatch.");
+	SetLHFilePointer(seg.Name, 0);
+	WriteData(seg.Data, seg.Size);
+	return LH_OK;
 }
 
 uint32_t LHFile::GetSegmentData(void* data, uint32_t data_size, int offset)
 {
-	if (!SegmentOpenFlag)
-		return 3;
-	if (offset == -1 || !SetLHFilePointer(segment_name, offset))
+	LH_ASSERT_CORRECTIVE(513, SegmentOpenFlag, "Tim: Call to LHFile::GetSegmentData when segment was not open",
+	                     return LH_ERROR;);
+	if (offset == -1 || !SetLHFilePointer(SegmentName, offset))
 		return ReadData(data, data_size);
-	return 3;
+	return LH_ERROR;
 }
 
-uint32_t LHFile::WriteData(const void* lpBuffer, uint32_t nNumberOfBytesToWrite)
+uint32_t LHFile::WriteData(const void* data, uint32_t length)
 {
-	if (!opened)
-		return 3;
-	if (FileMode && FileMode != 3)
-		return 3;
-	const void* v5 = (const void*)nNumberOfBytesToWrite;
-	CurrentFileOffset += nNumberOfBytesToWrite;
-	if (custom_write_function)
+	LH_ASSERT_CORRECTIVE(525, OpenFlag, "Tim: Call to LHFile::WriteData when file was not open", return LH_ERROR;);
+	// clang-format off
+	LH_ASSERT_CORRECTIVE(526, FileMode==LH_FILE_NEW || FileMode==LH_FILE_APPEND,
+	                     "Tim: Call to LHFile::WriteData wrong file mode", return LH_ERROR;);
+	// clang-format on
+	CurrentFileOffset += length;
+	if (WriteFunc)
 	{
-		custom_write_function(lpBuffer, (uint32_t)v5, CustomFunctionUserData);
+		WriteFunc(data, length, CustomFunctionUserData);
 	}
 	else
 	{
-		if (!WriteFile(handle, lpBuffer, (DWORD)v5, (LPDWORD)&lpBuffer, 0))
-			return 3;
-		if (lpBuffer != v5)
-			return 2;
-	}
-	return 0;
-}
-
-uint32_t LHFile::ReadData(void* lpBuffer, uint32_t nNumberOfBytesToRead)
-{
-	if (!opened)
-		return 3;
-	if (FileMode != 2 && FileMode != 3)
-		return 3;
-	void* v5 = (void*)nNumberOfBytesToRead;
-	CurrentFileOffset += nNumberOfBytesToRead;
-	if (custom_read_function)
-	{
-		if (!custom_read_function(lpBuffer, (uint32_t)v5, CustomFunctionUserData))
-			return 2;
-	}
-	else
-	{
-		if (!ReadFile(handle, lpBuffer, (DWORD)v5, (LPDWORD)&lpBuffer, 0))
-			return 3;
-		if (lpBuffer != v5)
-			return 2;
-	}
-	return 0;
-}
-
-uint32_t LHFile::SetFileFunctions(void* read_function, void* write_function, void* set_file_pointer_function,
-                                  void* user_data)
-{
-	uint32_t result = opened;
-	if (!result && write_function && read_function)
-	{
-		result = (uint32_t)set_file_pointer_function;
-		if (set_file_pointer_function)
+		DWORD written;
+		if (!WriteFile(Handle, data, length, &written, NULL))
 		{
-			CustomFunctionUserData = user_data;
-			custom_write_function = (uint32_t (*)(const void*, uint32_t, void*))write_function;
-			custom_read_function = (uint32_t (*)(void*, uint32_t, void*))read_function;
-			custom_set_file_pointer_function = (uint32_t (*)(uint32_t, uint32_t, void*))set_file_pointer_function;
+			LH_LOG_WIN32_ERROR(538);
+			return LH_ERROR;
+		}
+		if (written != length)
+		{
+			LH_LOG_ERROR_CODE(544, LH_FILE_ERROR_WRITING);
+			return LH_FAIL;
 		}
 	}
-	return result;
+	return LH_OK;
 }
 
-uint32_t LHFile::TruncateFromSegment(const char* segment_name)
+uint32_t LHFile::ReadData(void* data, uint32_t length)
 {
-	if (opened)
-		return 3;
-	if (custom_write_function)
-		return 3;
-	if (Open(LH_FILE_MODE_UPDATE))
-		return 2;
-	if (!Lookup((char*)segment_name))
-		return 2;
-	if (SetLHFilePointer((char*)segment_name, -36))
-		return 2;
-	SetEndOfFile(handle);
-	Close();
-	return 0;
+	LH_ASSERT_CORRECTIVE(554, OpenFlag, "Tim: Call to LHFile::ReadData when file was not open", return LH_ERROR;);
+	// clang-format off
+	LH_ASSERT_CORRECTIVE(555, FileMode==LH_FILE_READ_ONLY || FileMode==LH_FILE_APPEND,
+	                     "Tim: Call to LHFile::ReadData wrong file mode", return LH_ERROR;);
+	// clang-format on
+	CurrentFileOffset += length;
+	if (ReadFunc)
+	{
+		if (!ReadFunc(data, length, CustomFunctionUserData))
+			return LH_FAIL;
+	}
+	else
+	{
+		DWORD read;
+		if (!ReadFile(Handle, data, length, &read, NULL))
+		{
+			LH_LOG_WIN32_ERROR(570);
+			return LH_ERROR;
+		}
+		if (read != length)
+			return LH_FAIL;
+	}
+	return LH_OK;
 }
 
-void LHFile::FlushCache() {}
+void LHFile::SetFileFunctions(void* rf, void* wf, void* fpf, void* user_data)
+{
+	LH_ASSERT_CORRECTIVE(584, !OpenFlag, "Tim: Call to SetWriteFunction on an open file", return;);
+	LH_ASSERT_CORRECTIVE(585, wf && rf && fpf, "Tim: must supply all three parameters", return;);
+	CustomFunctionUserData = user_data;
+	WriteFunc = (uint32_t (*)(const void*, uint32_t, void*))wf;
+	ReadFunc = (uint32_t (*)(void*, uint32_t, void*))rf;
+	FilePointerFunc = (uint32_t (*)(uint32_t, uint32_t, void*))fpf;
+}
+
+uint32_t LHFile::TruncateFromSegment(char* segment_name)
+{
+	LH_ASSERT_CORRECTIVE(594, !OpenFlag, "Tim: cannot truncate file while open", return LH_ERROR;);
+	LH_ASSERT_CORRECTIVE(595, !WriteFunc, "Tim: Function not supported in this mode", return LH_ERROR;);
+	if (Open(LH_FILE_APPEND))
+		return LH_FAIL;
+	if (!Lookup(segment_name))
+		return LH_FAIL;
+	if (SetLHFilePointer(segment_name, -(int)LH_SEGMENT_HEADER_SIZE))
+		return LH_FAIL;
+	if (!SetEndOfFile(Handle))
+	{
+		LH_LOG_WIN32_ERROR(606);
+	}
+	Close();
+	return LH_OK;
+}

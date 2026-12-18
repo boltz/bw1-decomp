@@ -15,14 +15,6 @@
 #include "ReactionInfo.h"
 #include "Utils.h"
 
-#if defined(VERSION_BW1W100)
-#define FILEPATH "C:\\dev\\black\\AnimalReaction.cpp"
-#elif defined(VERSION_BW1W110)
-#define FILEPATH "C:\\dev\\Black\\AnimalReaction.cpp"
-#else
-#define FILEPATH "C:\\dev\\MP\\Black\\AnimalReaction.cpp"
-#endif
-
 #define ANIMAL_FLEE_FROM_PREDATOR_DISTANCE     10.0f
 #define ANIMAL_FLEE_FLYING_OBJECT_SPEED_FACTOR 2.0f
 #define ANIMAL_FLEE_POSITION_SPREAD            8.0f
@@ -51,16 +43,16 @@ bool32_t Animal::FleeingFromPredatorReaction()
 		LHPoint predatorPos;
 		GLandscape::ConvertMapCoordToLandscapePoint(ReactionObject->Pos, predatorPos);
 		LHPoint away = pos - predatorPos;
-		away.Normalise();
+		float   length = away.Normalize();
 		LHPoint movement;
 		ReactionObject->GetMovementDirection(&movement);
-		movement.Normalise();
+		movement.Normalize();
 	}
 	MapCoords fleePos;
 	GetFleeingPositionFromMovingObject(&fleePos, ReactionObject.Get(), ANIMAL_FLEE_FROM_PREDATOR_DISTANCE);
 	if (fleePos.InBounds())
 	{
-		SetSpeed(GetInfo()->FleeingSpeed);
+		SetSpeed(MobileWallHug::GetInfo()->FleeingSpeed);
 		SetupMoveToPos(fleePos, ANIMAL_STATE_FLEEING_FROM_OBJECT_REACTION);
 	}
 	return true;
@@ -136,19 +128,19 @@ void Animal::GetFleeingPositionFromMovingObject(MapCoords* pos, GameThingWithPos
 		side.z = movement.x;
 		side.FastNormalizeInline();
 		LHPoint offset;
-		offset.x = side.x * distance + GRand::GameFloatRand(ANIMAL_FLEE_POSITION_SPREAD, FILEPATH, 204) -
-		           ANIMAL_FLEE_POSITION_SPREAD / 2;
-		offset.z = side.z * distance + GRand::GameFloatRand(ANIMAL_FLEE_POSITION_SPREAD, FILEPATH, 205) -
-		           ANIMAL_FLEE_POSITION_SPREAD / 2;
+		offset.x =
+			side.x * distance + (GAME_FLOAT_RAND(204, ANIMAL_FLEE_POSITION_SPREAD)) - ANIMAL_FLEE_POSITION_SPREAD / 2;
+		offset.z =
+			side.z * distance + (GAME_FLOAT_RAND(205, ANIMAL_FLEE_POSITION_SPREAD)) - ANIMAL_FLEE_POSITION_SPREAD / 2;
 		if (side.z * away.z + side.x * away.x >= 0.0f)
 		{
 			pos->SetMetersX(pos->MetersX() + offset.x);
-			pos->SetMetersZ(pos->MetersZ() + offset.z);
+			pos->SetMetersZ((double)pos->MetersZ() + offset.z);
 		}
 		else
 		{
-			pos->SetMetersX(pos->MetersX() - offset.x);
-			pos->SetMetersZ(pos->MetersZ() - offset.z);
+			pos->SetMetersX(pos->MetersX() + (-offset.x));
+			pos->SetMetersZ((double)pos->MetersZ() + (-offset.z));
 		}
 		return;
 	}

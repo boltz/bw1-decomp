@@ -3,15 +3,14 @@
 #include <stdlib.h>  /* For atol, malloc, free */
 #include <string.h>  /* For memset, strcpy */
 
-#include <Lionhead/LHFile/ver3.0/LHReleasedFile.h> /* For LHReleasedFile */
-
 #include "LHAudioLog.h"
+
+#include <LHReleasedFile.h> /* For LHReleasedFile */
+
 #include "LH_AudioBank.h"
 #include "LH_BankSample.h"
 #include "LH_MusicPlayOptions.h"
 #include "MPGAudioDecoder.h"
-
-#define FILEPATH LH_AUDIO_SOURCE_DIRECTORY "LHAudioMusic.cpp"
 
 #define LH_MUSIC_MARKER_START            '!'
 #define LH_MUSIC_MARKER_NAME_LENGTH      0x20
@@ -254,7 +253,7 @@ bool32_t LH_AudioSystem::LHMusicOpen()
 	music_system = this;
 	if (MusicInstalled)
 	{
-		LH_LOG_ERROR_CODE(LH_AUDIO_ERROR_MUSIC_OPEN_ALREADY_INSTALLED, 233);
+		LH_LOG_ERROR_CODE(233, LH_AUDIO_ERROR_MUSIC_OPEN_ALREADY_INSTALLED);
 		return false;
 	}
 
@@ -1054,7 +1053,7 @@ static bool32_t decompress_it(MPGAudioDecoder* decoder, char* input, int input_l
 			break;
 		}
 		// clang-format off
-		LH_ASSERT(output<decompressed->raw_data+input_length*12, "overrun detected", 1161);
+		LH_ASSERT(1161, output<decompressed->raw_data+input_length*12, "overrun detected");
 		// clang-format on
 	}
 

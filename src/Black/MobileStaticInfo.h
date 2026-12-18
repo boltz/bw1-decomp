@@ -4,6 +4,8 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t, uint8_t */
 
+#include <chlasm/Enum.h> /* For enum MOBILE_STATIC_INFO */
+
 #include "MultiMapFixedInfo.h" /* For struct GMultiMapFixedInfo */
 #include "InfoLoaders.h"       /* For INFO_DATA_BLOCK */
 
@@ -16,16 +18,20 @@ class GObjectInfo;
 class GMobileStaticInfo : public GMultiMapFixedInfo
 {
 public:
-	uint8_t field_0x120[0xc];
+	MESH_LIST          MeshId; /* 0x120 */
+	float              MaxScale;
+	MOBILE_STATIC_INFO BaseOnlyType;
 
 	// Override methods
 
-	// BW1W120 00608560 BW1M119 013c6550
-	virtual ~GMobileStaticInfo();
-	// BW1W120 006084f0 BW1M119 013c9000
-	virtual GBaseInfo* GetBaseInfo(uint32_t& param_1);
 	// BW1W120 006084e0 BW1M119 01052a20
-	virtual MESH_LIST GetMesh() const;
+	virtual MESH_LIST GetMesh() const { return MeshId; }
+	// BW1W120 006084f0 BW1M119 013c9000
+	virtual GBaseInfo* GetBaseInfo(uint32_t& info_count)
+	{
+		info_count = MOBILE_STATIC_INFO_LAST;
+		return Infos;
+	}
 
 	// Static data
 
@@ -38,8 +44,8 @@ public:
 	static GMobileStaticInfo* GetInfo() { return Infos; }
 
 	// TODO(#377): The original declared this class in MobileStatic.h.
-	INFO_DATA_BLOCK(field_0x120, field_0x120)
-	INFO_DERIVED_LOADERS(GMultiMapFixedInfo, "MobileStatic.h", 21)
+	INFO_DATA_BLOCK(MeshId, BaseOnlyType)
+	INFO_DERIVED_LOADERS(21, "MobileStatic.h", GMultiMapFixedInfo)
 };
 
 #endif /* BW1_DECOMP_MOBILE_STATIC_INFO_INCLUDED_H */

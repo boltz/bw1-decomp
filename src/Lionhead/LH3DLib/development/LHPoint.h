@@ -16,9 +16,7 @@ struct Point2D
 	// BW1W120 inlined BW1M119 inlined
 	Point2D() {}
 	// BW1W120 inlined BW1M119 inlined
-	Point2D(float x, float y) : x(x), y(y) {}
-	// BW1W120 inlined BW1M119 inlined
-	Point2D(int x, int y);
+	Point2D(float x, float y);
 	// BW1W120 00468480 BW1M119 010eb810
 	Point2D(const Point2D& other) : x(other.x), y(other.y) {}
 
@@ -89,10 +87,20 @@ struct Point2D
 	bool32_t operator==(const Point2D& other) { return x == other.x && y == other.y; }
 	// BW1W120 0086fd00 BW1M119 01086c70 (LHCombined Release)
 	float GetHeading() const;
+	// BW1W120 0086fd50 BW1M119 01086bd0 (LHCombined Release)
+	float GetSize() const;
 	// BW1W120 0086fd70 BW1M119 01086b10 (LHCombined Release)
 	void SetSize(float size);
+	// BW1W120 0086fda0 BW1M119 01086ac0 (LHCombined Release)
+	float GetSizeSq() const;
+	// BW1W120 0086fe80 BW1M119 01086610 (LHCombined Release)
+	float MakeUnit();
 	// BW1W120 0086fdc0 BW1M119 01086a00 (LHCombined Release)
-	float GetRange(const Point2D& param_1) const;
+	float GetRange(const Point2D& other) const;
+#ifndef VERSION_BW1W100
+	// BW1W120 0086fdf0 BW1M119 010866d0 (LHCombined Release)
+	void GetReflectedPoint(Point2D& reflected, const Point2D& line_start, const Point2D& line_end);
+#endif
 };
 
 struct LHPoint
@@ -168,7 +176,7 @@ struct LHPoint
 	LHPoint operator*(float rhs) const { return LHPoint(x * rhs, y * rhs, z * rhs); }
 	// BW1W120 inlined BW1M119 010ef580
 	float operator*(const LHPoint& other) const { return x * other.x + y * other.y + z * other.z; }
-	// BW1W120 inlined BW1M119 inlined
+	// BW1W120 004605f0 BW1M119 01047450
 	LHPoint operator+(const LHPoint& rhs) const { return LHPoint(x + rhs.x, y + rhs.y, z + rhs.z); }
 	// BW1W120 0044cf90 BW1M119 01043e00
 	LHPoint operator-(const LHPoint& rhs) const { return LHPoint(x - rhs.x, y - rhs.y, z - rhs.z); }
@@ -178,14 +186,16 @@ struct LHPoint
 	{
 		return LHPoint(y * rhs.z - z * rhs.y, z * rhs.x - x * rhs.z, x * rhs.y - y * rhs.x);
 	}
-	// BW1W120 inlined BW1M119 inlined
-	bool operator==(const LHPoint& other) const { return x == other.x && y == other.y && z == other.z; }
+	// BW1W120 00460640 BW1M119 inlined
+	bool32_t operator==(const LHPoint& other) const { return x == other.x && y == other.y && z == other.z; }
 	// BW1W120 inlined BW1M119 inlined
 	float DotProductInline(const LHPoint& other) const { return z * other.z + y * other.y + x * other.x; }
 	// BW1W120 inlined BW1M119 inlined
 	float GetNormSq() const { return sqrt(GetNorm()); }
 	// BW1W120 inlined BW1M119 inlined
 	float GetNorm() const { return DotProductInline(*this); }
+	// BW1W120 inlined BW1M119 inlined
+	float GetSquareNorm() const { return (z) * (z) + (y) * (y) + (x) * (x); }
 	// BW1W120 004a1ba0 BW1M119 01005cc0
 	float GetNorme() const
 	{
@@ -195,11 +205,11 @@ struct LHPoint
 		return sqrt(px * px + py * py + pz * pz);
 	}
 	// BW1W120 00677d40 BW1M119 0101fdf0
-	void Set(float _x, float _y, float _z)
+	void Set(float x, float y, float z)
 	{
-		x = _x;
-		y = _y;
-		z = _z;
+		this->x = x;
+		this->y = y;
+		this->z = z;
 	}
 	// BW1W120 inlined BW1M119 01032ed0
 	void Set(const LHPoint& other)
@@ -240,6 +250,21 @@ struct LHPoint
 			*this *= size / (float)sqrt(x * x + y * y + z * z);
 		}
 	}
+	// Inliner IL size: 127
+	// BW1W120 inlined BW1M119 inlined
+	void SetLength(float length)
+	{
+		float px = x;
+		float py = y;
+		float pz = z;
+		if (px != 0.0f || py != 0.0f || pz != 0.0f)
+		{
+			float scale = length / (float)sqrt(pz * pz + py * py + px * px);
+			x = scale * px;
+			y = scale * py;
+			z = scale * pz;
+		}
+	}
 	// BW1W120 00460710 BW1M119 inlined
 	float Normalise()
 	{
@@ -257,7 +282,29 @@ struct LHPoint
 		z = scale * pz;
 		return length;
 	}
-	// BW1W120 inlined BW1M119 inlined
+	// Inliner IL size: 142
+	// BW1W120 inlined BW1M119 0108a7a0 (LHCombined Release)
+	float Normalize()
+	{
+		float px = x;
+		float py = y;
+		float pz = z;
+		float length;
+		if (px == 0.0f && py == 0.0f && pz == 0.0f)
+		{
+			length = 0.0f;
+		}
+		else
+		{
+			length = sqrt(pz * pz + py * py + px * px);
+			float scale = 1.0f / length;
+			x = scale * px;
+			y = scale * py;
+			z = scale * pz;
+		}
+		return length;
+	}
+	// BW1W120 00449de0 BW1M119 inlined
 	float GetDistance(const LHPoint& other) const
 	{
 		float dx = x - other.x;
@@ -311,5 +358,7 @@ struct LHPoint
 		}
 	}
 };
+
+#include "Point2DInline.h"
 
 #endif /* BW1_DECOMP_LH_POINT_INCLUDED_H */

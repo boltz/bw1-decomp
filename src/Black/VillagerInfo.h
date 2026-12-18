@@ -17,10 +17,12 @@ class GBaseInfo;
 class GObjectInfo;
 struct DiscipleInfo;
 
-struct AgeToScale
-{
-	float values[20];
-};
+#define VILLAGER_INFOS_PER_TRIBE (VILLAGER_INFO_AFRICAN_HOUSEWIFE_FEMALE - VILLAGER_INFO_CELTIC_HOUSEWIFE_FEMALE)
+
+#ifdef VERSION_BW1W100
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) - 1)
+#endif
 
 class GVillagerInfo : public GLivingInfo
 {
@@ -156,7 +158,10 @@ public:
 	// TODO(#377): The original declared this class in Villager.h.
 	// Out of line: LoadBinary at 0042e2a0, Load at 0042e190.
 	INFO_DATA_BLOCK(TribeType, MissionaryImpressiveValue)
-	INFO_DERIVED_LOADERS(GLivingInfo, "Villager.h", 124)
+	INFO_DERIVED_LOADERS(124, "Villager.h", GLivingInfo)
 };
+
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) (line)
 
 #endif /* BW1_DECOMP_VILLAGER_INFO_INCLUDED_H */

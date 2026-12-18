@@ -13,13 +13,16 @@ class Base;
 class GameThing;
 class Object;
 
+#define TIGER_LAIR_WATER_MAX_DISTANCE  500.0f
+#define TIGER_LAIR_FOREST_MAX_DISTANCE 1000.0f
+
 class Tiger : public Lion
 {
 public:
 	// Override methods
 
 	// BW1W120 00421470 BW1M119 01181190
-	virtual uint32_t CalculeLairPos();
+	virtual void CalculeLairPos();
 	// BW1W120 0041c360 BW1M119 01178650
 	virtual uint32_t MoveAnimation();
 	// BW1W120 0041c3b0 BW1M119 011785d0
@@ -44,12 +47,23 @@ public:
 	virtual uint32_t LandedAnimation();
 	// BW1W120 0041c4a0 BW1M119 01178350
 	virtual uint32_t ThrownAnimation();
-	// BW1W120 00421430 BW1M119 01181150
-	virtual char* GetDebugText();
 	// BW1W120 00421420 BW1M119 01181120
-	virtual uint32_t GetSaveType();
+	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_TIGER; }
+	// BW1W120 00421430 BW1M119 01181150
+	virtual char* GetDebugText() { return "Animal: Tiger"; }
 	// BW1W120 0041c430 BW1M119 011783d0
 	virtual uint32_t StandAnimation();
+
+	// BW1W120 0041c440 BW1M119 null
+	uint32_t StartToSleepAnimation();
+	// BW1W120 0041c450 BW1M119 null
+	uint32_t FinishSleepingAnimation();
+	// BW1W120 0041c460 BW1M119 null
+	uint32_t StartToSitAnimation();
+	// BW1W120 0041c470 BW1M119 null
+	uint32_t FinishSittingAnimation();
+	// BW1W120 0041c480 BW1M119 null
+	uint32_t SitAnimation();
 
 	// BW1W120 inlined BW1M119 inlined
 	Tiger() {}

@@ -3,8 +3,8 @@
 
 #include <math.h> /* For log */
 
-#include <Lionhead/LH3DLib/development/ArenaLight.h>        /* For ArenaLight::g_cur_arena_light */
 #include <Lionhead/LH3DLib/development/InfluenceCircle.h>   /* For InfluenceCircle::g_b_valid */
+#include <Lionhead/LH3DLib/development/LH3DArena.h>         /* For g_b_end_sequence */
 #include <Lionhead/LH3DLib/development/LH3DCitadel.h>       /* For LH3DCitadel */
 #include <Lionhead/LH3DLib/development/LH3DComplexObject.h> /* For LH3DComplexObject */
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>        /* For LandCell::g_darkness_to_color */
@@ -19,6 +19,7 @@
 #include <Lionhead/LH3DLib/development/LH3DMath.h>          /* For TWO_PI */
 #include <Lionhead/LH3DLib/development/LH3DObjectCollide.h> /* For class LH3DObjectCollide */
 #include <Lionhead/LHLib/ver5.0/LHCollide.h>                /* For class NewCollide */
+#include <Lionhead/LH3DLib/development/RPHolder.h>          /* For RPHolder::AddObject */
 
 #include "Animal.h"
 #include "AnimalInfo.h"
@@ -68,14 +69,6 @@
 #include "TribeInfo.h"
 #include "WorshipSite.h"
 
-#if defined(VERSION_BW1W100)
-#define FILEPATH "C:\\dev\\black\\CitadelHeart.cpp"
-#elif defined(VERSION_BW1W110)
-#define FILEPATH "C:\\dev\\Black\\CitadelHeart.cpp"
-#else
-#define FILEPATH "C:\\dev\\MP\\Black\\CitadelHeart.cpp"
-#endif
-
 // TODO: The original emits the int constants below into .rdata although nothing references them; MSVC6 only
 // emits an unreferenced const int whose address is taken, so they are missing from this build.
 const float DestructionPlasmaStartTime = 0.0f;
@@ -116,8 +109,8 @@ const int   CreaturePenColourKey = 0x6e37;
 const float DestructionVolFXScale = 0.3f;
 const float DestructionVolFXUSpeed = 0.6f;
 const float DestructionVolFXVSpeed = 0.2f;
-const float DestructionVolFXField14 = 0.7f;
-const float DestructionVolFXField18 = 0.1f;
+const float DestructionVolFXTextureFracU = 0.7f;
+const float DestructionVolFXTextureFracV = 0.1f;
 const int   DestructionVolFXFrameCount = 20;
 const float ImpactDamageScale = 0.000005f;
 const float HeartRouteSize = 21.5f;
@@ -149,7 +142,6 @@ const float CollideSphereScale = 1.4f;
 #define CITADEL_LANTERN_1_X                (-2.3f)
 #define CITADEL_LANTERN_1_Z                (-13.4f)
 #define CITADEL_BEAM_ALPHA_SCALE           55.0f
-#define CITADEL_CAMERA_EXCLUSION_RADIUS    15.0f
 #define CITADEL_MIN_BUILT_FOR_PHYSICS      0.1
 #define MAX_IMPACT_DAMAGE                  0.2f
 #define CITADEL_DOOR_X                     (-13.82f)
@@ -208,8 +200,8 @@ static float DestructionSmokeTime = DestructionExplodeTime + DestructionSmokeDel
 static float DestructionEndTime = DestructionExplodeTime + DestructionEndDelay;
 static float DestructionVolFXStartTime = DestructionFadeStartTime;
 static float DestructionVolFXEndTime = DestructionExplodeTime + DestructionVolFXDelay;
-static float RouteAngleOffset = 3.83f;
-static float CollideAngleOffset = 3.83f;
+static float RouteAngleOffset = CITADEL_SECTOR_ANGLE_OFFSET;
+static float CollideAngleOffset = CITADEL_SECTOR_ANGLE_OFFSET;
 
 // BW1W120 00466560 BW1M119 inlined
 static float InRange(float min, float value, float max);
@@ -246,7 +238,7 @@ uint32_t LeashObj::InterfaceTap(GInterfaceStatus* status)
 		LEASH_TYPE type = LeashIndex != LEASH_TYPE_EVIL - 1
 		                      ? (LeashIndex == LEASH_TYPE_ROPE - 1 ? LEASH_TYPE_ROPE : LEASH_TYPE_GOOD)
 		                      : LEASH_TYPE_EVIL;
-		GGame::g_game->SetPacket(PACKET_TYPE_TEMPLE_LEASH, type, 0);
+		GGame::g_game->SetPacket(PACKET_TYPE_TEMPLE_LEASH, (unsigned short)type, (unsigned short)0);
 	}
 	return true;
 }
@@ -256,11 +248,11 @@ uint32_t LeashObj::GetOverwriteInteractableToolTip()
 	switch (LeashIndex)
 	{
 	case LEASH_TYPE_EVIL - 1:
-		return HELP_TEXT_TOOLTIP_78;
+		return HELP_TEXT_TOOLTIP_86;
 	case LEASH_TYPE_ROPE - 1:
-		return HELP_TEXT_TOOLTIP_80;
+		return HELP_TEXT_TOOLTIP_88;
 	default:
-		return HELP_TEXT_TOOLTIP_79;
+		return HELP_TEXT_TOOLTIP_87;
 	}
 }
 
@@ -301,7 +293,7 @@ TempleLeash::TempleLeash(LH3DObject* object, unsigned long player_number)
 		LHPoint pos;
 		object->GetExtraPos(i, &pos);
 		MapCoords coords(pos);
-		LeashObj* leash = new (FILEPATH, 204) LeashObj(coords, player_number);
+		LeashObj* leash = NEW(204) LeashObj(coords, player_number);
 		leashes[i] = leash;
 		leash->LeashIndex = i;
 		leash->temple_leash = this;
@@ -313,13 +305,13 @@ TempleLeash::TempleLeash(LH3DObject* object, unsigned long player_number)
 		leash->collar->SetMesh(CollarMeshes[i], NULL, NULL);
 		leash->collar->SetPosition(pos, 0.0f, 1.0f);
 		leash->collar->SetDynamicLighting(true);
-		leash->collar->SetAnimatedUV_1(0.0f, i ? i * CREATURE_PEN_COLLAR_V_STEP : CREATURE_PEN_COLLAR_V_FIRST);
+		leash->collar->SetAnimatedUV(0.0f, i ? i * CREATURE_PEN_COLLAR_V_STEP : CREATURE_PEN_COLLAR_V_FIRST);
 		leash->collar->SetNeedSorting(true);
 		leash->CollarUVOffset = Random(0.0f, 1.0f);
 		leash->CollarXSpin = Random(0.0f, TWO_PI);
 		leash->CollarZSpin = Random(0.0f, TWO_PI);
 		leash->SpriteFrame = Random(0.0f, CREATURE_PEN_SPRITE_FRAME_RANGE);
-		LH3DSprite* sprite = LH3DSprite::Create(1, 1);
+		LH3DSprite* sprite = LH3DSprite::Create(1, true);
 		leash->sprite = sprite;
 		sprite->SetMaterial(g_smoke_mat);
 		sprite->SetSize(2.0f);
@@ -372,7 +364,7 @@ void CitadelHeart::CreateLeashes()
 {
 	if (leashes == NULL)
 	{
-		leashes = new (FILEPATH, 296) TempleLeash(Object::Get3DObjectForPSys(), GetPlayer()->player_number);
+		leashes = NEW(296) TempleLeash(Object::Get3DObjectForPSys(), GetPlayer()->player_number);
 	}
 }
 
@@ -501,7 +493,7 @@ void CitadelHeart::SetToZero()
 CitadelHeart* CitadelHeart::Create(const MapCoords& coords, const GCitadelHeartInfo* info, Citadel* citadel,
                                    float y_angle, float scale, float food, int wood)
 {
-	CitadelHeart* heart = new (FILEPATH, 463) CitadelHeart(coords, info, citadel, y_angle, scale, food, wood);
+	CitadelHeart* heart = NEW(463) CitadelHeart(coords, info, citadel, y_angle, scale, food, wood);
 	if (heart != NULL)
 	{
 		heart->CallVirtualFunctionsForCreation(coords);
@@ -525,7 +517,7 @@ CitadelHeart* CitadelHeart::CreateTownHeart(const MapCoords& coords, const GCita
 		citadel = player->citadel.Get();
 		if (citadel == NULL)
 		{
-			citadel = new (FILEPATH, 489) Citadel(coords, GCitadelInfo::GetInfo(), player);
+			citadel = NEW(489) Citadel(coords, GCitadelInfo::GetInfo(), player);
 		}
 	}
 	CitadelHeart* heart = Create(coords, info, citadel, y_angle, scale, food, wood);
@@ -626,7 +618,7 @@ WorshipSite* CitadelHeart::CreateBuiltWorshipSite(const MapCoords& coords, const
 
 Flock* CitadelHeart::CreateAlignmentFlock(const MapCoords& coords, GPlayer* player)
 {
-	Flock* flock = new (FILEPATH, 615)
+	Flock* flock = NEW(615)
 		Flock(coords, (const GFlockInfo*)&GContainerInfo::Definitions[CONTAINER_INFO_FLOCK], player, FLOCK_MAGIC);
 	flock->DomainRadius = ALIGNMENT_FLOCK_DOMAIN_RADIUS;
 	flock->FlockDistance = ALIGNMENT_FLOCK_DISTANCE;
@@ -704,14 +696,13 @@ PlannedMultiMapFixed* CitadelHeart::ConvertToPlanned()
 	if (town != NULL)
 	{
 		PlannedTownCitadelHeart* planned =
-			new (FILEPATH, 709) PlannedTownCitadelHeart(Pos, GetInfo(), town, GetYAngle(), GetScale());
+			NEW(709) PlannedTownCitadelHeart(Pos, GetInfo(), town, GetYAngle(), GetScale());
 		planned->FootpathLink.Set(FootpathLink);
 		FootpathLink = NULL;
 		ToBeDeleted(false);
 		return planned;
 	}
-	PlannedCitadelHeart* planned =
-		new (FILEPATH, 717) PlannedCitadelHeart(Pos, GetInfo(), citadel.Get(), GetYAngle(), GetScale());
+	PlannedCitadelHeart* planned = NEW(717) PlannedCitadelHeart(Pos, GetInfo(), citadel.Get(), GetYAngle(), GetScale());
 	ToBeDeleted(false);
 	return planned;
 }
@@ -900,7 +891,7 @@ void CitadelHeart::DestructionSequenceProcess()
 				float speed = GJUtils::Linterp(DestructionPlasmaStartSpeed, DestructionPlasmaEndSpeed, t);
 				float alpha = GJUtils::Linterp(DestructionPlasmaStartAlpha, DestructionPlasmaEndAlpha, t);
 				DestructionPlasmaContainer->AddTarget(
-					new (FILEPATH, 997) UR_PlasmaInf(start, end, startNormal, endNormal, width, speed, alpha));
+					NEW(997) UR_PlasmaInf(start, end, startNormal, endNormal, width, speed, alpha));
 			}
 		}
 	}
@@ -948,8 +939,7 @@ void CitadelHeart::DestructionSequenceProcess()
 		GParticleContainer* smoke = GParticleContainer::CreateSpotVisualWithSpecifiedDuration(
 			Pos, SPOT_VISUAL_EVIL_SMOKE, 1.0f,
 			GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(
-				(GRand::GameFloatRand(DESTRUCTION_SMOKE_RANDOM_DURATION, FILEPATH, 1046) +
-		         DESTRUCTION_SMOKE_MIN_DURATION) *
+				(GAME_FLOAT_RAND(1046, DESTRUCTION_SMOKE_RANDOM_DURATION) + DESTRUCTION_SMOKE_MIN_DURATION) *
 				DestructionSmokeDuration),
 			NULL);
 		if (smoke != NULL)
@@ -996,7 +986,7 @@ uint32_t CitadelHeart::Process()
 
 void CitadelHeart::DrawLantern()
 {
-	if (entrance != NULL && ((LH3DCitadel*)Game3dObject)->Stage > CITADEL_LANTERN_MIN_STAGE)
+	if (entrance != NULL && ((LH3DCitadel*)Game3dObject)->Life > CITADEL_LANTERN_MIN_STAGE)
 	{
 		if (entrance->lanterns[0] == NULL)
 		{
@@ -1028,7 +1018,7 @@ void CitadelHeart::DrawLantern()
 void CitadelHeart::DrawCreaturePen()
 {
 	Creature* creature = GetPlayer() != NULL ? GetPlayer()->GetCreature() : NULL;
-	if (((LH3DCitadel*)Game3dObject)->Stage == 1.0f && creature != NULL)
+	if (((LH3DCitadel*)Game3dObject)->Life == 1.0f && creature != NULL)
 	{
 		int        i = 0;
 		LEASH_TYPE types[LEASH_TYPE_LAST] = {LEASH_TYPE_EVIL, LEASH_TYPE_ROPE, LEASH_TYPE_GOOD};
@@ -1048,8 +1038,8 @@ void CitadelHeart::DrawCreaturePen()
 			Wrap(leash->CollarZSpin, TWO_PI);
 			leash->CollarUVOffset += CreaturePenUVSpeed * dt;
 			Wrap(leash->CollarUVOffset, 1.0f);
-			leash->collar->SetAnimatedUV_1(leash->CollarUVOffset,
-			                               i != 0 ? i * CREATURE_PEN_COLLAR_V_STEP : CREATURE_PEN_COLLAR_V_FIRST);
+			leash->collar->SetAnimatedUV(leash->CollarUVOffset,
+			                             i != 0 ? i * CREATURE_PEN_COLLAR_V_STEP : CREATURE_PEN_COLLAR_V_FIRST);
 			leash->collar->matrix = leash->Game3dObject->matrix;
 			LHMatrix rotation;
 			rotation.SetYXZMatrixOnly(0.0f, leash->CollarXSpin, leash->CollarZSpin);
@@ -1070,7 +1060,7 @@ void CitadelHeart::DrawCreaturePen()
 				}
 				leash->sprite->colour = (alpha << 24) | 0xc18119;
 				leash->sprite->material = g_smoke_additif_mat;
-				LHMatrix handMatrix = *hand->Matrix0x80;
+				LHMatrix handMatrix = *hand->BoneMatrices;
 				float    yAngle;
 				float    xAngle;
 				float    zAngle;
@@ -1152,8 +1142,8 @@ void CitadelHeart::DrawDestruction()
 			VolFX->SetColorSpecular(colour, 0x141414);
 			VolFX->SetUSpeed(DestructionVolFXUSpeed);
 			VolFX->SetVSpeed(DestructionVolFXVSpeed);
-			VolFX->SetField14(DestructionVolFXField14);
-			VolFX->SetField18(DestructionVolFXField18);
+			VolFX->SetTextureFracU(DestructionVolFXTextureFracU);
+			VolFX->SetTextureFracV(DestructionVolFXTextureFracV);
 			float intensity = LinterpTable(DestructionVolFXTimes, DestructionVolFXIntensities,
 			                               DESTRUCTION_VOL_FX_STAGES, GetDestructionTime()) *
 			                  pulse;
@@ -1165,7 +1155,7 @@ void CitadelHeart::DrawDestruction()
 	if (DestructionStarted && GetDestructionTime() > DestructionSpecularStartTime)
 	{
 		float fade = (GetDestructionTime() - DestructionSpecularStartTime) / DestructionSpecularFadeInDuration;
-		fade = (fade > 0.0f ? min(fade, 1.0f) : 0.0f) * pulse;
+		fade = CLAMPED(fade, 0.0f, 1.0f) * pulse;
 		uint8_t       level = (uint8_t)GJUtils::Linterp(DestructionMinSpecular, DestructionMaxSpecular, fade);
 		unsigned long colour = GetPlayer()->GetPlayerColour();
 		SetSpecularColor((colour & 0xff000000) | ((((colour & 0xff0000) * level) >> 8) & 0xff0000) |
@@ -1178,22 +1168,22 @@ void CitadelHeart::DrawNow()
 	Game3DObject* object = Game3dObject;
 	unsigned long color = DrawColour;
 	object->CombineColorFromPos(color, GetSpecularColor());
-	if (ArenaLight::g_cur_arena_light != NULL)
+	if (g_b_end_sequence)
 	{
 		LH3DColor faded(object->color);
-		float     value = GJUtils::Linterp((float)faded.r, 255.0f, ArenaLight::g_land_fade);
+		float     value = GJUtils::Linterp((float)faded.r, 255.0f, g_b_end_sequence_dark);
 		if (value > 255.0f)
 		{
 			value = 255.0f;
 		}
 		faded.r = (uint8_t)value;
-		value = GJUtils::Linterp((float)faded.g, 255.0f, ArenaLight::g_land_fade);
+		value = GJUtils::Linterp((float)faded.g, 255.0f, g_b_end_sequence_dark);
 		if (value > 255.0f)
 		{
 			value = 255.0f;
 		}
 		faded.g = (uint8_t)value;
-		value = GJUtils::Linterp((float)faded.b, 255.0f, ArenaLight::g_land_fade);
+		value = GJUtils::Linterp((float)faded.b, 255.0f, g_b_end_sequence_dark);
 		if (value > 255.0f)
 		{
 			value = 255.0f;
@@ -1213,8 +1203,7 @@ void CitadelHeart::DrawNow()
 		props.cull = false;
 		GJUtils::SetMaterialProperties(object->GetMesh(), props);
 		object->SetDrawWithGlobalAlpha(true);
-		object->SetSnowlevel(
-			((alpha - 128) * object->SnowLevel) >> 7 > 0 ? min(((alpha - 128) * object->SnowLevel) >> 7, 255) : 0);
+		object->SetSnowlevel(CLAMPED(((alpha - 128) * object->SnowLevel) >> 7, 0, 255));
 	}
 	DrawDestruction();
 	if (!DestructionStarted || DestructionTime <= DestructionFlashEndTime)
@@ -1302,11 +1291,11 @@ void CitadelHeart::CallVirtualFunctionsForCreation(const MapCoords& coords)
 		InitialiseIsFixedForMapList();
 		if (entrance == NULL)
 		{
-			entrance = new (FILEPATH, 1504) CitadelEntrance(Pos, &GObjectInfo::Definitions[OBJECT_TYPE_TERRAIN]);
+			entrance = NEW(1504) CitadelEntrance(Pos, &GObjectInfo::Definitions[OBJECT_TYPE_TERRAIN]);
 		}
 		LH3DObject* object = LH3DObject::Create(LH3DObject::MORPHABLE);
 		entrance->Game3dObject = (Game3DObject*)object;
-		object->SetMesh((LH3DMesh*)Game3dObject->GetTempleEntrance(), NULL, NULL);
+		object->SetMesh(Game3dObject->GetTempleEntrance(), NULL, NULL);
 		SetPositionOnMap(entrance->Game3dObject, Pos, GetYAngle(), 1.0f);
 		object->UpdateMelting();
 		entrance->Heart = this;
@@ -1469,7 +1458,7 @@ MultiMapFixed* PlannedTownCitadelHeart::CreatePlannedNoFixedCheck(float food)
 		Citadel* citadel = player->citadel.Get();
 		if (citadel == NULL)
 		{
-			citadel = new (FILEPATH, 1812) Citadel(Pos, GCitadelInfo::GetInfo(), player);
+			citadel = NEW(1812) Citadel(Pos, GCitadelInfo::GetInfo(), player);
 		}
 		if (citadel != NULL)
 		{
@@ -1695,7 +1684,7 @@ void CitadelHeart::SetTransferedEffectSelf(bool show_effect)
 			endNormal *= -1.0f;
 			if (TransferContainer != NULL)
 			{
-				TransferContainer->AddTarget(new (FILEPATH, 2116) UR_PlasmaInf(
+				TransferContainer->AddTarget(NEW(2116) UR_PlasmaInf(
 					start, end, LHPoint(0.0f, 1.0f, 0.0f), endNormal, TransferedEffectPlasmaWidth,
 					TransferedEffectPlasmaSpeed, TransferedEffectPlasmaAlpha));
 			}
@@ -1743,7 +1732,7 @@ void CitadelHeart::SetTransferedEffectObject(Object* object, bool show_effect)
 				options.ZPos = soundPos.z;
 				options.Follow = false;
 				GGlobal::Global.audio->PlaySoundEffect(&options);
-				TransferContainer->AddTarget(new (FILEPATH, 2179) UR_PlasmaInf(
+				TransferContainer->AddTarget(NEW(2179) UR_PlasmaInf(
 					start, end, LHPoint(0.0f, 1.0f, 0.0f), LHPoint(0.0f, -1.0f, 0.0f), TransferedEffectPlasmaWidth,
 					TransferedEffectPlasmaSpeed, TransferedEffectPlasmaAlpha));
 			}
@@ -1822,8 +1811,8 @@ void CitadelHeart::ProcessTransferedDamageEffect()
 				options.Follow = false;
 				GGlobal::Global.audio->PlaySoundEffect(&options);
 			}
-			TransferContainer->AddTarget(new (FILEPATH, 2255) UR_PlasmaInf(start, end, startNormal, endNormal, width,
-			                                                               TransferedEffectPlasmaSpeed, alpha));
+			TransferContainer->AddTarget(
+				NEW(2255) UR_PlasmaInf(start, end, startNormal, endNormal, width, TransferedEffectPlasmaSpeed, alpha));
 		}
 	}
 }
@@ -1883,12 +1872,12 @@ void CitadelHeart::UpdateLeashes() {}
 
 BuildingSite* CitadelHeart::CreateBuildingSite()
 {
-	return new (FILEPATH, 2338) CitadelBuildingSite(this);
+	return NEW(2338) CitadelBuildingSite(this);
 }
 
 BuildingSite* PlannedCitadelHeart::CreateBuildingSite()
 {
-	return new (FILEPATH, 2344) CitadelBuildingSite(this);
+	return NEW(2344) CitadelBuildingSite(this);
 }
 
 CitadelEntrance::CitadelEntrance() : Heart(NULL)
@@ -1928,7 +1917,7 @@ uint32_t CitadelEntrance::InterfaceValidToTap(GInterfaceStatus* status)
 
 HELP_TEXT CitadelEntrance::GetQueryFirstEnumText()
 {
-	return (HELP_TEXT)HELP_TEXT_TAKE_AZTEC_VILLAGE_04;
+	return (HELP_TEXT)HELP_TEXT_CITADEL_GUIDE_03;
 }
 
 HELP_TEXT CitadelEntrance::GetQueryLastEnumText()
@@ -1939,17 +1928,16 @@ HELP_TEXT CitadelEntrance::GetQueryLastEnumText()
 void CitadelHeart::CreateCollideData()
 {
 	ReleaseCollideData();
-	CollideData = new (FILEPATH, 2413) NewCollide(Game3dObject);
+	CollideData = NEW(2413) NewCollide(Game3dObject);
 	if (CollideData->obj->IteratorList != NULL)
 	{
 		delete CollideData->obj->IteratorList;
 	}
-	CollideData->obj->IteratorList = new (FILEPATH, 2418) NewCollide::List(CITADEL_COLLIDE_OBJ_COUNT);
+	CollideData->obj->IteratorList = NEW(2418) NewCollide::List(CITADEL_COLLIDE_OBJ_COUNT);
 	LHMatrix matrix;
 	GetWorldMatrix(&matrix);
 	LHPoint centre = matrix.GetPos();
-	CollideData->obj->IteratorList->Add(new (FILEPATH, 2424)
-	                                        NewCollide::Obj(CollideRadius * CITADEL_COLLIDE_CORE_SCALE, &centre));
+	CollideData->obj->IteratorList->Add(NEW(2424) NewCollide::Obj(CollideRadius * CITADEL_COLLIDE_CORE_SCALE, &centre));
 	float angle = GetYAngle() + CollideAngleOffset;
 	float sphereRadius = CollideRadius * CITADEL_SECTOR_POINT_RADIUS_SCALE;
 	for (int i = 0; i < CITADEL_COLLIDE_SECTORS; i++)
@@ -1984,14 +1972,12 @@ void CitadelHeart::CreateCollideData()
 					float a = angle + (i == 0 ? CITADEL_SECTOR_ARM_ANGLE_3 : -CITADEL_SECTOR_ARM_ANGLE_3);
 					pos.Set(cos(a) * dist + centre.x, centre.y, sin(a) * dist + centre.z);
 				}
-				CollideData->obj->IteratorList->Add(new (FILEPATH, 2479)
-				                                        NewCollide::Obj(CollideSphereScale * sphereRadius, &pos));
+				CollideData->obj->IteratorList->Add(NEW(2479) NewCollide::Obj(CollideSphereScale * sphereRadius, &pos));
 			}
 			else if (j < 4)
 			{
 				pos.Set(dist * c + centre.x, centre.y, s * dist + centre.z);
-				CollideData->obj->IteratorList->Add(new (FILEPATH, 2487)
-				                                        NewCollide::Obj(CollideSphereScale * sphereRadius, &pos));
+				CollideData->obj->IteratorList->Add(NEW(2487) NewCollide::Obj(CollideSphereScale * sphereRadius, &pos));
 				dist += CollideRadius * CITADEL_SECTOR_STEP_SCALE;
 			}
 		}

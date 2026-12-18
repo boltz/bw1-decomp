@@ -7,7 +7,7 @@
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include <Lionhead/LHLib/ver5.0/LHCollide.h>
-#include <Lionhead/LHLib/ver5.0/RPFollow.h>
+#include <Lionhead/LH3DLib/development/RPFollow.h>
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For operator new(size_t, const char*, uint32_t) */
 
 #include "ColourConstants.h"    /* For White */
@@ -41,20 +41,9 @@
 #include "WorshipSite.h"
 
 #if defined(VERSION_BW1W100)
-#define FIXED_SOURCE_FILE "C:\\dev\\black\\Fixed.cpp"
-#define FIXED_LINE_SHIFT  1
-#elif defined(VERSION_BW1W110)
-#define FIXED_SOURCE_FILE "C:\\dev\\Black\\Fixed.cpp"
-#define FIXED_LINE_SHIFT  0
-#elif defined(VERSION_BW1WCI)
-#define FIXED_SOURCE_FILE "C:\\dev\\black\\Fixed.cpp"
-#define FIXED_LINE_SHIFT  0
-#elif defined(VERSION_BW1W130)
-#define FIXED_SOURCE_FILE "D:\\Work\\Games\\dd\\Black\\Fixed.cpp"
-#define FIXED_LINE_SHIFT  0
+#define FIXED_LINE_SHIFT 1
 #else
-#define FIXED_SOURCE_FILE "C:\\dev\\MP\\Black\\Fixed.cpp"
-#define FIXED_LINE_SHIFT  0
+#define FIXED_LINE_SHIFT 0
 #endif
 
 int MultiMapFixed::CompareMultiChilds(const void* first, const void* second)
@@ -484,6 +473,16 @@ void SingleMapFixed::CallVirtualFunctionsForCreation(const MapCoords& coords)
 	Object::CallVirtualFunctionsForCreation(coords);
 }
 
+static inline bool32_t IsUnavailable(const GameThing* thing)
+{
+	return (thing->Flags & GAME_THING_FLAG_UNAVAILABLE) != 0;
+}
+
+static inline bool32_t IsPSysFlying(const GameThing* thing)
+{
+	return (thing->Flags & GAME_THING_FLAG_PSYS_FLYING) != 0;
+}
+
 void MultiMapFixed::CallVirtualFunctionsForCreation(const MapCoords& coords)
 {
 	Create3DObject();
@@ -500,7 +499,7 @@ void MultiMapFixed::CallVirtualFunctionsForCreation(const MapCoords& coords)
 	}
 	InitialiseIsFixedForMapList();
 	AllocateMultiChild();
-	if (!IsInMagicHand() && !IsUnavailableOrFlying())
+	if (!IsInMagicHand() && !IsUnavailable(this) && !IsPSysFlying(this))
 	{
 		InsertMapObject();
 	}
@@ -515,7 +514,7 @@ void MultiMapFixed::AllocateMultiChild()
 {
 	NewCollideDescriptor descriptor(this);
 	MultiChildrenArray.capacity = descriptor.count;
-	MultiChildrenArray.array = new (FIXED_SOURCE_FILE, 739) MultiChild[descriptor.count];
+	MultiChildrenArray.array = NEW(739) MultiChild[descriptor.count];
 }
 
 SingleMapFixed::~SingleMapFixed()
@@ -644,7 +643,7 @@ bool32_t MultiMapFixed::AddFootpath(GFootpath* footpath)
 {
 	if (GetFootpathLink() == NULL)
 	{
-		FootpathLink = new (FIXED_SOURCE_FILE, 978 - FIXED_LINE_SHIFT) GFootpathLink();
+		FootpathLink = NEW(978 - FIXED_LINE_SHIFT) GFootpathLink();
 	}
 	GetFootpathLink()->AddFootpath(footpath);
 	return true;
@@ -839,7 +838,7 @@ uint32_t SingleMapFixed::ApplyThisToMapCoord(GInterfaceStatus* status, const Map
                                              GestureSystemPacketData* packet)
 {
 	ThrowObjectFromHand(status, false);
-	return OBJECT_APPLY_RESULT_THROWN;
+	return GAME_RETURNS_REMOVE_FROM_HAND;
 }
 
 void SingleMapFixed::InsertMapObjectToCell(MapCell* cell)
@@ -876,18 +875,18 @@ bool32_t MultiMapFixed::CreatureMustAvoid(Creature* creature)
 void SingleMapFixed::CreateCollideData()
 {
 	ReleaseCollideData();
-	CollideData = new (FIXED_SOURCE_FILE, 1279 - FIXED_LINE_SHIFT) NewCollide(Game3dObject);
+	CollideData = NEW(1279 - FIXED_LINE_SHIFT) NewCollide(Game3dObject);
 }
 
 void MultiMapFixed::CreateCollideData()
 {
 	ReleaseCollideData();
-	CollideData = new (FIXED_SOURCE_FILE, 1286 - FIXED_LINE_SHIFT) NewCollide(Game3dObject);
+	CollideData = NEW(1286 - FIXED_LINE_SHIFT) NewCollide(Game3dObject);
 }
 
 BuildingSite* MultiMapFixed::CreateBuildingSite()
 {
-	return new (FIXED_SOURCE_FILE, 1292 - FIXED_LINE_SHIFT) StandardBuildingSite(this);
+	return NEW(1292 - FIXED_LINE_SHIFT) StandardBuildingSite(this);
 }
 
 float MultiMapFixed::ReduceLife(float value, GPlayer* player)

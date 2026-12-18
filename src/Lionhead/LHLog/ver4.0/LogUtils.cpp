@@ -5,11 +5,13 @@
 #include "LHLogMacros.h"
 #include "LHRegistry.h"
 
-#define FILEPATH "LogUtils.cpp"
-
 #define LH_REGISTRY_VALUE_NAME_SIZE 128
 
-static HKEY CurrentKey = HKEY_CURRENT_USER;
+static HKEY  CurrentKey = HKEY_CURRENT_USER;
+static char* LHLogLibraryName = NULL;
+#if !defined(VERSION_BW1W120) && !defined(VERSION_BW1W130)
+static LHErrorCode* LHLogErrorCodes = NULL;
+#endif
 
 void LHRegistrySetCurrentKey(LH_REG_KEY_TYPE key_type)
 {
@@ -89,7 +91,7 @@ LH_RETURN RegistryRetrieveVal(char* key, char* value, uint8_t* data, unsigned lo
 	unsigned long bufferSize = *val_size;
 
 	// clang-format off
-	LH_ASSERT_FORCED(*val_size<10000, "Tim: Have you passed an uninitialised length to a registry routine?", 125);
+	LH_ASSERT_FORCED(125, *val_size<10000, "Tim: Have you passed an uninitialised length to a registry routine?");
 	// clang-format on
 
 	uint8_t*      buffer = (uint8_t*)malloc(*val_size);
@@ -106,14 +108,15 @@ LH_RETURN RegistryRetrieveVal(char* key, char* value, uint8_t* data, unsigned lo
 	char          name[LH_REGISTRY_VALUE_NAME_SIZE];
 	unsigned long nameSize;
 	unsigned long valueType;
-	for (unsigned long index = 0;; index++)
+	unsigned long index = 0;
+	while (true)
 	{
 		dataSize = bufferSize;
 		nameSize = sizeof(name);
 		LONG error = RegEnumValueA(hkey, index, name, &nameSize, NULL, &valueType, buffer, &dataSize);
 		if (error == ERROR_MORE_DATA)
 		{
-			uint8_t* largeBuffer = (uint8_t*)operator new(dataSize);
+			uint8_t* largeBuffer = new uint8_t[dataSize];
 			memset(largeBuffer, 0, dataSize);
 			error = RegEnumValueA(hkey, index, name, &nameSize, NULL, &valueType, largeBuffer, &dataSize);
 			if (error == ERROR_SUCCESS)
@@ -121,10 +124,10 @@ LH_RETURN RegistryRetrieveVal(char* key, char* value, uint8_t* data, unsigned lo
 				memcpy(buffer, largeBuffer, bufferSize);
 				if (_stricmp(name, value) == 0)
 				{
-					LH_LOG_ERROR(LH_LOG_CODE_ERROR, LHSPrintf("Registry value truncated %s %s\n", key, value), 155);
+					LH_LOG_ERROR(155, LH_LOG_CODE_ERROR, LHSPrintf("Registry value truncated %s %s\n", key, value));
 				}
 			}
-			operator delete(largeBuffer);
+			delete[] largeBuffer;
 			dataSize = bufferSize;
 		}
 
@@ -132,7 +135,7 @@ LH_RETURN RegistryRetrieveVal(char* key, char* value, uint8_t* data, unsigned lo
 		{
 			if (error != ERROR_NO_MORE_ITEMS && _stricmp(name, value) == 0)
 			{
-				LH_LOG_ERROR(LH_LOG_CODE_ERROR, LHSPrintf("Problem retrieving registry item %s %s\n", key, value), 165);
+				LH_LOG_ERROR(165, LH_LOG_CODE_ERROR, LHSPrintf("Problem retrieving registry item %s %s\n", key, value));
 			}
 			break;
 		}
@@ -146,6 +149,7 @@ LH_RETURN RegistryRetrieveVal(char* key, char* value, uint8_t* data, unsigned lo
 				break;
 			}
 		}
+		index++;
 	}
 	RegCloseKey(hkey);
 

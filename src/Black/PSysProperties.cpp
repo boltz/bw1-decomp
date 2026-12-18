@@ -1,24 +1,11 @@
 // The iostream initialisers precede the point, year-length and logarithm initialisers.
 #include <iostream>
 
-#include <Lionhead/LH3DLib/development/LHPoint.h>
-
-// The name is a guess, but not a free one. cl6 orders .bss by a hash of the symbol name, and
-// statics inside a namespace by the namespace's name, so <iostream>'s _Wios_init and _Ios_init
-// both sort as "std". The target needs this point after SecondsPerYear and ahead of them;
-// "PSysZeroPoint" sorted after them, "ParticleZeroPoint" sorts between. Renaming it will move it:
-// re-check this unit's .bss first.
-// BW1W120 00d4ed98 BW1M119 01b42abc
-static const LHPoint ParticleZeroPoint(0.0f, 0.0f, 0.0f);
+#include "ParticleConstants.h"
 
 #include "GameTimeConstants.h"
 
-// BW1W120 00d4ed90
-static float OneOverLogHalf = 1.0f / (float)log(0.5);
-
-// fabricated: an unreferenced 4-byte .bss slot at 0x00d4eda8, after the iostream guards and
-// ahead of the _Nilrefs COMDAT. Nothing names it; this name hashes after "std".
-static float unused;
+#include "HalfLifeConstants.h"
 
 #include "PSysProperties.h"
 
@@ -28,21 +15,11 @@ static float unused;
 #include "PSysEvents.h"        /* For the event conditions */
 #include "PSysFileData.h"      /* For class PSysFileData */
 #include "PSysRules.h"         /* For the concrete rules */
+#include "LandscapeCollide.h"
 
 #include <Lionhead/LHFile/ver3.0/LHOSFile.h>         /* For LHFileLength, LHLoadData */
-#include <Lionhead/LHFile/ver3.0/LHReleasedOSFile.h> /* For class LHReleasedOSFile */
+#include <LHALL/Released/Headers/LHReleasedOSFile.h> /* For class LHReleasedOSFile */
 #include <chlasm/ScriptEnums.h>
-#include <chlasm/ScriptEnumstwo.h>
-
-#if defined(VERSION_BW1W100) || defined(VERSION_BW1WCI)
-#define PSYS_PROPERTIES_FILE "C:\\dev\\black\\PSysProperties.cpp"
-#elif defined(VERSION_BW1W110)
-#define PSYS_PROPERTIES_FILE "C:\\dev\\Black\\PSysProperties.cpp"
-#elif defined(VERSION_BW1W130)
-#define PSYS_PROPERTIES_FILE "D:\\Work\\Games\\dd\\Black\\PSysProperties.cpp"
-#else
-#define PSYS_PROPERTIES_FILE "C:\\dev\\MP\\Black\\PSysProperties.cpp"
-#endif
 
 void PSysFileData::DefineProperties(PropertyList* list)
 {
@@ -1779,39 +1756,17 @@ void EventConditionParentFrameTime::DefineProperties(PropertyList* list)
 	list->AddIntegerProperty("StopFrame", &StopFrame, -1, 255);
 }
 
+inline LandscapeCollide::LandscapeCollide(PersistentOwner* owner) : AtomCollectionModifier(owner)
+{
+	Flags |= PSYS_MODIFIER_FLAGS_LANDSCAPE_COLLISION;
+	SendEvent = true;
+}
+
 void LandscapeCollide::DefineProperties(PropertyList* list)
 {
 	AtomCollectionModifier::DefineProperties(list);
 	list->AddBoolProperty("SendEvent", &SendEvent);
 }
-
-// fabricated
-// TODO: cl6 queues the template functions it emits after the last ordinary function by the
-// order in which non-template code names them. In the target, std::string's default constructor
-// (BW1W120 006c0f10) leads that queue, so some non-template code ahead of
-// RegisterParticleCreators names it directly; reaching it only through inlined map::operator[]
-// puts it after the _Tree helpers. The same IL also decides a register tie-break in
-// RegisterModifiers. This unreferenced helper (never emitted) stands in for the unknown original
-// reference. That tie-break also depends on how many symbols are declared before RegisterModifiers;
-// the parameters pad the count for each version.
-#if defined(VERSION_BW1W100)
-static std::string EmptyString(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7, int arg8,
-                               int arg9, int arg10, int arg11, int arg12, int arg13)
-{
-	std::string text[1];
-	return text[0];
-}
-#elif defined(VERSION_BW1W130) || defined(VERSION_BW1WCI)
-static void EmptyString(int arg0, int arg1, int arg2, int arg3, int arg4)
-{
-	std::string text;
-}
-#else
-static void EmptyString(int arg0)
-{
-	std::string text;
-}
-#endif
 
 bool PSysFileData::LoadFromFile(PARTICLE_TYPE type, const char* filename)
 {
@@ -1822,7 +1777,7 @@ bool PSysFileData::LoadFromFile(PARTICLE_TYPE type, const char* filename)
 	{
 		uint32_t length;
 		LHFileLength(filename, &length);
-		char*    buffer = new (PSYS_PROPERTIES_FILE, 1996) char[length + 2];
+		char*    buffer = NEW(1996) char[length + 2];
 		uint32_t read = 0;
 		if (LHLoadData((char*)filename, buffer, length, &read))
 		{
@@ -1859,7 +1814,7 @@ bool32_t PSysFileData::SaveToFile(const char* filename)
 	}
 	{
 		LHReleasedOSFile file;
-		if (file.Open(filename, LH_FILE_MODE_READ_WRITE) != LH_FILE_RESULT_OK)
+		if (file.Open(filename, LH_FILE_NEW) != LH_FILE_RESULT_OK)
 		{
 			return false;
 		}
@@ -1885,7 +1840,7 @@ bool32_t PSysFileData::SaveAsCode(const char* filename)
 	}
 	{
 		LHReleasedOSFile file;
-		if (file.Open(filename, LH_FILE_MODE_READ_WRITE) != LH_FILE_RESULT_OK)
+		if (file.Open(filename, LH_FILE_NEW) != LH_FILE_RESULT_OK)
 		{
 			return false;
 		}
@@ -1904,11 +1859,11 @@ bool32_t PSysFileData::SaveAsCode(const char* filename)
 #define DECLARE_PARTICLE_CREATOR(CLASS, LINE)                                                                          \
 	static Persistent* StaticCreate_##CLASS(PersistentOwner* owner)                                                    \
 	{                                                                                                                  \
-		return new (PSYS_PROPERTIES_FILE, LINE) CLASS(owner);                                                          \
+		return NEW(LINE) CLASS(owner);                                                                                 \
 	}                                                                                                                  \
 	static ParticleCreator* PCreator_##CLASS(PersistentOwner* owner)                                                   \
 	{                                                                                                                  \
-		return new (PSYS_PROPERTIES_FILE, LINE) CLASS(owner);                                                          \
+		return NEW(LINE) CLASS(owner);                                                                                 \
 	}
 
 #define REGISTER_PARTICLE_CREATOR(CLASS)                                                                               \
@@ -1954,11 +1909,11 @@ void RegisterPersistent::RegisterParticleCreators()
 #define DECLARE_CONDITION(CLASS, LINE)                                                                                 \
 	static Persistent* StaticCreate_##CLASS(PersistentOwner* owner)                                                    \
 	{                                                                                                                  \
-		return new (PSYS_PROPERTIES_FILE, LINE) CLASS(owner);                                                          \
+		return NEW(LINE) CLASS(owner);                                                                                 \
 	}                                                                                                                  \
 	static TEventCondition* ConditionCreate_##CLASS(PersistentOwner* owner)                                            \
 	{                                                                                                                  \
-		return new (PSYS_PROPERTIES_FILE, LINE) CLASS(owner);                                                          \
+		return NEW(LINE) CLASS(owner);                                                                                 \
 	}
 
 #define REGISTER_CONDITION(CLASS)                                                                                      \
@@ -2020,11 +1975,11 @@ void RegisterPersistent::RegisterConditions()
 #define DECLARE_FLOAT_PROVIDER(CLASS, LINE)                                                                            \
 	static Persistent* StaticCreate_##CLASS(PersistentOwner* owner)                                                    \
 	{                                                                                                                  \
-		return new (PSYS_PROPERTIES_FILE, LINE) CLASS(owner);                                                          \
+		return NEW(LINE) CLASS(owner);                                                                                 \
 	}                                                                                                                  \
 	static FloatProvider* FloatProviderCreate_##CLASS(PersistentOwner* owner)                                          \
 	{                                                                                                                  \
-		return new (PSYS_PROPERTIES_FILE, LINE) CLASS(owner);                                                          \
+		return NEW(LINE) CLASS(owner);                                                                                 \
 	}
 
 #define REGISTER_FLOAT_PROVIDER(CLASS)                                                                                 \
@@ -2058,11 +2013,11 @@ void RegisterPersistent::RegisterFloatProviders()
 #define DECLARE_MODIFIER(CLASS, LINE)                                                                                  \
 	static Persistent* StaticCreate_##CLASS(PersistentOwner* owner)                                                    \
 	{                                                                                                                  \
-		return new (PSYS_PROPERTIES_FILE, LINE) CLASS(owner);                                                          \
+		return NEW(LINE) CLASS(owner);                                                                                 \
 	}                                                                                                                  \
 	static AtomCollectionModifier* ModifierCreate_##CLASS(PersistentOwner* owner)                                      \
 	{                                                                                                                  \
-		return new (PSYS_PROPERTIES_FILE, LINE) CLASS(owner);                                                          \
+		return NEW(LINE) CLASS(owner);                                                                                 \
 	}
 
 #define REGISTER_MODIFIER(CLASS)                                                                                       \

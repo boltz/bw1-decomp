@@ -21,6 +21,7 @@ class GameThingWithPos;
 struct MapCoords;
 class Object;
 class Game3DObject;
+class Pot;
 class Scaffold;
 class ShowNeedsVisuals;
 class Villager;
@@ -36,7 +37,7 @@ public:
 	uint32_t                ProductionTimeLeft;
 	uint32_t                field_0xc8;
 	Game3DObject*           ScaffoldPreview;
-	uint32_t                field_0xd0;
+	Pot*                    WoodPile;
 	ShowNeedsVisuals*       NeedsVisuals;
 	LHListNode<Workshop>    next;
 	uint8_t                 ScaffoldSlots[0x4];
@@ -66,13 +67,13 @@ public:
 	// BW1W120 0077a330 BW1M119 0116a830
 	virtual void ResolveLoad();
 	// BW1W120 007792e0 BW1M119 0116cbc0
-	virtual bool32_t CanActAsAContainer(Creature* param_1);
+	virtual bool32_t CanActAsAContainer(Creature* creature);
 	// BW1W120 007792f0 BW1M119 0116cc10
-	virtual bool32_t IsStoragePit(Creature* param_1);
-	// BW1W120 007792c0 BW1M119 inlined
-	virtual uint32_t IsWorkshop_0();
-	// BW1W120 007792d0 BW1M119 inlined
-	virtual uint32_t IsWorkshop_1(Creature* param_1);
+	virtual bool32_t IsStoragePit(Creature* creature);
+	// BW1W120 007792c0 BW1M119 0116cb80
+	virtual bool32_t IsWorkshop();
+	// BW1W120 007792d0 BW1M119 0116cb40
+	virtual bool32_t IsWorkshop(Creature* creature);
 	// BW1W120 0077a6d0 BW1M119 01169f70
 	virtual BuildingSite* CreateBuildingSite();
 	// BW1W120 0077a610 BW1M119 0116a230
@@ -90,7 +91,7 @@ public:
 	// BW1W120 0077a650 BW1M119 0116a130
 	virtual bool32_t IsResourceStore(RESOURCE_TYPE param_1);
 	// BW1W120 00779f20 BW1M119 0116b080
-	virtual bool32_t DeleteObjectAndTakeResource(Object* param_1, GInterfaceStatus* param_2);
+	virtual bool32_t DeleteObjectAndTakeResource(Object* object, GInterfaceStatus* status);
 	// BW1W120 0077a680 BW1M119 0116a030
 	virtual bool32_t DoCreatureMimicAfterAddingResource(RESOURCE_TYPE param_1, GInterfaceStatus& param_2);
 
@@ -105,8 +106,12 @@ public:
 
 	// Non-virtual methods
 
+	// BW1W120 00779690 BW1M119 0116c070
+	MapCoords GetResourcePosAndYAngle(RESOURCE_TYPE type, unsigned long index, float* y_angle);
 	// BW1W120 00779af0 BW1M119 0116b890
 	int GetSpaceInStore();
+	// BW1W120 00779b20 BW1M119 0116b7d0
+	uint32_t GetWoodNeedToProduce();
 	// BW1W120 00779b60 BW1M119 0116b720
 	float GetDesireToBeSupplied();
 	// BW1W120 00779b90 BW1M119 0116b630

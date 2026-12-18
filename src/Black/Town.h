@@ -120,7 +120,7 @@ public:
 	float       worship_percentage;
 	int         WorshipCount;
 #ifdef VERSION_BW1WCI
-	uint32_t ci_field_0x5c8;
+	float InfluenceMultiplier;
 #endif
 	float    influence;
 	uint32_t NumVillagersOnWayToWorshipSite;
@@ -149,9 +149,9 @@ public:
 	TownStats                        stats;
 	MapCoords                        AreaMin;
 	MapCoords                        AreaMax;
-	Totem*                           totem;
+	LHPTR<Totem>                     totem;
 	Creche*                          creche;
-	Graveyard*                       graveyard;
+	LHPTR<Graveyard>                 graveyard;
 	LHListHead<Workshop>             WorkshopList;
 	LHListHead<Abode>                AbodeList;
 	Town*                            next;
@@ -168,7 +168,7 @@ public:
 	GameThing*                       NearestTown;
 	LHLinkedList<Object*>            playthings;
 	LHLinkedList<Animal*>            AnimalList;
-	WorshipSite*                     worship_site;
+	LHPTR<WorshipSite>               worship_site;
 	Playtime*                        playtime;
 	LHListHead<TownArtifact>         ArtifactList;
 	LHListHead<MissionaryControl>    MissionaryList;
@@ -226,7 +226,7 @@ public:
 	virtual char* GetDebugText() { return "Town:"; }
 
 	// BW1W120 00739970 BW1M119 015601d0
-	virtual void ToBeDeleted(int param_1);
+	virtual void ToBeDeleted(bool32_t delete_now);
 	// BW1W120 0073ff00 BW1M119 01553900
 	virtual float GetVillagerActivityDesire(Villager* villager);
 	// BW1W120 0073ff10 BW1M119 010975f0
@@ -273,12 +273,15 @@ public:
 	// Both return the full register. The member-function pointers are passed in the 16-byte general
 	// representation, so Town.cpp needs /vmg like Fixed.cpp.
 	// BW1W120 007412f0 BW1M119 01025f70
-	static bool32_t FindClearArea(MapCoords& result, MapCoords& pos, float param_3, float param_4, float radius,
-	                              int (Object::*callback)() const, Object* obj);
+	static bool32_t FindClearArea(MapCoords& result, MapCoords& pos, float spiral_radius, float spiral_increment,
+	                              float radius, int (Object::*callback)() const, Object* obj);
 	// BW1W120 007413d0 BW1M119 0103b1f0
 	static bool32_t CheckForClearArea(MapCoords& pos, float radius, int (Object::*callback)() const, Object* obj);
 	// BW1W120 0073fbd0 BW1M119 null
 	static void BuildNearestTownSitesCheat();
+
+	// BW1W120 00da2770 BW1M119 01b8577c
+	static uint32_t CheckSum;
 
 	// Constructors
 
@@ -291,7 +294,7 @@ public:
 #else
 	// BW1W120 00739350 BW1M119 01560de0
 	Town(const MapCoords& coords, const GTownInfo* info, GPlayer* player, TRIBE_TYPE tribe_type, char* name,
-	     unsigned long id, int param_7);
+	     unsigned long id, bool32_t zero_base_influence);
 #endif
 
 	// Non-virtual methods
@@ -304,7 +307,7 @@ public:
 	// BW1W120 inlined BW1M119 010732b0
 	uint32_t GetPopulation() const { return stats.NumChildren + stats.NumAdults; }
 	// BW1W120 inlined BW1M119 015594a0
-	Totem* GetTotem() { return totem; }
+	Totem* GetTotem() { return totem.Get(); }
 	// BW1W120 inlined BW1M119 010b7e50
 	TownCentre* GetTownCentre() { return town_centre; }
 	// BW1W120 007399a0 BW1M119 015600a0
@@ -419,6 +422,8 @@ public:
 	void AddBuildingSite(BuildingSite* site);
 	// BW1W120 0073b990 BW1M119 0155d970
 	void RemoveBuildingSite(BuildingSite* site);
+	// BW1W120 inlined BW1M119 inlined
+	void RemoveFlock(Flock* flock) { FlockList.Remove(flock, false); }
 	// BW1W120 0073ba20 BW1M119 0155d8a0
 	uint32_t RemoveBuildingSite(MultiMapFixed* site);
 	// BW1W120 0073ba70 BW1M119 0155d7f0
@@ -482,7 +487,7 @@ public:
 	// BW1W120 0073cf00 BW1M119 0155b040
 	bool32_t IsBuildingSiteValid(BuildingSite* site);
 	// BW1W120 0073cf60 BW1M119 01099850
-	BuildingSite* GetBestBuildingSite(const MapCoords& pos, int param_2);
+	BuildingSite* GetBestBuildingSite(const MapCoords& pos, bool32_t include_builder_not_needed);
 	// BW1W120 0073d030 BW1M119 0155ae60
 	void SetWorshipSite(WorshipSite* site);
 	// BW1W120 0073d080 BW1M119 0155ad60
@@ -582,26 +587,26 @@ public:
 	// BW1W120 004f2070 BW1M119 0127a8e0
 	void FillListWithMostImportantDesires(LHStack<TOWN_DESIRE_INFO, TOWN_DESIRE_INFO_LAST>& desires);
 	// BW1W120 0073e440 BW1M119 01558640
-	void VillagerDead(Villager* villager, DEATH_REASON reason, GPlayer* player, float param_4);
+	void VillagerDead(Villager* villager, DEATH_REASON reason, GPlayer* player, float damage);
 	// BW1W120 0073e4b0 BW1M119 01070000
 	float GetBeliefInNeutralPlayer();
 	// BW1W120 0073e4c0 BW1M119 01558470
-	PlannedMultiMapFixed* GetPlannedAtPos(const MapCoords& pos, float radius, int param_3);
+	PlannedMultiMapFixed* GetPlannedAtPos(const MapCoords& pos, float radius, bool32_t constructed_only);
 	// BW1W120 0073e560 BW1M119 01558380
 	static bool32_t ForceBuildingOfPlannedAtPos(const MapCoords& pos, float desire);
 	// BW1W120 0073e5e0 BW1M119 01069430
 	float GetTribalPower(TRIBE_TYPE tribe_type);
 	// BW1W120 0073e600 BW1M119 01558220
 	Villager* FindVillager(int(__cdecl* callback)(GameThingWithPos*, SCRIPT_OBJECT_TYPE, uint32_t),
-	                       SCRIPT_OBJECT_TYPE type, uint32_t param_3);
+	                       SCRIPT_OBJECT_TYPE type, uint32_t subtype);
 	// BW1W120 0073e670 BW1M119 01558130
 	float GetTownAndVillagerHealthTotal();
 	// BW1W120 0073e6e0 BW1M119 01558030
 	Animal* FindAnimal(int(__cdecl* callback)(GameThingWithPos*, SCRIPT_OBJECT_TYPE, uint32_t), SCRIPT_OBJECT_TYPE type,
-	                   uint32_t param_3);
+	                   uint32_t subtype);
 	// BW1W120 0073e720 BW1M119 null
 	Living* FindLiving(int(__cdecl* callback)(GameThingWithPos*, SCRIPT_OBJECT_TYPE, uint32_t), SCRIPT_OBJECT_TYPE type,
-	                   uint32_t param_3);
+	                   uint32_t subtype);
 	// BW1W120 0073e750 BW1M119 01557f20
 	FishFarm* FindBestFishFarm(Villager* villager, float* score);
 	// BW1W120 0073e7f0 BW1M119 01557e40
@@ -634,9 +639,9 @@ public:
 	// BW1W120 0073ffd0 BW1M119 01553750
 	bool IsSpaceForNewVillager();
 	// BW1W120 00740030 BW1M119 015535d0
-	float GetGameTurnResourceLastRemovedModifier(unsigned long param_1, RESOURCE_TYPE type);
+	float GetGameTurnResourceLastRemovedModifier(unsigned long player_number, RESOURCE_TYPE type);
 	// BW1W120 007400d0 BW1M119 01553540
-	void SetGameTurnResourceLastRemoved(unsigned long param_1, RESOURCE_TYPE type);
+	void SetGameTurnResourceLastRemoved(unsigned long player_number, RESOURCE_TYPE type);
 	// BW1W120 00740100 BW1M119 null
 	Abode* GetRandomAbode();
 	// BW1W120 00740140 BW1M119 null
@@ -646,7 +651,7 @@ public:
 	// BW1W120 007401d0 BW1M119 01553100
 	void RemoveWorkshop(Workshop* workshop);
 	// BW1W120 00740250 BW1M119 01552ff0
-	Workshop* GetBestWorkshop(MapCoords& pos, int param_2, int param_3);
+	Workshop* GetBestWorkshop(MapCoords& pos, int use_desire, int must_be_functional);
 	// BW1W120 00740300 BW1M119 01552f40
 	bool32_t IsScaffoldAwayFromWorkshops(Scaffold* scaffold);
 	// BW1W120 00740340 BW1M119 01552e90
@@ -663,7 +668,7 @@ public:
 	// BW1W120 007408b0 BW1M119 01007f30
 	MapCoords GetCongregationPos();
 	// BW1W120 00740b40 BW1M119 015520c0
-	Abode* FindAbodeNumber(ABODE_NUMBER number, float percent_built, int param_3);
+	Abode* FindAbodeNumber(ABODE_NUMBER number, float percent_built, bool32_t match_required);
 	// BW1W120 00740bb0 BW1M119 01552040
 	bool32_t IsAllowedToCreateWorshipSite();
 	// BW1W120 00740bf0 BW1M119 01551f20
@@ -671,7 +676,7 @@ public:
 	// BW1W120 00740c50 BW1M119 01551d80
 	MultiMapFixed* GetBestAttackObject(const MapCoords& pos);
 	// BW1W120 00740d60 BW1M119 01551d40
-	int GetDeathsFromWorshipping();
+	uint32_t GetDeathsFromWorshipping();
 	// BW1W120 00740d70 BW1M119 null
 	int GetDeaths(DEATH_REASON reason);
 	// BW1W120 00740d90 BW1M119 01551c30
@@ -711,7 +716,7 @@ public:
 	// BW1W120 00741920 BW1M119 015505f0
 	float GetBeliefAttackImportanceMultiplier(GPlayer* player);
 	// BW1W120 00741980 BW1M119 01550450
-	bool32_t GetHighestTownEffectMagicAndPhysical(float& highest, float& magic, float& physical);
+	bool GetHighestTownEffectMagicAndPhysical(float& highest, float& magic, float& physical);
 	// BW1W120 00741a70 BW1M119 01550310
 	void RemoveForest(Forest* forest);
 	// BW1W120 00741af0 BW1M119 015501a0
@@ -743,16 +748,94 @@ public:
 	void SetInStateOfEmergency();
 	// BW1W120 00747a40 BW1M119 01569350
 	int CalculateFoodSpareForWorship();
+	// BW1W120 00747a90 BW1M119 01569270
+	int CalculateActualAmountOfFood();
+	// BW1W120 0077d170 BW1M119 null
+	void ValidateWorshippingVillagers();
 	// BW1W120 00747c60 BW1M119 01569130
 	uint32_t CalculateActualNumberOfBuildings();
 	// BW1W120 00747c70 BW1M119 01569090
 	uint32_t CalculateDesiredNumberOfBuildings();
 	// BW1W120 00747ea0 BW1M119 01568b10
-	bool32_t GetBestRepairBuildingSite();
+	BuildingSite* GetBestRepairBuildingSite();
 	// BW1W120 007635d0 BW1M119 010158b0
 	static void DisplayHowImpressed();
 	// BW1W120 007489c0 BW1M119 0102c470
 	void Draw();
+	// BW1W120 00747de0 BW1M119 01056220
+	void ProcessTownRepairs();
+	// BW1W120 null BW1M119 010579a0
+	void ProcessTownNeeds();
+	// BW1W120 00747ff0 BW1M119 01061f00
+	float CalculateDesireForWood();
+	// BW1W120 007487b0 BW1M119 01062e60
+	float CalculateDesireForPlaytime();
+	// BW1W120 007488a0 BW1M119 01071d80
+	float CalculateDesireForProtection();
+	// BW1W120 007488b0 BW1M119 01071dc0
+	float CalculateDesireForMercy();
+	// BW1W120 00748210 BW1M119 01064480
+	float CalculateDesireForAbodes();
+	// BW1W120 00748330 BW1M119 01071f50
+	float CalculateDesireForCivicBuildings();
+	// BW1W120 00748320 BW1M119 010720f0
+	float CalculateDesireForSupplyWorship();
+	// BW1W120 00748430 BW1M119 010618c0
+	float CalculateDesireForChildren();
+	// BW1W120 00748640 BW1M119 0106b420
+	float CalculateDesireToBuild();
+	// BW1W120 00748690 BW1M119 01072140
+	float CalculateDesireForRain();
+	// BW1W120 007486a0 BW1M119 01072180
+	float CalculateDesireForSun();
+	// BW1W120 007486b0 BW1M119 01055a80
+	float CalculateDesireToRepair();
+	// BW1W120 00748730 BW1M119 010721c0
+	float CalculateDesireToSupplyWorkshop();
+	// BW1W120 00748740 BW1M119 01063010
+	float CalculateDesireForWonder();
+	// BW1W120 007488c0 BW1M119 01064630
+	float CalculateDesireForRelaxation();
+	// BW1W120 00748960 BW1M119 01069610
+	float CalculateDesireForSleep();
+	// BW1W120 00747af0 BW1M119 010678c0
+	float CalculateFoodNeededForWholeTown();
+	// BW1W120 00747b60 BW1M119 0105b630
+	float CalculateMaximumWoodNeededForWholeTown();
+	// BW1W120 00747be0 BW1M119 01062a80
+	float CalculateMinimumWoodNeededForWholeTown();
+	// BW1W120 00747cf0 BW1M119 01073060
+	uint32_t CalculateActualNumberOfAbodes();
+	// BW1W120 00747d00 BW1M119 01073140
+	uint32_t CalculateDesiredNumberOfAbodes();
+	// BW1W120 00747d50 BW1M119 01073210
+	uint32_t CalculateActualNumberOfCivicBuildings();
+	// BW1W120 00747d60 BW1M119 01073260
+	uint32_t CalculateDesiredNumberOfCivicBuildings();
+	// BW1W120 00747d70 BW1M119 01069750
+	uint32_t CalculateActualAmountForSupplyWorship();
+	// BW1W120 00747dd0 BW1M119 010722f0
+	uint32_t CalculateDesiredAmountForSupplyWorship();
+	// BW1W120 007462a0 BW1M119 01067760
+	float FoodGetDesireVillagerModification(TOWN_DESIRE_INFO desire_type);
+	// BW1W120 00746350 BW1M119 01062920
+	float WoodGetDesireVillagerModification(TOWN_DESIRE_INFO desire_type);
+	// BW1W120 00746400 BW1M119 0106b290
+	float BuildGetDesireVillagerModification(TOWN_DESIRE_INFO desire_type);
+	// BW1W120 00746490 BW1M119 0105f460
+	float DefaultGetDesireVillagerModification(TOWN_DESIRE_INFO desire_type);
+	// BW1W120 00747600 BW1M119 01055c50
+	void ProcessAbodes();
+	// BW1W120 00747660 BW1M119 01073780
+	void ProcessDying();
+	// BW1W120 00747750 BW1M119 010739b0
+	void ProcessSpellIcons();
+	// BW1W120 00747780 BW1M119 01073710
+	void ProcessTownArtifacts();
+	// BW1W120 007489d0 BW1M119 0102c4b0
+	void DrawTownArtifacts();
+	// BW1W120 007479e0 BW1M119 010305f0
+	float CalculateInfluence(const MapCoords& pos, int param_2);
 };
 
 #endif /* BW1_DECOMP_TOWN_INCLUDED_H */

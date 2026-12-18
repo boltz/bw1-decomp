@@ -53,18 +53,18 @@ struct GPlayerAlly
 	GPlayerAlly() : Value(0.0f) {}
 };
 
-struct GPlayerStartPos
+struct GPlayerLastSpell
 {
-	MapCoords Pos;
-	uint32_t  field_0xc;
-	int       field_0x10;
+	MapCoords  Pos;
+	MAGIC_TYPE Type;
+	int        GameTurn;
 
 	// BW1W120 inlined BW1M119 inlined
-	GPlayerStartPos()
+	GPlayerLastSpell()
 	{
 		Pos.Clear();
-		field_0xc = 0;
-		field_0x10 = -1;
+		Type = MAGIC_TYPE_NONE;
+		GameTurn = -1;
 	}
 };
 
@@ -82,7 +82,7 @@ public:
 	uint8_t             field_0xb4;
 	uint8_t             player_number;
 	float               MaxTribalPower[TRIBE_TYPE_LAST];
-	GPlayerStartPos     StartPos;
+	GPlayerLastSpell    LastSpell;
 	LHListNode<GPlayer> next;
 	MPFEStartGameData*  StartGameData;
 #if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
@@ -137,7 +137,7 @@ public:
 	// BW1W120 0064b670 BW1M119 0102e450
 	virtual float GetMaxAlignmentChangePerGameTurn();
 	// BW1W120 0064c430 BW1M119 0149a5b0
-	virtual float MaintainSpell(uint32_t spell, float amount);
+	virtual float MaintainSpell(Spell* spell, float amount);
 	// BW1W120 0064c470 BW1M119 0149a4e0
 	virtual void UpdateSpellInfo(Spell* param_1, PSysProcessInfo* param_2);
 	// BW1W120 0064c4c0 BW1M119 01499760
@@ -371,13 +371,15 @@ public:
 	// BW1W120 0064d5d0 BW1M119 0105f0d0
 	bool IsAllied(GPlayer* other);
 	// BW1W120 0064d610 BW1M119 014977c0
-	bool32_t CanAllyUseInfluence(GPlayer* other);
+	bool CanAllyUseInfluence(GPlayer* other);
 	// BW1W120 0064d640 BW1M119 01497720
 	void SetAllyValue(GPlayer* other, float value);
 	// BW1W120 0064d680 BW1M119 014976b0
 	float GetAllyValue(GPlayer* other);
 	// BW1W120 0064d6a0 BW1M119 0106ba30
 	float GetAlignmentValue();
+	// BW1W120 inlined BW1M119 010694c0
+	float GetTribePowerValue(unsigned long tribe);
 	// BW1W120 0064d6b0 BW1M119 01497480
 	MagicTeleport* FindTeleportBetween(MapCoords& from, MapCoords& to, float max_distance);
 	// BW1W120 0064d750 BW1M119 01035c90

@@ -4,7 +4,7 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t */
 
-#include "ObjectInfo.h"  /* For struct GObjectInfo, struct GObjectInfoVftable */
+#include "ObjectInfo.h"  /* For struct GObjectInfo */
 #include "InfoLoaders.h" /* For INFO_DATA_BLOCK */
 
 // Forward Declares
@@ -42,7 +42,7 @@ public:
 
 	// Out of line: LoadBinary at 0042de00, Load at 0042dd90.
 	INFO_DATA_BLOCK(Mesh, Mesh)
-	INFO_DERIVED_LOADERS(GObjectInfo, "Fixed.h", 283)
+	INFO_DERIVED_LOADERS(283, "Fixed.h", GObjectInfo)
 };
 
 #endif /* BW1_DECOMP_SINGLE_MAP_FIXED_INFO_INCLUDED_H */

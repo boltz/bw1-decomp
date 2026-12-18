@@ -10,6 +10,8 @@ typedef uint32_t LH3DMapCoordsFull;
 #define MAP_COORDS_UNITS_PER_CELL  ((float)0x10000)
 #define MAP_COORDS_METRES_PER_CELL 10.0f
 #define MAP_COORDS_FRACTION_MAX    0xffff
+#define MAP_COORDS_UNITS_PER_BLOCK 0x2000
+#define MAP_COORDS_FRACTION_CENTRE 0x8000
 
 struct LH3DMapCoords
 {
@@ -35,12 +37,7 @@ struct LH3DMapCoords
 
 	// Inliner IL size: 62
 	// BW1W120 00441b60 BW1M119 0104cbc0
-	LH3DMapCoords()
-	{
-		SetWholeX(0);
-		SetWholeZ(0);
-		SetAltitude(0.0f);
-	}
+	LH3DMapCoords();
 	// World units to 16.16 fixed point: a cell is 10 units across.
 	LH3DMapCoords(float _x, float _z)
 		: x((LH3DMapCoordsFull)((float)(_x * MAP_COORDS_UNITS_PER_CELL) / MAP_COORDS_METRES_PER_CELL)),
@@ -54,16 +51,14 @@ struct LH3DMapCoords
 	void AddToMapX(uint16_t x) const;
 	// BW1W120 inlined
 	void AddToMapZ(uint16_t z) const;
+	// BW1W120 null BW1M119 01373f40
+	void SwapIfNeeded();
 	// BW1W120 inlined BW1M119 inlined
 	void CentreOnMap()
 	{
 		FractionX = 0x8000;
 		FractionZ = 0x8000;
 	}
-	// BW1W120 inlined BW1M119 inlined
-	void SetFractionX(uint16_t x);
-	// BW1W120 inlined BW1M119 inlined
-	void SetFractionZ(uint16_t z);
 	// BW1W120 inlined BW1M119 0104c450
 	uint16_t MapX() const { return CellX; }
 	// BW1W120 inlined BW1M119 0104c370
@@ -103,5 +98,7 @@ public:
 };
 
 static_assert(sizeof(JustXZ) == 0x8, "Data type is of wrong size");
+
+#include "LH3DMapCoordsInline.h"
 
 #endif /* BW1_DECOMP_LH3D_MAP_COORDS_INCLUDED_H */

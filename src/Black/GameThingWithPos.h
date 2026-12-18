@@ -20,7 +20,7 @@
 #include <Lionhead/LHLib/ver5.0/LHListNode.h>    /* For LHListNode */
 
 #include "CreatureBeliefType.h" /* For enum CREATURE_BELIEF_TYPE */
-#include "GameThing.h"          /* For struct GameThing, struct GameThingVftable */
+#include "GameThing.h"          /* For struct GameThing */
 #include "MapCoords.h"          /* For struct MapCoords */
 
 // Forward Declares
@@ -33,7 +33,9 @@ class GameOSFile;
 struct LHPoint;
 class Living;
 class Object;
+class PileResource;
 class Reaction;
+class SpellSeed;
 class SpellShield;
 class WorshipSite;
 
@@ -75,6 +77,9 @@ enum OBJECT_ORIGIN
 
 #define GAME_THING_WITH_POS_FLAG_IN_SCRIPT_BIT            9
 #define GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT_BIT 10
+#define GAME_THING_WITH_POS_FLAG_IMMOVABLE_BIT            12
+#define GAME_THING_WITH_POS_FLAG_CANNOT_BE_PICKED_UP_BIT  13
+#define GAME_THING_WITH_POS_FLAG_INDESTRUCTIBLE_BIT       14
 #define GAME_THING_WITH_POS_FLAG_FIXED_FOR_MAP_LIST_BIT   15
 
 enum GAME_THING_WITH_POS_FLAGS
@@ -82,18 +87,18 @@ enum GAME_THING_WITH_POS_FLAGS
 	GAME_THING_WITH_POS_FLAG_IN_MAP = 1 << 0,
 	GAME_THING_WITH_POS_FLAG_FIXED = 1 << 1,
 	GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE = 1 << 2,
-	GAME_THING_WITH_POS_FLAG_0x00000008 = 1 << 3,
+	GAME_THING_WITH_POS_FLAG_IN_CREATURE_HAND = 1 << 3,
 	GAME_THING_WITH_POS_FLAG_INTERACTING = 1 << 4,
 	GAME_THING_WITH_POS_FLAG_LOCKED_SELECT = 1 << 5,
 	GAME_THING_WITH_POS_FLAG_IN_PHYSICS = 1 << 6,
 	GAME_THING_WITH_POS_FLAG_ON_STRUCTURE = 1 << 7,
-	GAME_THING_WITH_POS_FLAG_0x00000100 = 1 << 8,
+	GAME_THING_WITH_POS_FLAG_IN_DRAW_LIST = 1 << 8,
 	GAME_THING_WITH_POS_FLAG_IN_SCRIPT = 1 << GAME_THING_WITH_POS_FLAG_IN_SCRIPT_BIT,
 	GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT = 1 << GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT_BIT,
 	GAME_THING_WITH_POS_FLAG_DRAGGED_BY_LEASH = 1 << 11,
-	GAME_THING_WITH_POS_FLAG_IMMOVABLE = 1 << 12,
-	GAME_THING_WITH_POS_FLAG_CANNOT_BE_PICKED_UP = 1 << 13,
-	GAME_THING_WITH_POS_FLAG_INDESTRUCTIBLE = 1 << 14,
+	GAME_THING_WITH_POS_FLAG_IMMOVABLE = 1 << GAME_THING_WITH_POS_FLAG_IMMOVABLE_BIT,
+	GAME_THING_WITH_POS_FLAG_CANNOT_BE_PICKED_UP = 1 << GAME_THING_WITH_POS_FLAG_CANNOT_BE_PICKED_UP_BIT,
+	GAME_THING_WITH_POS_FLAG_INDESTRUCTIBLE = 1 << GAME_THING_WITH_POS_FLAG_INDESTRUCTIBLE_BIT,
 	GAME_THING_WITH_POS_FLAG_FIXED_FOR_MAP_LIST = 1 << GAME_THING_WITH_POS_FLAG_FIXED_FOR_MAP_LIST_BIT
 };
 
@@ -112,8 +117,17 @@ public:
 			LHListNode<GameThingWithPos> MapChildNode; // Next Object in the map cell's fixed or mobile list.
 		};
 	};
-	uint16_t Flags;
-	uint8_t  field_0x26;
+	union {
+		uint16_t Flags;
+		struct
+		{
+			uint16_t : 6;
+			uint16_t InPhysics : 1;
+			uint16_t : 1;
+			uint16_t InDrawList : 1;
+		};
+	};
+	uint8_t field_0x26;
 
 	// Override methods
 
@@ -123,8 +137,6 @@ public:
 	virtual bool32_t Get3DSoundPos(LHPoint* pos);
 	// BW1W120 00570350 BW1M119 01005470
 	virtual void UseFootpathIfNecessary(Living* living, const MapCoords& coords, uint8_t state);
-	// BW1W120 004178f0 BW1M119 011c6dc0
-	virtual char* GetDebugText();
 	// BW1W120 005704a0 BW1M119 0149aaf0
 	virtual bool32_t Load(GameOSFile& file);
 	// BW1W120 005703f0 BW1M119 013ec380
@@ -136,7 +148,7 @@ public:
 	// BW1W120 00401960 BW1M119 010354e0
 	virtual MapCoords GetPos() { return Pos; }
 	// BW1W120 00405260 BW1M119 010cf1e0
-	virtual MapCoords GetArrivePos();
+	virtual MapCoords GetArrivePos() { return Pos; }
 	// BW1W120 00401980 BW1M119 0142f120
 	virtual void PhysicsEditorCreate(int type) { Pos.altitude = 0.0f; }
 	// BW1W120 00405280 BW1M119 015685e0
@@ -148,9 +160,9 @@ public:
 	// BW1W120 00405290 BW1M119 015699d0
 	virtual uint32_t GetOrigin() { return 0; }
 	// BW1W120 004052a0 BW1M119 010d87d0
-	virtual float GetLife();
+	virtual float GetLife() { return 1.0f; }
 	// BW1W120 004247e0 BW1M119 013f9550
-	virtual float GetScale();
+	virtual float GetScale() { return 1.0f; }
 	// BW1W120 004247f0 BW1M119 011ce9c0
 	virtual void SetScale(float scale) {}
 	// BW1W120 0056fe60 BW1M119 0142c830
@@ -170,12 +182,12 @@ public:
 	// BW1W120 004019b0 BW1M119 01389fb0
 	virtual void SetHeight(float height) {}
 #ifdef VERSION_BW1WCI
-	// BW1WCI 004019e0 BW1M119 null
-	virtual void CreatureIsleVirtual0x158(uint32_t param_1) {}
-	// BW1WCI 004019f0 BW1M119 null
-	virtual void CreatureIsleVirtual0x15c(uint32_t param_1) {}
-	// BW1WCI 00401a00 BW1M119 null
-	virtual float CreatureIsleVirtual0x160() { return 1.0f; }
+	// BW1WCI 004019e0 BW1MCI119 010a9980
+	virtual void Set2DRadius(float radius) {}
+	// BW1WCI 004019f0 BW1MCI119 010eaee0
+	virtual void SetDensity(float density) {}
+	// BW1WCI 00401a00 BW1MCI119 013b9100
+	virtual float GetDensity() { return 1.0f; }
 #endif
 	// BW1W120 004019c0 BW1M119 01568be0
 	virtual void SetMaxHeight(float height) {}
@@ -198,11 +210,11 @@ public:
 	// BW1W120 0056ff50 BW1M119 0117b4f0
 	virtual void GetPhysicsMovementDirection(LHPoint* pos);
 	// BW1W120 004019f0 BW1M119 0149b9d0
-	virtual MapCoords GetInteractPos();
+	virtual MapCoords GetInteractPos() { return Pos; }
 	// BW1W120 004052b0 BW1M119 010ad630
 	virtual bool32_t IsMoving() const { return false; }
 	// BW1W120 004052c0 BW1M119 013e0960
-	virtual bool32_t IsObjectInMap();
+	virtual bool32_t IsObjectInMap() { return Flags & GAME_THING_WITH_POS_FLAG_IN_MAP; }
 	// BW1W120 004052d0 BW1M119 011ac2d0
 	virtual bool32_t IsDrowning() { return false; }
 	// BW1W120 00401a10 BW1M119 013e0a00
@@ -233,7 +245,7 @@ public:
 	// BW1W120 00401a40 BW1M119 0111bb10
 	virtual float GetImpressiveIntensity(IMPRESSIVE_TYPE type) { return 1.0f; }
 	// BW1W120 00405300 BW1M119 010026e0
-	virtual float GetImpressiveValue(Living* living, Reaction* reaction);
+	virtual float GetImpressiveValue(Living* living, Reaction* reaction) { return 0.0f; }
 	// BW1W120 0056feb0 BW1M119 01002740
 	virtual float GetUpdateOfBoredomValue(Reaction* reaction, GameThingWithPos* reactor);
 	// BW1W120 00401a50 BW1M119 015efff0
@@ -247,8 +259,8 @@ public:
 	// BW1W120 00401a90 BW1M119 01576280
 	virtual bool32_t IsTownBelongingToAnotherPlayer(Creature* creature) { return false; }
 #ifdef VERSION_BW1WCI
-	// BW1WCI 00401af0 BW1M119 null
-	virtual bool32_t CreatureIsleVirtual0x1ec(uint32_t param_1) { return false; }
+	// BW1WCI 00401af0 BW1MCI119 0139a220
+	virtual bool32_t IsCreatureICanCurrentlyBeFriendlyTo(Creature* creature) { return false; }
 #endif
 	// BW1W120 00401aa0 BW1M119 014ae2b0
 	virtual bool32_t TrueFunction() { return true; }
@@ -317,7 +329,7 @@ public:
 	// BW1W120 004053c0 BW1M119 0142fb60
 	virtual bool32_t CanBeSleptNextToByCreature(Creature* creature) { return false; }
 	// BW1W120 004053d0 BW1M119 01376c50
-	virtual bool32_t CanBePickedUpByCreature(Creature* creature);
+	virtual bool32_t CanBePickedUpByCreature(Creature* creature) { return false; }
 	// BW1W120 004053e0 BW1M119 0155e2f0
 	virtual bool32_t CanBeStrokedByCreature(Creature* creature) { return false; }
 	// BW1W120 00401bf0 BW1M119 0136a6f0
@@ -333,7 +345,7 @@ public:
 	// BW1W120 00405420 BW1M119 011adb00
 	virtual bool32_t CanBePutInAStoragePit(Creature* creature) { return false; }
 	// BW1W120 00405430 BW1M119 0156d460
-	virtual bool32_t CanBeDestroyedByStoning(Creature* creature);
+	virtual bool32_t CanBeDestroyedByStoning(Creature* creature) { return false; }
 	// BW1W120 00401c10 BW1M119 01410920
 	virtual bool32_t CanBeStonedAndEatenByCreature(Creature* creature)
 	{
@@ -517,9 +529,9 @@ public:
 	// BW1W120 00402150 BW1M119 0149ccf0
 	virtual bool32_t CanBeThrownInTheSeaPlayfully(Creature* creature) { return false; }
 	// BW1W120 004054e0 BW1M119 0110e5a0
-	virtual uint32_t GetCreatureMimicType();
+	virtual uint32_t GetCreatureMimicType() { return CREATURE_MIMIC_TYPE_LAST; }
 	// BW1W120 004054f0 BW1M119 0149cc90
-	virtual float GetHowMuchCreatureWantsToLookAtMe();
+	virtual float GetHowMuchCreatureWantsToLookAtMe() { return 0.0f; }
 	// BW1W120 00402160 BW1M119 0105a310
 	virtual bool32_t IsFlock() const { return false; }
 	// BW1W120 00402170 BW1M119 013ea450
@@ -539,8 +551,8 @@ public:
 	// BW1W120 004021e0 BW1M119 013d0440
 	virtual bool32_t IsActive() const { return false; }
 #ifdef VERSION_BW1WCI
-	// BW1WCI 00402250 BW1M119 null
-	virtual bool32_t CreatureIsleVirtual0x430() { return false; }
+	// BW1WCI 00402250 BW1MCI119 01417d00
+	virtual bool32_t IsCannonAmmo() const { return false; }
 #endif
 	// BW1W120 004021f0 BW1M119 010b9410
 	virtual bool32_t IsObjectTurningTooFastForCameraToFollowSmoothly() { return false; }
@@ -557,7 +569,7 @@ public:
 	// BW1W120 00402220 BW1M119 015a9130
 	virtual float CalculatePeopleHidingIndicator() { return 0.0f; }
 	// BW1W120 00405500 BW1M119 0116fcb0
-	virtual float GetHeight();
+	virtual float GetHeight() { return 0.0f; }
 	// BW1W120 00402230 BW1M119 01379650
 	virtual bool32_t IsReadyForNewScriptAction() { return false; }
 	// BW1W120 00570290 BW1M119 01572b60
@@ -565,11 +577,16 @@ public:
 	// BW1W120 005702a0 BW1M119 01575170
 	virtual bool ForDrawFXGetVertexPos(int index, LHPoint* pos);
 	// BW1W120 00405510 BW1M119 01003450
-	virtual void SetInScript(bool32_t in_script);
-	// BW1W120 00402240 BW1M119 01057c40
-	virtual void SetControlledByScript(int controlled)
+	virtual void SetInScript(bool32_t in_script)
 	{
-		Flags = (Flags & ~GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT) | ((controlled & 1) << 10);
+		Flags =
+			(Flags & ~GAME_THING_WITH_POS_FLAG_IN_SCRIPT) | ((in_script & 1) << GAME_THING_WITH_POS_FLAG_IN_SCRIPT_BIT);
+	}
+	// BW1W120 00402240 BW1M119 01057c40
+	virtual void SetControlledByScript(bool32_t controlled)
+	{
+		Flags = (Flags & ~GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT) |
+		        ((controlled & 1) << GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT_BIT);
 	}
 	// BW1W120 00402270 BW1M119 01568ad0
 	virtual DEATH_REASON GetDeathReason() { return DEATH_REASON_NONE; }
@@ -626,8 +643,8 @@ public:
 	// BW1W120 004023e0 BW1M119 010a2610
 	virtual bool32_t IsScaffold() { return false; }
 #ifdef VERSION_BW1WCI
-	// BW1WCI 00402460 BW1M119 null
-	virtual bool32_t CreatureIsleVirtual0x4c4() { return false; }
+	// BW1WCI 00402460 BW1MCI119 01118540
+	virtual bool32_t IsBalista() { return false; }
 #endif
 	// BW1W120 004023f0 BW1M119 01568cf0
 	virtual bool32_t IsSkeleton() const { return false; }
@@ -644,34 +661,34 @@ public:
 	// BW1W120 00402450 BW1M119 014f81c0
 	virtual bool32_t IsComputerPlayer() { return false; }
 #ifdef VERSION_BW1WCI
-	// BW1WCI 004024e0 BW1M119 null
-	virtual bool CreatureIsleVirtual0x4e4() { return false; }
-	// BW1WCI 004024f0 BW1M119 null
-	virtual bool CreatureIsleVirtual0x4e8() { return false; }
-	// BW1WCI 00402500 BW1M119 null
-	virtual bool CreatureIsleVirtual0x4ec() { return false; }
-	// BW1WCI 00402510 BW1M119 null
-	virtual bool CreatureIsleVirtual0x4f0() { return false; }
+	// BW1WCI 004024e0 BW1MCI119 010d1ac0
+	virtual bool IsCannon() { return false; }
+	// BW1WCI 004024f0 BW1MCI119 010d1900
+	virtual bool IsDolphin() { return false; }
+	// BW1WCI 00402500 BW1MCI119 01152d00
+	virtual bool IsScriptDolphin() { return false; }
+	// BW1WCI 00402510 BW1MCI119 013afc00
+	virtual bool IsImmuneToSpells() { return false; }
 #endif
 	// BW1W120 005701c0 BW1M119 01381500
 	virtual bool32_t CanBeThrownByPlayer();
 	// BW1W120 00402460 BW1M119 01553e40
 	virtual void SetSkeleton(bool32_t skeleton) {}
 #ifdef VERSION_BW1WCI
-	// BW1WCI 00402530 BW1M119 null
-	virtual void CreatureIsleVirtual0x4fc(uint32_t param_1) {}
+	// BW1WCI 00402530 BW1MCI119 013afdc0
+	virtual void SetImmuneToSpells(bool immune) {}
 #endif
 	// BW1W120 00402470 BW1M119 0107d710
-	virtual bool32_t IsSpellSeed() { return false; }
+	virtual SpellSeed* IsSpellSeed() { return NULL; }
 	// BW1W120 00402480 BW1M119 010a7c40
 	virtual SpellShield* IsSpellShield() { return NULL; }
 	// BW1W120 00402490 BW1M119 010a6f40
-	virtual bool32_t IsPileResource() { return false; }
+	virtual PileResource* IsPileResource() { return NULL; }
 	// BW1W120 004024a0 BW1M119 013f97d0
 	virtual bool32_t IsScriptTimer() { return false; }
 #ifdef VERSION_BW1WCI
-	// BW1WCI 00402580 BW1M119 null
-	virtual bool32_t CreatureIsleVirtual0x510() { return false; }
+	// BW1WCI 00402580 BW1MCI119 014c7840
+	virtual bool32_t IsDice() { return false; }
 #endif
 	// BW1W120 004178e0 BW1M119 013e3d40
 	virtual BuildingSite* CreateBuildingSite() { return NULL; }
@@ -688,13 +705,15 @@ public:
 	// BW1W120 004024b0 BW1M119 0154af60
 	virtual float GetFacingDirection() { return 0.0f; }
 	// BW1W120 004024c0 BW1M119 015aa9f0
-	virtual void SetAffectedByWind(int affected) {}
+	virtual void SetAffectedByWind(bool32_t affected) {}
 	// BW1W120 004024d0 BW1M119 0101b450
 	virtual float GetReactionPower() { return 1.0f; }
 	// BW1W120 00570570 BW1M119 0117b3e0
 	virtual MapCoords GetSpellCastPos();
 	// BW1W120 004024e0 BW1M119 0151acf0
 	virtual void CleanUpBeforeReset() {}
+	// BW1W120 004178f0 BW1M119 011c6dc0
+	virtual char* GetDebugText() { return "GameThingWithPos:Unknown"; }
 
 	// Static methods
 
@@ -729,12 +748,25 @@ public:
 	void SetToZero();
 	// BW1W120 0073ea50 BW1M119 01557d00
 	bool32_t IsFixed() const { return (Flags & GAME_THING_WITH_POS_FLAG_FIXED) != 0; }
+	// BW1W120 inlined BW1M119 inlined
+	bool IsNotInPhysics() const { return !InPhysics; }
+	// BW1W120 inlined BW1M119 0102fe00
+	bool32_t IsFlying() const { return InPhysics; }
 	// BW1W120 inlined BW1M119 01032e80
 	bool32_t IsInMagicHand() const { return (Flags & GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE) != 0; }
+	// BW1W120 inlined BW1M119 01504b20
+	bool32_t IsInHandInteract() const { return (Flags & GAME_THING_WITH_POS_FLAG_INTERACTING) != 0; }
+#ifdef VERSION_BW1WCI
+	// BW1WCI inlined BW1MCI119 0153c240
+	bool32_t IsInCreatureHand() { return (Flags & GAME_THING_WITH_POS_FLAG_IN_CREATURE_HAND) != 0; }
+#endif
+	// BW1W120 inlined BW1M119 0100f4b0
+	bool32_t IsControlledByScript() const { return (Flags & GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT) != 0; }
 	// BW1W120 inlined BW1M119 0112bd40
 	void SetIndestructable(bool32_t indestructable)
 	{
-		Flags = (Flags & ~GAME_THING_WITH_POS_FLAG_INDESTRUCTIBLE) | ((indestructable & 1) << 14);
+		Flags = (Flags & ~GAME_THING_WITH_POS_FLAG_INDESTRUCTIBLE) |
+		        ((indestructable & 1) << GAME_THING_WITH_POS_FLAG_INDESTRUCTIBLE_BIT);
 	}
 	// BW1W120 00768540 BW1M119 0159c070
 	uint32_t AttitudeToCreatureNone();

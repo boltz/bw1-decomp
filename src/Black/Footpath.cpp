@@ -13,8 +13,14 @@
 #include <Lionhead/LH3DLib/development/LH3DIsland.h> /* For LH3DIsland::GetAltitude */
 #include <Lionhead/LH3DLib/development/LH3DMath.h>   /* For SquareRoot */
 #include <Lionhead/LH3DLib/development/LHPoint.h>    /* For struct LHPoint, struct Point2D */
-#include <Lionhead/LHLib/ver5.0/Route.h>             /* For struct Route, class RouteNode */
+#include <Lionhead/LH3DLib/development/Route.h>      /* For struct Route, class RouteNode */
 
+#include "BigForest.h"        /* For class BigForest */
+#include "Citadel.h"          /* For class Citadel */
+#include "CitadelHeart.h"     /* For class CitadelHeart */
+#include "Creche.h"           /* For class Creche */
+#include "Field.h"            /* For class Field */
+#include "FishFarm.h"         /* For class FishFarm */
 #include "FootpathFinder.h"   /* For struct GFootpathFinder */
 #include "FootpathLink.h"     /* For struct GFootpathLink */
 #include "FootpathLinkSave.h" /* For struct GFootpathLinkSave */
@@ -22,22 +28,19 @@
 #include "Game.h"             /* For GGame */
 #include "GameOSFile.h"       /* For struct GameOSFile */
 #include "GameThingWithPos.h" /* For struct GameThingWithPos */
+#include "Forest.h"           /* For class Forest */
 #include "Landscape.h"        /* For GLandscape */
+#include "Player.h"           /* For class GPlayer */
 #include "Setup.h"            /* For GSetup */
 #include "StoragePit.h"       /* For class StoragePit */
+#include "Town.h"             /* For class Town */
 #include "Utils.h"            /* For GUtils::GetDistanceInMetres */
+#include "Workshop.h"         /* For class Workshop */
+#include "WorshipSite.h"      /* For class WorshipSite */
 
 static const double ArcStepScale = 0.35;
 static const float  ObstacleRangeMargin = 0.4f;
 static const float  ObstacleRangeScale = 1.03f;
-
-#if defined(VERSION_BW1W100)
-#define FILEPATH "C:\\dev\\black\\Footpath.cpp"
-#elif defined(VERSION_BW1W110)
-#define FILEPATH "C:\\dev\\Black\\Footpath.cpp"
-#else
-#define FILEPATH "C:\\dev\\MP\\Black\\Footpath.cpp"
-#endif
 
 #define FOOTPATH_SCRIPT_LINE_LENGTH        100
 #define FOOTPATH_LINK_SCRIPT_LINE_LENGTH   200
@@ -107,7 +110,7 @@ public:
 	// BW1W120 00535a80 BW1M119 inlined
 	static void Move(Point2D* point, MultiMapFixed* structure, Point2D target)
 	{
-		RPHolder* holder = new (FILEPATH, 981) RPHolder;
+		RPHolder* holder = NEW(981) RPHolder;
 		holder->ObjectMargin = FOOTPATH_ROUTE_OBJECT_MARGIN;
 		Target = target;
 		Point = point;
@@ -168,6 +171,8 @@ float GFootpathNode::GetDistance(const MapCoords& pos) const
 	return GUtils::GetDistanceInMetres(coords, pos);
 }
 
+void GFootpathNode::Draw(uint32_t colour) {}
+
 GFootpath::GFootpath() {}
 
 void GFootpath::CallVirtualFunctionsForCreation(const MapCoords* coords)
@@ -181,6 +186,12 @@ void GFootpath::CallVirtualFunctionsForCreation(const MapCoords* coords)
 void GFootpath::ResolveLoad()
 {
 	CallVirtualFunctionsForCreation(NULL);
+}
+
+GFootpath::GFootpath(const MapCoords& start)
+{
+	Active = true;
+	GGame::g_game->GameLists.footpaths.AddToFirst(this);
 }
 
 GFootpath::~GFootpath() {}
@@ -219,7 +230,41 @@ int GFootpath::GetID()
 
 void GFootpath::AddPos(const MapCoords& coords)
 {
-	nodes.AddToFirst(new (FILEPATH, 169) GFootpathNode(coords, true, false));
+	nodes.AddToFirst(NEW(169) GFootpathNode(coords, true, false));
+}
+
+void GFootpath::AddUnrealPos(const MapCoords& coords)
+{
+	nodes.AddToFirst(NEW(177) GFootpathNode(coords, false, false));
+}
+
+void GFootpath::RemovePos(const MapCoords& coords)
+{
+	for (GFootpathNode* node = nodes.head; node != NULL; node = node->next)
+	{
+		if (node->coords.x == coords.x && node->coords.z == coords.z && node->coords.Altitude() == coords.Altitude())
+		{
+			nodes.Remove(node);
+		}
+	}
+}
+
+bool32_t GFootpath::ContainsPos(const MapCoords& coords)
+{
+	GFootpathNode* node = nodes.head;
+	if (node != NULL)
+	{
+		do
+		{
+			if (node->coords.x == coords.x && node->coords.z == coords.z &&
+			    node->coords.Altitude() == coords.Altitude())
+			{
+				return true;
+			}
+			node = node->next;
+		} while (node != NULL);
+	}
+	return false;
 }
 
 GFootpathNode* GFootpath::GetEndNonHiddenNode(MapCoords& pos, bool32_t backwards)
@@ -291,7 +336,8 @@ FOOTPATH_POS GFootpath::GetNextPos(const MapCoords& current_pos, GFootpathNode*&
 
 FOOTPATH_POS GFootpath::GetNextPos(GFootpathNode*& next_node, MapCoords& next_pos, bool32_t backwards)
 {
-	GFootpathNode* node = GetNextNode(next_node, backwards);
+	GFootpathNode* node = next_node;
+	node = GetNextNode(node, backwards);
 	if (node != NULL)
 	{
 		next_pos = node->coords;
@@ -329,6 +375,94 @@ GFootpathNode* GFootpath::GetNearestPos(const MapCoords& pos, bool32_t backwards
 	return NULL;
 }
 
+void GFootpath::DrawAll()
+{
+	for (GFootpath* footpath = GGame::g_game->GameLists.footpaths.head; footpath != NULL; footpath = footpath->next)
+	{
+		footpath->Draw();
+	}
+}
+
+void GFootpath::Draw() {}
+
+void GFootpath::DrawNodes(uint32_t colour) {}
+
+GFootpath* GFootpath::FindNearestFootpath(const MapCoords& pos, float max_distance)
+{
+	GFootpath* nearest = NULL;
+	for (GFootpath* footpath = GGame::g_game->GameLists.footpaths.head; footpath != NULL; footpath = footpath->next)
+	{
+		if (footpath->GetNearestNode(pos, max_distance) != NULL)
+		{
+			nearest = footpath;
+		}
+	}
+	if (nearest != NULL)
+	{
+		return nearest;
+	}
+	return NULL;
+}
+
+GFootpathNode* GFootpath::GetNearestNode(const MapCoords& pos, float& distance)
+{
+	GFootpathNode* nearest = NULL;
+	for (GFootpathNode* node = nodes.head; node != NULL; node = node->next)
+	{
+		if (!node->IsHidden())
+		{
+			float nodeDistance = node->GetDistance(pos);
+			if (nodeDistance < distance)
+			{
+				distance = nodeDistance;
+				nearest = node;
+			}
+		}
+	}
+	return nearest;
+}
+
+bool GFootpath::RemoveNearestNode(GFootpath* footpath, const MapCoords& pos, float max_distance)
+{
+	if (footpath == NULL)
+	{
+		return RemoveNearestNode(pos, max_distance);
+	}
+	GFootpathNode* node = footpath->GetNearestNode(pos, max_distance);
+	if (node != NULL)
+	{
+		footpath->nodes.Remove(node);
+		return true;
+	}
+	return false;
+}
+
+bool GFootpath::RemoveNearestNode(const MapCoords& pos, float max_distance)
+{
+	GFootpathNode* nearest = NULL;
+	GFootpath*     nearestFootpath = NULL;
+	for (GFootpath* footpath = GGame::g_game->GameLists.footpaths.head; footpath != NULL; footpath = footpath->next)
+	{
+		GFootpathNode* node = footpath->GetNearestNode(pos, max_distance);
+		if (node != NULL)
+		{
+			nearest = node;
+			nearestFootpath = footpath;
+		}
+	}
+	if (nearestFootpath != NULL)
+	{
+		nearestFootpath->nodes.Remove(nearest);
+		return true;
+	}
+	return false;
+}
+
+bool GFootpath::ValidateAll()
+{
+	return false;
+}
+
 bool32_t GFootpath::SaveAll(LHOSFile& file, const MapCoords* offset)
 {
 	if (offset == NULL)
@@ -363,6 +497,25 @@ bool32_t GFootpath::SaveObject(LHOSFile& file, const MapCoords* offset)
 	return true;
 }
 
+bool GFootpath::GenerateRoutesForTown(Town* town, int max_routes)
+{
+	StoragePit* storagePit = town->GetStoragePit();
+	if (storagePit != NULL)
+	{
+		GenerateRoutesFrom(town, storagePit, max_routes);
+	}
+	return false;
+}
+
+void GFootpath::AddPosToCurrentFootpath(const MapCoords& coords)
+{
+	if (CurrentFootpath != NULL)
+	{
+		CurrentFootpath = NEW(603) GFootpath(NULL, NULL);
+	}
+	CurrentFootpath->AddPos(coords);
+}
+
 Point2D ConvertMapCoordsToPoint2D(const MapCoords& coords)
 {
 	LHPoint point;
@@ -377,13 +530,17 @@ MapCoords ConvertPoint2DToMapCoords(const Point2D& point)
 	return coords;
 }
 
+char       GFootpath::LinkFilename[MAX_PATH];
+bool32_t   GFootpath::LinksLoaded;
+GFootpath* GFootpath::CurrentFootpath;
+
 Point2D  MoveOutOfObject::ObjectCentre;
 Point2D  MoveOutOfObject::Target;
 Point2D* MoveOutOfObject::Point;
 
 void GFootpath::GenerateRoutesBetween(GameThingWithPos* from, GameThingWithPos* to)
 {
-	GFootpath* footpath = new (FILEPATH, 1005) GFootpath(NULL, NULL);
+	GFootpath* footpath = NEW(1005) GFootpath(NULL, NULL);
 	MapCoords  fromPos = from->GetArrivePos();
 	MapCoords  toPos = to->GetArrivePos();
 	footpath->AddPos(fromPos);
@@ -428,6 +585,66 @@ void GFootpath::GenerateRoutesBetween(GameThingWithPos* from, GameThingWithPos* 
 	{
 		footpath->ToBeDeleted(false);
 	}
+}
+
+bool GFootpath::GenerateRoutesFrom(Town* town, GameThingWithPos* from, int max_routes)
+{
+	town->CreateAllPlannedNoFixedCheck();
+	for (Abode* abode = town->AbodeList.head; abode != NULL; abode = abode->next)
+	{
+		if (abode != from)
+		{
+			GenerateRoutesBetween(from, abode);
+		}
+	}
+	for (LHLinkedNode<Field*>* field = town->FieldList.head.Get(); field != NULL; field = field->next.Get())
+	{
+		if (field->payload != from)
+		{
+			GenerateRoutesBetween(from, field->payload);
+		}
+	}
+	for (LHLinkedNode<FishFarm*>* farm = town->FishFarms.head.Get(); farm != NULL; farm = farm->next.Get())
+	{
+		if (farm->payload != from)
+		{
+			GenerateRoutesBetween(from, farm->payload);
+		}
+	}
+	for (LHLinkedNode<Forest*>* forest = town->forests.head.Get(); forest != NULL; forest = forest->next.Get())
+	{
+		BigForest* bigForest = forest->payload->BigForestObject;
+		if (bigForest != NULL && bigForest != from)
+		{
+			GenerateRoutesBetween(from, bigForest);
+		}
+	}
+	for (Workshop* workshop = town->WorkshopList.head; workshop != NULL; workshop = workshop->next)
+	{
+		if (workshop != from)
+		{
+			GenerateRoutesBetween(from, workshop);
+		}
+	}
+	if (town->creche != NULL)
+	{
+		GenerateRoutesBetween(from, town->creche);
+	}
+	Citadel* citadel = town->GetPlayer()->GetCitadel();
+	if (citadel != NULL)
+	{
+		if (citadel->GetCitadelHeart() != NULL)
+		{
+			GenerateRoutesBetween(from, citadel->GetCitadelHeart());
+		}
+		WorshipSite* worshipSite = citadel->FindTribeWorshipSite(town->GetTribe());
+		if (worshipSite != NULL)
+		{
+			GenerateRoutesBetween(from, worshipSite);
+		}
+	}
+	town->ConvertUnstartedAbodesToPlanned();
+	return true;
 }
 
 bool32_t GFootpath::FindPathAsRoute(const MapCoords& from, const MapCoords& to, GFootpath** footpath,
@@ -493,8 +710,8 @@ GFootpath* GFootpathLink::GetNearestPathTo(const MapCoords& pos, const MapCoords
 		GFootpath* footpath = link->payload;
 		if (footpath->Active)
 		{
-			GFootpathNode* first = footpath->nodes.head;
 			GFootpathNode* last = footpath->nodes.GetLast();
+			GFootpathNode* first = footpath->nodes.head;
 			if (first != NULL && last != NULL)
 			{
 				bool32_t       reverse = first->GetDistance(dest) < last->GetDistance(dest);
@@ -528,8 +745,8 @@ GFootpath* GFootpathLink::GetNearestPathToQuick(const MapCoords& pos, const MapC
 		GFootpath* footpath = link->payload;
 		if (footpath->Active)
 		{
-			GFootpathNode* first = footpath->nodes.head;
 			GFootpathNode* last = footpath->nodes.GetLast();
+			GFootpathNode* first = footpath->nodes.head;
 			if (first != NULL && last != NULL)
 			{
 				bool reverse = first->coords.GetMetresDistanceSq(dest) < last->coords.GetMetresDistanceSq(dest);
@@ -603,6 +820,8 @@ bool32_t GFootpathLink::SaveObject(LHOSFile& file, const MapCoords* offset)
 	return false;
 }
 
+void GFootpathLink::Draw(uint32_t colour) {}
+
 void GFootpathLink::Update(MultiMapFixed* structure) {}
 
 bool32_t GFootpathLink::Save(GameOSFile& file)
@@ -625,11 +844,72 @@ bool32_t GFootpathLink::Load(GameOSFile& file)
 	return false;
 }
 
+bool32_t GFootpathLink::SaveAll(char* filename)
+{
+	GameOSFile file;
+	GameOSFile::WriteEnabled = true;
+	char temporaryPath[MAX_PATH];
+	strcpy(temporaryPath, filename);
+	strcat(temporaryPath, TEMPORARY_FILE_EXTENSION);
+	if (file.Open(temporaryPath, LH_FILE_NEW) != LH_FILE_RESULT_OK)
+	{
+		return false;
+	}
+	file.Reading = false;
+	file.MapFile = true;
+	strcpy(file.Filename, temporaryPath);
+	int32_t count = 0;
+	for (LHLinkedNode<Town*>* node = GGame::g_game->GameLists.TownList.head.Get(); node != NULL;
+	     node = node->next.Get())
+	{
+		for (PlannedMultiMapFixed* planned = node->payload->PlannedList.head; planned != NULL; planned = planned->next)
+		{
+			count++;
+		}
+	}
+	GameOSFile::SaveCount = 0;
+	count += GGame::g_game->GameLists.multi_map_fixed.count;
+	file.WriteSafe(count);
+	std::stack<GFootpathLinkSave*> saves;
+	for (LHLinkedNode<MultiMapFixed*>* structureNode = GGame::g_game->GameLists.multi_map_fixed.head.Get();
+	     structureNode != NULL; structureNode = structureNode->next.Get())
+	{
+		GFootpathLinkSave* save = NEW(2017) GFootpathLinkSave(structureNode->payload);
+		file.WritePtr(save);
+		saves.push(save);
+	}
+	for (LHLinkedNode<Town*>* townNode = GGame::g_game->GameLists.TownList.head.Get(); townNode != NULL;
+	     townNode = townNode->next.Get())
+	{
+		for (PlannedMultiMapFixed* planned = townNode->payload->PlannedList.head; planned != NULL;
+		     planned = planned->next)
+		{
+			GFootpathLinkSave* save = NEW(2025) GFootpathLinkSave(planned);
+			file.WritePtr(save);
+			saves.push(save);
+		}
+	}
+	file.WriteSafe(GGame::g_game->GameLists.footpaths);
+	file.Close();
+	while (!saves.empty())
+	{
+		delete saves.top();
+		saves.pop();
+	}
+	if (!GameOSFile::WriteEnabled)
+	{
+		return false;
+	}
+	file.Delete(filename);
+	file.Rename(temporaryPath, filename);
+	return true;
+}
+
 bool32_t GFootpathLink::LoadAll(char* filename)
 {
 	GameOSFile file;
 	GameOSFile::ReadEnabled = true;
-	if (file.Open(filename, LH_FILE_MODE_READ_ONLY) != LH_FILE_RESULT_OK)
+	if (file.Open(filename, LH_FILE_READ_ONLY) != LH_FILE_RESULT_OK)
 	{
 		return false;
 	}
@@ -788,7 +1068,7 @@ void GFootpath::SendFootpathsAroundObsticle(float radius, const MapCoords& coord
 				{
 					node->Hidden = true;
 					GFootpathNode* next = node->next;
-					node->next = new (FILEPATH, 2235) GFootpathNode(node->coords, true, true);
+					node->next = NEW(2235) GFootpathNode(node->coords, true, true);
 					node->next.Get()->next = next;
 				}
 			}
@@ -846,7 +1126,7 @@ void GFootpath::SendFootpathsAroundObsticle(float radius, const MapCoords& coord
 									while (entry.GetDistanceSq(exit) > stepSq)
 									{
 										GLandscape::ConvertLandscapePointToMapCoord(entry + centre, entryCoords);
-										previous->next = new (FILEPATH, 2290) GFootpathNode(entryCoords, true, true);
+										previous->next = NEW(2290) GFootpathNode(entryCoords, true, true);
 										previous = previous->next;
 										entry = RotateClockwise(entry, FOOTPATH_DETOUR_COS, FOOTPATH_DETOUR_SIN);
 									}
@@ -856,12 +1136,12 @@ void GFootpath::SendFootpathsAroundObsticle(float radius, const MapCoords& coord
 									while (entry.GetDistanceSq(exit) > stepSq)
 									{
 										GLandscape::ConvertLandscapePointToMapCoord(entry + centre, entryCoords);
-										previous->next = new (FILEPATH, 2300) GFootpathNode(entryCoords, true, true);
+										previous->next = NEW(2300) GFootpathNode(entryCoords, true, true);
 										previous = previous->next;
 										entry = RotateAnticlockwise(entry, FOOTPATH_DETOUR_COS, FOOTPATH_DETOUR_SIN);
 									}
 								}
-								previous->next = new (FILEPATH, 2305) GFootpathNode(exitCoords, true, true);
+								previous->next = NEW(2305) GFootpathNode(exitCoords, true, true);
 								previous->next.Get()->next = node;
 								int count = 0;
 								for (GFootpathNode* counted = footpath->nodes.head; counted != NULL;
@@ -1145,7 +1425,7 @@ void GFootpath::ConvertCreaturePlanToFootpath(RPHolder& holder, RPlan& plan, GFo
 	start->ClearToNextNode();
 	GFootpathNode* rest = EraseNodesBetween(start, end);
 	GFootpathNode* node = start;
-	node->next = new (FILEPATH, 2587) GFootpathNode(ConvertPoint2DToMapCoords(plan.Start), true, true);
+	node->next = NEW(2587) GFootpathNode(ConvertPoint2DToMapCoords(plan.Start), true, true);
 	node = node->next;
 	for (; routeNode != NULL; previous = routeNode, routeNode = routeNode->Next)
 	{
@@ -1157,15 +1437,17 @@ void GFootpath::ConvertCreaturePlanToFootpath(RPHolder& holder, RPlan& plan, GFo
 			Point2D  from = start - avoid.Centre;
 			Point2D  centre = avoid.Centre;
 			Point2D  to = end - avoid.Centre;
-			to.Normalize();
-			to *= sqrt(from.GetNormSq());
+			if (to.x != 0.0f || to.y != 0.0f)
+			{
+				to *= 1.0f / (float)sqrt(to.x * to.x + to.y * to.y);
+			}
+			to *= from.GetSize();
 			float stepSq = (avoid.Radius * ArcStepScale) * (avoid.Radius * ArcStepScale);
 			if (previous->Side == ROUTE_NODE_SIDE_CLOCKWISE)
 			{
 				while ((from - to).GetNormSq() > stepSq)
 				{
-					node->next =
-						new (FILEPATH, 2611) GFootpathNode(ConvertPoint2DToMapCoords(centre + from), true, true);
+					node->next = NEW(2611) GFootpathNode(ConvertPoint2DToMapCoords(centre + from), true, true);
 					node = node->next;
 					from = RotateClockwise(from, FOOTPATH_ARC_COS, FOOTPATH_ARC_SIN);
 				}
@@ -1174,31 +1456,29 @@ void GFootpath::ConvertCreaturePlanToFootpath(RPHolder& holder, RPlan& plan, GFo
 			{
 				while ((from - to).GetNormSq() > stepSq)
 				{
-					node->next =
-						new (FILEPATH, 2621) GFootpathNode(ConvertPoint2DToMapCoords(centre + from), true, true);
+					node->next = NEW(2621) GFootpathNode(ConvertPoint2DToMapCoords(centre + from), true, true);
 					node = node->next;
 					from = RotateAnticlockwise(from, FOOTPATH_ARC_COS, FOOTPATH_ARC_SIN);
 				}
 			}
-			node->next = new (FILEPATH, 2627) GFootpathNode(ConvertPoint2DToMapCoords(to + centre), true, true);
+			node->next = NEW(2627) GFootpathNode(ConvertPoint2DToMapCoords(to + centre), true, true);
 			node = node->next;
 		}
 		else if (routeNode->Next != NULL)
 		{
-			node->next = new (FILEPATH, 2634) GFootpathNode(ConvertPoint2DToMapCoords(routeNode->End), true, true);
+			node->next = NEW(2634) GFootpathNode(ConvertPoint2DToMapCoords(routeNode->End), true, true);
 			node = node->next;
 		}
 	}
-	GFootpathNode* last = new (FILEPATH, 2646) GFootpathNode(ConvertPoint2DToMapCoords(plan.Dest), true, true);
-	node->next = last;
+	node->next = NEW(2646) GFootpathNode(ConvertPoint2DToMapCoords(plan.Dest), true, true);
+	node = node->next;
 	if (obstacle != NULL)
 	{
-		GFootpathNode* obstacleNode = new (FILEPATH, 2650) GFootpathNode(*obstacle, true, true);
-		last->next = obstacleNode;
-		last = obstacleNode;
-		last->InsideObstacle = true;
+		node->next = NEW(2650) GFootpathNode(*obstacle, true, true);
+		node = node->next;
+		node->InsideObstacle = true;
 	}
-	last->next = rest;
+	node->next = rest;
 }
 
 bool32_t GFootpath::AttemptRerenderFootpathWithCreatureRP(GFootpathNode* start, GFootpathNode* end,
@@ -1223,6 +1503,20 @@ bool32_t GFootpath::AttemptRerenderFootpathWithCreatureRP(GFootpathNode* start, 
 	return false;
 }
 
+void GFootpath::DeleteAll()
+{
+	for (LHLinkedNode<MultiMapFixed*>* node = GGame::g_game->GameLists.multi_map_fixed.head.Get(); node != NULL;
+	     node = node->next.Get())
+	{
+		if (node->payload->GetFootpathLink() != NULL)
+		{
+			node->payload->GetFootpathLink()->ToBeDeleted(false);
+			node->payload->FootpathLink = NULL;
+		}
+	}
+	GGame::g_game->GameLists.footpaths.ToBeDeletedEach();
+}
+
 void GFootpathNode::ToBeDeleted(bool32_t delete_now)
 {
 	followers.RemoveAll();
@@ -1238,7 +1532,33 @@ void GFootpathNode::PurgeFollowerList()
 		if (current->payload->action.GetState(LIVING_ACTION_INDEX_TOP) != VILLAGER_STATE_MOVE_ON_PATH ||
 		    current->payload->footpath_node != this)
 		{
-			followers.Remove(current->payload, true);
+			Living*                living = current->payload;
+			LHLinkedNode<Living*>* prev = NULL;
+			LHLinkedNode<Living*>* node = followers.head.Get();
+			while (node != NULL)
+			{
+				LHLinkedNode<Living*>* next = node->next.Get();
+				if (node->payload == living)
+				{
+					if (node == followers.head.Get())
+					{
+						followers.head.Set(node->next.Get());
+					}
+					else
+					{
+						prev->next.Set(node->next.Get());
+					}
+					followers.count--;
+					delete node;
+					break;
+				}
+				prev = node;
+				node = next;
+				if (node == NULL)
+				{
+					break;
+				}
+			}
 		}
 	}
 }
@@ -1369,8 +1689,11 @@ void GFootpath::AssertValid()
 
 GFootpathFinder::GFootpathFinder(GameThingWithPos* from, GameThingWithPos* to)
 {
+#if defined(VERSION_BW1WCI)
+	planner = NEW(2855) GFootpathPlanner;
+#endif
 	GGame::g_game->GameLists.footpath_finder.Add(this);
-	Footpath = new (FILEPATH, 2856) GFootpath(from, to);
+	Footpath = NEW(2856) GFootpath(from, to);
 	From = from;
 	To = to;
 	MapCoords toPos = to->GetArrivePos();
@@ -1386,6 +1709,9 @@ GFootpathFinder::~GFootpathFinder() {}
 
 void GFootpathFinder::GameTurnProcess()
 {
+#if defined(VERSION_BW1WCI)
+	RPlan& plan = planner->plan;
+#endif
 	if (From->IsAvailable() == false || To->IsAvailable() == false || Footpath->IsAvailable() == false)
 	{
 		ToBeDeleted(false);
@@ -1453,6 +1779,10 @@ void GFootpathFinder::ToBeDeleted(bool32_t delete_now)
 
 void GFootpathFinder::Done()
 {
+#if defined(VERSION_BW1WCI)
+	RPHolder& holder = planner->holder;
+	RPlan&    plan = planner->plan;
+#endif
 	StartNode = Footpath->nodes.head;
 	DestNode = Footpath->nodes.GetLast();
 	GFootpath::ConvertCreaturePlanToFootpath(holder, plan, StartNode, DestNode, NULL);
@@ -1483,7 +1813,14 @@ void GFootpathFinder::Init()
 	{
 		MoveOutOfObject::Move(&dest, structure, start);
 	}
+#if defined(VERSION_BW1WCI)
+	planner->plan.SetStart(start, FOOTPATH_ROUTE_OBJECT_MARGIN, &planner->holder, ROUTE_NODE_NO_AVOID,
+	                       ROUTE_NODE_NO_AVOID, 0);
+	planner->plan.SetDest(dest, 0.0f, 0.0f, 0.0f, ROUTE_NODE_NO_AVOID, 0,
+	                      (start.GetRange(dest) + FOOTPATH_ROUTE_EXTRA_LENGTH) * FOOTPATH_ROUTE_LENGTH_FACTOR, true);
+#else
 	plan.SetStart(start, FOOTPATH_ROUTE_OBJECT_MARGIN, &holder, ROUTE_NODE_NO_AVOID, ROUTE_NODE_NO_AVOID, 0);
 	plan.SetDest(dest, 0.0f, 0.0f, 0.0f, ROUTE_NODE_NO_AVOID, 0,
 	             (start.GetRange(dest) + FOOTPATH_ROUTE_EXTRA_LENGTH) * FOOTPATH_ROUTE_LENGTH_FACTOR, true);
+#endif
 }

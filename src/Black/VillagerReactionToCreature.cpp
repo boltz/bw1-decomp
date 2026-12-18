@@ -28,14 +28,6 @@
 
 #include <Lionhead/LHLib/ver5.0/LHStack.h>
 
-#if defined(VERSION_BW1W100)
-#define FILEPATH "C:\\dev\\black\\VillagerReactionToCreature.cpp"
-#elif defined(VERSION_BW1W110)
-#define FILEPATH "C:\\dev\\Black\\VillagerReactionToCreature.cpp"
-#else
-#define FILEPATH "C:\\dev\\MP\\Black\\VillagerReactionToCreature.cpp"
-#endif
-
 #define VILLAGER_INSPECT_CREATURE_START_DISTANCE    20.0f
 #define VILLAGER_INSPECT_CREATURE_DISTANCE_STEP     8.0f
 #define VILLAGER_INSPECT_CREATURE_MIN_DISTANCE      1.0f
@@ -140,8 +132,8 @@ bool32_t Villager::InspectCreatureReaction()
 	{
 		InspectDistance = VILLAGER_INSPECT_CREATURE_START_DISTANCE;
 		uint32_t minTurns = GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(VILLAGER_INSPECT_CREATURE_MIN_SECONDS);
-		uint32_t extraTurns = GRand::GameRand(
-			GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(VILLAGER_INSPECT_CREATURE_RAND_SECONDS), FILEPATH, 160);
+		uint32_t extraTurns =
+			GAME_RAND(160, GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(VILLAGER_INSPECT_CREATURE_RAND_SECONDS));
 		InspectTurnsUntilApproach = minTurns + extraTurns;
 		SetTopState(VILLAGER_STATE_PERFORM_INSPECT_CREATURE_REACTION);
 		UpdateAttitudeToCreature();
@@ -199,9 +191,8 @@ bool32_t Villager::ApproachCreatureReaction()
 			return true;
 		}
 		uint32_t minTurns = GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(VILLAGER_INSPECT_CREATURE_MIN_SECONDS);
-		uint32_t extraTurns = GRand::GameRand(
-			GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(VILLAGER_REINSPECT_CREATURE_RAND_SECONDS), FILEPATH,
-			231);
+		uint32_t extraTurns = GAME_RAND(
+			231, GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(VILLAGER_REINSPECT_CREATURE_RAND_SECONDS));
 		InspectTurnsUntilApproach = minTurns + extraTurns;
 		InspectDistance -= VILLAGER_INSPECT_CREATURE_DISTANCE_STEP;
 		SetTopState(VILLAGER_STATE_PERFORM_INSPECT_CREATURE_REACTION);
@@ -298,7 +289,7 @@ bool32_t Villager::FleeingFromCreatureReaction()
 				if (creature != NULL && creature->mind->agenda.CurrentPlan.ObjectToActOn != NULL &&
 				    creature->mind->agenda.CurrentPlan.ObjectToActOn->Pointer != NULL)
 				{
-					if (GRand::GameRand(VILLAGER_FLEE_CREATURE_RAND_RANGE, FILEPATH, 353) != 0)
+					if (GAME_RAND(353, VILLAGER_FLEE_CREATURE_RAND_RANGE) != 0)
 					{
 						return true;
 					}

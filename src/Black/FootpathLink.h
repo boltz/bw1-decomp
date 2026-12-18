@@ -44,6 +44,8 @@ public:
 
 	// BW1W120 00536c80 BW1M119 010efa10
 	static bool32_t LoadAll(char* filename);
+	// BW1W120 00536670
+	static bool32_t SaveAll(char* filename);
 
 	// Constructors
 
@@ -63,6 +65,8 @@ public:
 	                                GameThingWithPos* destination);
 	// BW1W120 00536440 BW1M119 010f1060
 	bool32_t SaveObject(LHOSFile& file, const MapCoords* offset);
+	// BW1W120 005364d0 BW1M119 null
+	void Draw(uint32_t colour);
 	// BW1W120 005364e0 BW1M119 null
 	void Update(MultiMapFixed* structure);
 };

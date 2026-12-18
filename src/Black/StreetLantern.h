@@ -23,8 +23,19 @@ struct MapCoords;
 class GStreetLantern : public Object
 {
 public:
+	// BW1W120 00da0a10
+	static bool LanternsOn;
+
 	LHListNode<GStreetLantern> next;
-	uint8_t                    field_0x58[0xc];
+#ifdef VERSION_BW1WCI
+	uint8_t  field_0x58[0x8];
+	bool32_t Active;
+
+	// BW1WCI 00575bb0 BW1MCI119 01570260
+	virtual bool32_t IsActive() const { return Active; }
+#else
+	uint8_t field_0x58[0xc];
+#endif
 
 	// Override methods
 
@@ -61,9 +72,15 @@ public:
 	// Static methods
 
 	// BW1W120 007346e0 BW1M119 0153e170
+#ifdef VERSION_BW1WCI
+	static GStreetLantern* Create(const MapCoords& coords, const GMobileStaticInfo* info, float scale = 1.0f);
+#else
 	static GStreetLantern* Create(const MapCoords& coords, const GMobileStaticInfo* info);
+#endif
 	// BW1W120 00734a30 BW1M119 0153da00
 	static uint32_t IsALaternWithinDistance(MapCoords coords, float max_dist);
+	// BW1W120 007349e0 BW1M119 01090430
+	static void SetLanternsOn(bool on);
 
 	// BW1W120 00734800 BW1M119 0153e060
 	void SetToZero();

@@ -31,16 +31,6 @@
 #include "Villager.h"
 #include "VillagerInfo.h"
 
-#if defined(VERSION_BW1W100)
-#define FILEPATH "C:\\dev\\black\\CreatureMimic.cpp"
-#elif defined(VERSION_BW1W110)
-#define FILEPATH "C:\\dev\\Black\\CreatureMimic.cpp"
-#elif defined(VERSION_BW1W130)
-#define FILEPATH "D:\\Work\\Games\\dd\\Black\\CreatureMimic.cpp"
-#else
-#define FILEPATH "C:\\dev\\MP\\Black\\CreatureMimic.cpp"
-#endif
-
 #define MIMIC_NEARBY_TOWN_DISTANCE           100.0f
 #define MIMIC_OBJECT_NEAR_CITADEL_DISTANCE   80.0f
 #define MIMIC_STAGE_TIMEOUT_SECONDS          180.0f
@@ -74,7 +64,7 @@ void CreatureMimicState::SetCreatureIntoStateOfMimicking(DETECTED_PLAYER_ACTION 
 	Stage = MIMIC_STAGE_NOTICE;
 	StageProgress = 0;
 	uint32_t numActions = CreatureMimicInfo::GetInfo()[DetectedPlayerAction].NumActionsPerStage;
-	StageLimit = numActions + GRand::GameRand(1, FILEPATH, 39);
+	StageLimit = numActions + GAME_RAND(39, 1);
 	GameTurnStageStarted = GGame::g_game->data.GameTurn;
 }
 
@@ -175,7 +165,7 @@ void Creature::ProcessMimicState()
 	{
 		mimic->StageProgress = 0;
 		uint32_t numActions = CreatureMimicInfo::GetInfo()[mimic->DetectedPlayerAction].NumActionsPerStage;
-		mimic->StageLimit = numActions + GRand::GameRand(1, FILEPATH, 137);
+		mimic->StageLimit = numActions + GAME_RAND(137, 1);
 		mimic->GameTurnStageStarted = GGame::g_game->data.GameTurn;
 		return;
 	}
@@ -249,7 +239,7 @@ void Creature::MimicForceCopyingAction()
 						if (FindBestObjectToUseIfNecessary(plan) && plan.IsValid())
 						{
 							ForceActivityAndForceAction(plan, true, true);
-							if (GRand::GameRand(2, FILEPATH, 237) == 0)
+							if (GAME_RAND(237, 2) == 0)
 							{
 								return;
 							}
@@ -282,7 +272,7 @@ void Creature::MimicForceCopyingAction()
 				if (FindBestObjectToUseIfNecessary(plan) && plan.IsValid())
 				{
 					ForceActivityAndForceAction(plan, true, true);
-					if (GRand::GameRand(2, FILEPATH, 282) == 0)
+					if (GAME_RAND(282, 2) == 0)
 					{
 						return;
 					}
@@ -313,7 +303,7 @@ void Creature::MimicForceCopyingAction()
 				if (FindBestObjectToUseIfNecessary(plan) && plan.IsValid())
 				{
 					ForceActivityAndForceAction(plan, true, true);
-					if (GRand::GameRand(2, FILEPATH, 320) == 0)
+					if (GAME_RAND(320, 2) == 0)
 					{
 						return;
 					}
@@ -357,7 +347,7 @@ void Creature::MimicPlayer(DETECTED_PLAYER_ACTION action, GameThingWithPos* obje
 			{
 				return;
 			}
-			if (GRand::GameRand(2, FILEPATH, 364) == 0)
+			if (GAME_RAND(364, 2) == 0)
 			{
 				return;
 			}

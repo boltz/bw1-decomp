@@ -2,7 +2,10 @@
 #define BW1_DECOMP_LH3D_MEM_INCLUDED_H
 
 #include <stddef.h>    /* For size_t */
+#include <string.h>    /* For memset */
 #include <re_common.h> /* For bool32_t */
+
+#define LH3D_MEM_MAGIC 0x51627384
 
 struct LH3DMem
 {
@@ -16,6 +19,8 @@ struct LH3DMem
 	static uint32_t g_current_amount;
 	// BW1W120 00ef6550 BW1M119 011e36bc (LHCombined Release)
 	static bool32_t g_open;
+	// BW1W120 00ef653c BW1M119 011e36b8 (LHCombined Release)
+	static bool32_t g_panic;
 
 	// Static methods
 
@@ -23,6 +28,20 @@ struct LH3DMem
 	static void* Alloc(long size);
 	// BW1W120 00842d60 BW1M119 010c86b0 (LHCombined Release)
 	static void Free(void* ptr);
+	// BW1W120 00842df0 BW1M119 010c8960 (LHCombined Release)
+	static void* AllocAligned(long size, int alignment);
+	// BW1W120 00842e20 BW1M119 01094d90 (LHCombined Release)
+	static void FreeAligned(void* ptr);
+	// BW1W120 inlined BW1M119 011a44f0
+	static void* AllocClear(long size)
+	{
+		void* data = Alloc(size);
+		if (data != NULL)
+		{
+			memset(data, 0, size);
+		}
+		return data;
+	}
 };
 
 #endif /* BW1_DECOMP_LH3D_MEM_INCLUDED_H */

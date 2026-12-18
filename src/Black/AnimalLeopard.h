@@ -42,12 +42,23 @@ public:
 	virtual uint32_t LandedAnimation();
 	// BW1W120 0041c350 BW1M119 011786e0
 	virtual uint32_t ThrownAnimation();
-	// BW1W120 0041fc90 BW1M119 0117a300
-	virtual char* GetDebugText();
 	// BW1W120 0041fc80 BW1M119 0117a2c0
-	virtual uint32_t GetSaveType();
+	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_LEOPARD; }
+	// BW1W120 0041fc90 BW1M119 0117a300
+	virtual char* GetDebugText() { return "Animal: Leopard"; }
 	// BW1W120 0041c2e0 BW1M119 01178760
 	virtual uint32_t StandAnimation();
+
+	// BW1W120 0041c2f0 BW1M119 null
+	uint32_t StartToSleepAnimation();
+	// BW1W120 0041c300 BW1M119 null
+	uint32_t FinishSleepingAnimation();
+	// BW1W120 0041c310 BW1M119 null
+	uint32_t StartToSitAnimation();
+	// BW1W120 0041c320 BW1M119 null
+	uint32_t FinishSittingAnimation();
+	// BW1W120 0041c330 BW1M119 null
+	uint32_t SitAnimation();
 
 	// BW1W120 inlined BW1M119 inlined
 	Leopard() {}

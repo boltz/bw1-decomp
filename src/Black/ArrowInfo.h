@@ -19,10 +19,12 @@ public:
 
 	// Override methods
 
-	// BW1W120 00425980 BW1M119 010b00c0
-	virtual ~GArrowInfo();
 	// BW1W120 00425930 BW1M119 010b03b0
-	virtual GBaseInfo* GetBaseInfo(uint32_t& param_1);
+	virtual GBaseInfo* GetBaseInfo(uint32_t& info_count)
+	{
+		info_count = ARRAY_SIZE(Infos);
+		return Infos;
+	}
 
 	// Static data
 
@@ -36,7 +38,7 @@ public:
 
 	// TODO(#377): The original declared this class in Arrow.h.
 	INFO_DATA_BLOCK(field_0x114, field_0x114)
-	INFO_DERIVED_LOADERS(GMobileObjectInfo, "Arrow.h", 13)
+	INFO_DERIVED_LOADERS(13, "Arrow.h", GMobileObjectInfo)
 };
 
 #endif /* BW1_DECOMP_ARROW_INFO_INCLUDED_H */

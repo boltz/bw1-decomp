@@ -44,8 +44,7 @@ struct LHScreen
 	IDirectDrawSurface7* PBackSurface;    /* 0x34 */
 	LHRegion             GraphicsWindow;  /* 0x38 3D/graphics viewport rect */
 	LHRegion             TextWindow;      /* 0x48 text/UI viewport rect */
-	int                  MsClientOffsetX; /* 0x58 screen-X of windowed client area */
-	int                  MsClientOffsetY; /* 0x5c screen-Y of windowed client area */
+	LHCoord              MsClientOffset;  /* 0x58 screen position of windowed client area */
 	IDirectDrawClipper*  PClipper;        /* 0x60 windowed-mode clipper */
 	int                  windowed;        /* 0x64 1 = run in window, 0 = fullscreen */
 	uint32_t             RedMask;         /* 0x68 pixel-format R bit mask */
@@ -88,8 +87,34 @@ struct LHScreen
 	uint16_t Width() { return width; }
 	// BW1W120 inlined BW1M119 01008310
 	uint16_t Height() { return height; }
+	// BW1W120 inlined BW1M119 01145130 (LHCombined Release)
+	LHCoord GetMSWindowClientOffset() { return MsClientOffset; }
+	// BW1W120 inlined BW1M119 inlined
+	HWND GetMSWindowHandle() { return MsWindowHandle; }
 	// BW1W120 inlined BW1M119 01145840 (LHCombined Release)
 	IDirectDrawSurface7* GetBackSurface() { return PBackSurface; }
+	// BW1W120 inlined BW1M119 01131f10 (LHCombined Release)
+	LHRegion GetGraphicsWindow() { return GraphicsWindow; }
+	// BW1W120 inlined BW1M119 0115ed90 (LHCombined Release)
+	LHRegion GetTextWindow() { return TextWindow; }
+	// BW1W120 inlined BW1M119 01131c70 (LHCombined Release)
+	uint8_t GetMaxRed() { return maxRed; }
+	// BW1W120 inlined BW1M119 01131ce0 (LHCombined Release)
+	uint8_t GetMaxGreen() { return MaxGreen; }
+	// BW1W120 inlined BW1M119 01131d50 (LHCombined Release)
+	uint8_t GetMaxBlue() { return MaxBlue; }
+	// BW1W120 inlined BW1M119 01132c60 (LHCombined Release)
+	uint8_t GetRedScale() { return redScale; }
+	// BW1W120 inlined BW1M119 01132be0 (LHCombined Release)
+	uint8_t GetGreenScale() { return GreenScale; }
+	// BW1W120 inlined BW1M119 01132ce0 (LHCombined Release)
+	uint8_t GetBlueScale() { return BlueScale; }
+	// BW1W120 inlined BW1M119 01132c20 (LHCombined Release)
+	uint8_t GetRedShift() { return RedShift; }
+	// BW1W120 inlined BW1M119 01132ba0 (LHCombined Release)
+	uint8_t GetGreenShift() { return GreenShift; }
+	// BW1W120 inlined BW1M119 01132ca0 (LHCombined Release)
+	uint8_t GetBlueShift() { return BlueShift; }
 
 	// BW1W120 007dd850 BW1M119 0114e510 (LHCombined Release)
 	// LHScreen::`vbase destructor'(void)
@@ -108,7 +133,7 @@ struct LHScreen
 	// BW1W120 007dd960 BW1M119 0114e380 (LHCombined Release)
 	int DirectDrawReleaseSurface();
 	// BW1W120 007dd9c0 BW1M119 0114e310 (LHCombined Release)
-	int Lock(unsigned long param_1);
+	int Lock(unsigned long flags);
 	// BW1W120 007dda90 BW1M119 0114e250 (LHCombined Release)
 	int Unlock();
 	// BW1W120 007ddad0 BW1M119 0114e1c0 (LHCombined Release)
@@ -138,15 +163,17 @@ struct LHScreen
 	// BW1W120 007de6f0 BW1M119 0114d050 (LHCombined Release)
 	void AltTabReactivate();
 	// BW1W120 007de730 BW1M119 0114cef0 (LHCombined Release)
-	int RunInMSWindow(int param_1);
+	int RunInMSWindow(int in_window);
 	// BW1W120 007de820 BW1M119 0114ce00 (LHCombined Release)
 	int SetMSOffset();
 	// BW1W120 007de930 BW1M119 0114cc60 (LHCombined Release)
 	int SaveBitmap();
 	// BW1W120 007dec80 BW1M119 0114c650 (LHCombined Release)
-	uint32_t GetAvailableVidMem();
+	int GetAvailableVidMem();
 	// BW1W120 007decc0 BW1M119 0114c5d0 (LHCombined Release)
 	int WaitForVerticalBlank();
+	// BW1W120 007ded40 BW1M119 0114c4a0 (LHCombined Release)
+	void SetDriver(unsigned long driver);
 	// BW1W120 007ded50 BW1M119 0103d180 (LHCombined Release)
 	int IsAppMinimized();
 	// BW1W120 007e8a20 BW1M119 01145980 (LHCombined Release)
@@ -165,6 +192,8 @@ struct LHScreen
 	static int AltTabbedAway;
 };
 static_assert(sizeof(LHScreen) == 0x1b4, "Data type is of wrong size");
+
+#define LH_SCREEN_DEPTH_16 16
 
 // fabricated name
 // BW1W120 007dee00

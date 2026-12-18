@@ -37,12 +37,23 @@ public:
 	virtual uint32_t LandedAnimation();
 	// BW1W120 0041ca60 BW1M119 01177340
 	virtual uint32_t ThrownAnimation();
-	// BW1W120 0041d6d0 BW1M119 0117a180
-	virtual char* GetDebugText();
 	// BW1W120 0041d6c0 BW1M119 0117a150
-	virtual uint32_t GetSaveType();
+	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_GOAT; }
+	// BW1W120 0041d6d0 BW1M119 0117a180
+	virtual char* GetDebugText() { return "Animal: Goat"; }
 	// BW1W120 0041c9d0 BW1M119 01177440
 	virtual uint32_t StandAnimation();
+
+	// BW1W120 0041ca00 BW1M119 null
+	uint32_t StartToSleepAnimation();
+	// BW1W120 0041ca10 BW1M119 null
+	uint32_t FinishSleepingAnimation();
+	// BW1W120 0041ca20 BW1M119 null
+	uint32_t StartToSitAnimation();
+	// BW1W120 0041ca30 BW1M119 null
+	uint32_t FinishSittingAnimation();
+	// BW1W120 0041ca40 BW1M119 null
+	uint32_t SitAnimation();
 
 	// BW1W120 inlined BW1M119 inlined
 	Goat() {}

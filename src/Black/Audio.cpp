@@ -48,16 +48,6 @@
 #include "MapCellConstants.h"
 #include "CreatureAttitudeConstants.h"
 
-#if defined(VERSION_BW1W100) || defined(VERSION_BW1WCI)
-#define AUDIO_FILE "C:\\dev\\black\\Audio.cpp"
-#elif defined(VERSION_BW1W110)
-#define AUDIO_FILE "C:\\dev\\Black\\Audio.cpp"
-#elif defined(VERSION_BW1W130)
-#define AUDIO_FILE "D:\\Work\\Games\\dd\\Black\\Audio.cpp"
-#else
-#define AUDIO_FILE "C:\\dev\\MP\\Black\\Audio.cpp"
-#endif
-
 #ifndef INVALID_FILE_ATTRIBUTES
 #define INVALID_FILE_ATTRIBUTES 0xFFFFFFFF
 #endif
@@ -86,12 +76,6 @@
 // Alignment music that has run this many game turns without a change is not restarted.
 #define ALIGN_MUSIC_MAX_REPEAT_TURNS 3500
 
-// GInterface::ResetActionState picks this while the player's creature fights.
-#define INTERFACE_ACTION_STATE_CREATURE_FIGHT 16
-#ifdef VERSION_BW1WCI
-#define INTERFACE_ACTION_STATE_FIGHT_SELECT 22
-#define INTERFACE_ACTION_STATE_FIGHT_APPLY  23
-#endif
 // Creature fights from this land on use the big fight music.
 #define BIG_FIGHT_MUSIC_FIRST_LAND 4
 #define FIGHT_MUSIC_DISTANCE       100.0f
@@ -104,11 +88,6 @@
 
 #define DANCE_MUSIC_DISTANCE     75.0f
 #define DANCE_MUSIC_HEIGHT_RANGE 60.0f
-
-inline void GCamera::GetFocus(LHPoint& focus)
-{
-	focus = LHPoint(LH3DTech::GetCameraTarget());
-}
 
 inline void GCamera::GetUpVector(LHPoint& up)
 {
@@ -364,9 +343,9 @@ GAudio::GAudio()
 	OSVERSIONINFO versionInfo;
 
 #ifdef VERSION_BW1WCI
-	AudioSystem = new (AUDIO_FILE, 333) LH_AudioSystem;
+	AudioSystem = NEW(333) LH_AudioSystem;
 #else
-	AudioSystem = new (AUDIO_FILE, 325) LH_AudioSystem;
+	AudioSystem = NEW(325) LH_AudioSystem;
 #endif
 	AudioSystem->EnableWave = true;
 	AudioSystem->EnableMidi = false;
@@ -686,11 +665,11 @@ bool32_t GAudio::ProcessFightMusic()
 	if (creature != NULL)
 	{
 #ifdef VERSION_BW1WCI
-		int state = GGame::g_game->MyInterface()->ActionState;
-		if (state == INTERFACE_ACTION_STATE_CREATURE_FIGHT || state == INTERFACE_ACTION_STATE_FIGHT_SELECT ||
-		    state == INTERFACE_ACTION_STATE_FIGHT_APPLY)
+		INTERFACE_ACTION_STATE state = GGame::g_game->MyInterface()->ActionState;
+		if (state == INTERFACE_ACTION_STATE_FIGHTING || state == INTERFACE_ACTION_STATE_FIGHT_APPLY ||
+		    state == INTERFACE_ACTION_STATE_FIGHT_SELECT)
 #else
-		if (GGame::g_game->MyInterface()->ActionState == INTERFACE_ACTION_STATE_CREATURE_FIGHT)
+		if (GGame::g_game->MyInterface()->ActionState == INTERFACE_ACTION_STATE_FIGHTING)
 #endif
 		{
 			PlayFightMusic();

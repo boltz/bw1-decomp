@@ -57,15 +57,15 @@ public:
 	PreviousActionContextStack previous_action_context_stack;
 #endif
 	CreaturePreviousLesson PreviousLesson;
-	float                  field_0x1522c;
+	float                  FightStyle;
 	uint32_t               NumTimesNormalActionSeen[CREATURE_ACTION_KNOWN_ABOUT_LAST];
 	uint32_t               GameTurnNormalActionFirstSeen[CREATURE_ACTION_KNOWN_ABOUT_LAST];
 	uint32_t               NumTimesMagicActionSeen[MAGIC_TYPE_LAST];
 	uint32_t               GameTurnMagicActionLastSeen[MAGIC_TYPE_LAST];
 	uint32_t               GameTurnActionLastPerformed[NUM_CREATURE_ACTIONS];
 	uint32_t               HeldObjectActionCounts[OBJECT_TYPE_LAST];
-	uint32_t               field_0x15984[OBJECT_TYPE_LAST];
-	uint32_t               field_0x15a38[OBJECT_TYPE_LAST];
+	uint32_t               ObjectEatenCounts[OBJECT_TYPE_LAST];
+	uint32_t               ObjectEatenNoFoodCounts[OBJECT_TYPE_LAST];
 #ifdef VERSION_BW1WCI
 	bool32_t CanLearn[CREATURE_ACTION_KNOWN_ABOUT_LAST];
 #endif

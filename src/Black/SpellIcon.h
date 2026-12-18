@@ -8,15 +8,16 @@
 #include <Lionhead/LH3DLib/development/LH3DColor.h> /* For struct LH3DColor */
 #include <re_common.h>                              /* For bool32_t */
 
-#include "LightSheet.h"    /* For struct LightSheet */
-#include "MapCoords.h"     /* For struct LH3DMapCoords, struct MapCoords */
-#include "LHPTR.h"         /* For LHPTR */
-#include "MultiMapFixed.h" /* For struct MultiMapFixed */
+#include <Lionhead/LH3DLib/development/LightSheet.h> /* For struct LightSheet */
+#include "MapCoords.h"                               /* For struct LH3DMapCoords, struct MapCoords */
+#include "LHPTR.h"                                   /* For LHPTR */
+#include "MultiMapFixed.h"                           /* For struct MultiMapFixed */
 
 // Forward Declares
 
 class Base;
 class Creature;
+class Dance;
 class GInterfaceStatus;
 class GMagicEffectInfo;
 class GMagicInfo;
@@ -26,26 +27,39 @@ class GSpellSeedInfo;
 class GameOSFile;
 class GameThing;
 class GameThingWithPos;
+class LH3DObject;
 class Object;
 class SpellSeedGraphic;
 class WorshipSite;
 class WorshipSpellIcon;
+
+#define SPELL_ICON_CLICKED_ON_SOUND_MAX_INDEX 5
+#define SPELL_ICON_CHARGE_RING_POINTS         10
 
 class SpellIcon : public MultiMapFixed
 {
 public:
 	struct TChargingData
 	{
-		uint8_t    field_0x0;
-		LightSheet light_sheet;
-		uint32_t   field_0x6c;
-		int        field_0x70;
-		uint32_t   field_0x74;
+		bool        SheetInitialised; /* 0x0 */
+		LightSheet  Sheet;            /* 0x4 */
+		LH3DObject* PulseObject;      /* 0x6c */
+		int         field_0x70;
+		uint32_t    field_0x74;
 
 		// Constructors
 
 		// BW1W120 00726690 BW1M119 0152bae0
 		TChargingData();
+		// BW1W120 007266b0 BW1M119 0152ba10
+		~TChargingData();
+
+		// Non-virtual methods
+
+		// BW1W120 007266e0 BW1M119 0152b890
+		void Init(SpellIcon* icon);
+		// BW1W120 007267a0 BW1M119 0152b170
+		void Draw(SpellIcon* icon);
 	};
 
 	LHFastPointer<SpellSeedGraphic> graphic;
@@ -60,11 +74,11 @@ public:
 	// BW1W120 00726080 BW1M119 0152ccb0
 	virtual ~SpellIcon();
 	// BW1W120 007260a0 BW1M119 0152cbe0
-	virtual void ToBeDeleted(int param_1);
+	virtual void ToBeDeleted(bool32_t delete_now);
 	// BW1W120 00726540 BW1M119 0152bd70
 	virtual GPlayer* GetPlayer();
 	// BW1W120 00726570 BW1M119 0152bce0
-	virtual void SetPlayer(GPlayer* param_1);
+	virtual void SetPlayer(GPlayer* player);
 	// BW1W120 0055d370 BW1M119 0152e500
 	virtual SpellIcon* CastSpellIcon() { return this; }
 	// BW1W120 0055d470 BW1M119 0152e830
@@ -88,7 +102,7 @@ public:
 	// BW1W120 007261a0 BW1M119 0152c800
 	virtual void Create3DObject();
 	// BW1W120 007265d0 BW1M119 0152bb70
-	virtual int MoveMapObject(const MapCoords& param_1);
+	virtual int MoveMapObject(const MapCoords& coords);
 	// BW1W120 0055d380 BW1M119 inlined
 	virtual void SetSpecularColor(unsigned long color) { SpecularColor = color; }
 	// BW1W120 0055d390 BW1M119 0152e580
@@ -106,9 +120,9 @@ public:
 	// BW1W120 0055d410 BW1M119 0152e670
 	virtual bool32_t ValidAsInterfaceLeashTarget() { return false; }
 	// BW1W120 007263c0 BW1M119 0152c070
-	virtual uint32_t InterfaceValidToTap(GInterfaceStatus* param_1);
+	virtual uint32_t InterfaceValidToTap(GInterfaceStatus* status);
 	// BW1W120 00726430 BW1M119 0152bf30
-	virtual uint32_t InterfaceTap(GInterfaceStatus* param_1);
+	virtual uint32_t InterfaceTap(GInterfaceStatus* status);
 	// BW1W120 007260e0 BW1M119 0152cb90
 	virtual bool InteractsWithPhysicsObjects();
 	// BW1W120 0055d3b0 BW1M119 0152e5c0
@@ -140,16 +154,24 @@ public:
 	SpellIcon() { SetToZero(); }
 	// BW1W120 00725ff0 BW1M119 0152cd50
 	SpellIcon(const MapCoords& coords, const GSpellIconInfo* icon_info, const GSpellSeedInfo* seed_info, float y_angle,
-	          float scale, float param_6, int param_7);
+	          float scale, float percent_built, int under_construction);
 
 	// Non-virtual methods
 
+	// BW1W120 00725fe0 BW1M119 010179f0
+	static void UpdateChargingData();
+	// BW1W120 00726490 BW1M119 0152be10
+	static void PlayClickedOnSound(long index);
 	// BW1W120 007260f0 BW1M119 0152caf0
 	void SetToZero();
+	// BW1W120 00726140 BW1M119 0152c9d0
+	void GetSpellPos(MapCoords* pos);
+	// BW1W120 00726590 BW1M119 null
+	Dance* GetDance();
 	// BW1W120 00726d20 BW1M119 0152b110
 	void DrawMagicSystem();
 	// BW1W120 00726d30 BW1M119 0152b050
-	void DrawSpellSeedGraphic(uint8_t param_1);
+	void DrawSpellSeedGraphic(uint8_t alpha);
 	// BW1W120 00726310 BW1M119 0152c2b0
 	bool32_t IsSpellSeed(SPELL_SEED_TYPE type);
 	// BW1W120 00726350 BW1M119 0152c3c0
@@ -162,6 +184,10 @@ public:
 	GMagicInfo* GetMagicInfoFromPULevel(POWER_UP_TYPE power_up);
 	// BW1W120 00726280 BW1M119 0152c5e0
 	GMagicEffectInfo* GetMagicEffectInfo(GESTURE_TYPE gesture);
+	// BW1W120 007262c0 BW1M119 0152c4e0
+	GMagicInfo* GetMagicInfo(GESTURE_TYPE gesture);
+	// BW1W120 00726210 BW1M119 0152c650
+	void Create3DSpellObject();
 };
 
 #endif /* BW1_DECOMP_SPELL_ICON_INCLUDED_H */

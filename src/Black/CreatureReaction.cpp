@@ -24,14 +24,6 @@
 #include "Spell.h"
 #include "Utils.h"
 
-#if defined(VERSION_BW1W100)
-#define FILEPATH "C:\\dev\\black\\CreatureReaction.cpp"
-#elif defined(VERSION_BW1W110)
-#define FILEPATH "C:\\dev\\Black\\CreatureReaction.cpp"
-#else
-#define FILEPATH "C:\\dev\\MP\\Black\\CreatureReaction.cpp"
-#endif
-
 #define CREATURE_IMPRESSIVENESS_SCALE             4.0f
 #define CREATURE_IMPRESSIVENESS_OF_CREATURE_SCALE 3.0f
 #define CREATURE_REACT_TO_OTHER_PLAYER_CHANCE     100
@@ -141,7 +133,7 @@ uint32_t Creature::NumGameTurnsBeforeReactingAgainToCreatureFunction(GameThingWi
 uint8_t Creature::FleeFromSpellPriority(Reaction* reaction, Reaction* current_reaction)
 {
 	Spell* spell = dynamic_cast<Spell*>(reaction->GetInitiatingObject());
-	if (spell != NULL && spell->creator == this)
+	if (spell != NULL && spell->creator.Get() == this)
 	{
 		return 0;
 	}
@@ -317,11 +309,12 @@ void Creature::SetupReactToNiceMagic(Reaction* reaction, MAGIC_TYPE magic_type, 
 	bool32_t learn = true;
 	if (spell != NULL)
 	{
-		if (spell->creator != NULL && spell->creator->CastSpellIcon() != NULL && spell->SpellSeedLink == NULL)
+		if (spell->creator.Get() != NULL && spell->creator->CastSpellIcon() != NULL &&
+		    spell->SpellSeedLink.Get() == NULL)
 		{
 			return;
 		}
-		if (spell->creator != NULL && spell->creator->IsCreature() == false && spell->GetPlayer() != NULL &&
+		if (spell->creator.Get() != NULL && spell->creator->IsCreature() == false && spell->GetPlayer() != NULL &&
 		    spell->GetPlayer()->type == PLAYER_TYPE_COMPUTER)
 		{
 			learn = false;
@@ -377,11 +370,12 @@ void Creature::SetupReactToNastyMagic(Reaction* reaction, MAGIC_TYPE magic_type,
 	bool32_t learn = true;
 	if (spell != NULL)
 	{
-		if (spell->creator != NULL && spell->creator->CastSpellIcon() != NULL && spell->SpellSeedLink == NULL)
+		if (spell->creator.Get() != NULL && spell->creator->CastSpellIcon() != NULL &&
+		    spell->SpellSeedLink.Get() == NULL)
 		{
 			return;
 		}
-		if (spell->creator != NULL && spell->creator->IsCreature() == false && spell->GetPlayer() != NULL &&
+		if (spell->creator.Get() != NULL && spell->creator->IsCreature() == false && spell->GetPlayer() != NULL &&
 		    (spell->GetPlayer()->type == PLAYER_TYPE_COMPUTER || spell->GetPlayer()->type == PLAYER_TYPE_NEUTRAL))
 		{
 			learn = false;
@@ -442,7 +436,7 @@ uint8_t Creature::ReactToFlyingObjectPriority(Reaction* reaction, Reaction* curr
 	}
 	if (reaction->GetPlayer() != NULL && reaction->GetPlayer() != GetPlayer() &&
 	    reaction->GetPlayer()->IsAllied(GetPlayer()) == false &&
-	    GRand::GameRand(CREATURE_REACT_TO_OTHER_PLAYER_CHANCE, FILEPATH, 533) > CREATURE_REACT_TO_OTHER_PLAYER_MAX_ROLL)
+	    GAME_RAND(533, CREATURE_REACT_TO_OTHER_PLAYER_CHANCE) > CREATURE_REACT_TO_OTHER_PLAYER_MAX_ROLL)
 	{
 		return 0;
 	}
@@ -506,7 +500,7 @@ void Creature::SetupReactToHandPickUp(GameThingWithPos* thing, Reaction* reactio
 	ReactionObject = thing;
 	AddReaction(reaction, VILLAGER_STATE_INVALID_STATE);
 	TurnsUntilNextStateChange = (int16_t)GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(
-		CREATURE_LOOK_AT_HAND_MIN_SECONDS + GRand::GameFloatRand(CREATURE_LOOK_AT_HAND_RANDOM_SECONDS, FILEPATH, 604));
+		CREATURE_LOOK_AT_HAND_MIN_SECONDS + GAME_FLOAT_RAND(604, CREATURE_LOOK_AT_HAND_RANDOM_SECONDS));
 }
 
 uint8_t Creature::ReactToHandUsingTotemPriority(Reaction* reaction, Reaction* current_reaction)
@@ -538,7 +532,7 @@ uint8_t Creature::ReactToObjectCrushedPriority(Reaction* reaction, Reaction* cur
 		return 0;
 	}
 	if (reaction->GetPlayer() != NULL && reaction->GetPlayer() != GetPlayer() &&
-	    GRand::GameRand(CREATURE_REACT_TO_OTHER_PLAYER_CHANCE, FILEPATH, 644) > CREATURE_REACT_TO_OTHER_PLAYER_MAX_ROLL)
+	    GAME_RAND(644, CREATURE_REACT_TO_OTHER_PLAYER_CHANCE) > CREATURE_REACT_TO_OTHER_PLAYER_MAX_ROLL)
 	{
 		return 0;
 	}

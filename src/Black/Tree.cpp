@@ -23,9 +23,9 @@
 #include "Rand.h"
 #include "Map.h"
 #include "Utils.h"
-#include "ValueSpinner.h"
+#include <Lionhead/LH3DLib/development/ValueSpinner.h>
 #include "WorshipSite.h"
-#include "RootsPile.h"
+#include <Lionhead/LH3DLib/development/RootsPile.h>
 #include "ParticleContainer.h"
 #include "Script.h"
 #include "Town.h"
@@ -54,8 +54,6 @@
 #include <string.h>  /* For strlen */
 #include <windows.h> /* For max, min */
 
-#define TREE_NUM_ANGLES 16
-
 #define TREE_WIND_ANGLE             0.0
 #define TREE_SWAY_SPEED_CHANGE_TIME 2000
 #define TREE_SWAY_PHASE_PER_FRAME   0.035f
@@ -77,15 +75,13 @@
 #define TREE_SHELTER_DISTANCE     4.0f
 #define TREE_SLEEP_DISTANCE       2.0f
 
-#define FILEPATH "C:\\dev\\MP\\Black\\Tree.cpp"
-
 GTreeInfo GTreeInfo::Infos[TREE_INFO_LAST];
 
 static int   SwayTimer;
 static float SwayPhase[TREE_NUM_ANGLES];
 static float SwaySpeed[TREE_NUM_ANGLES];
-static float SwayX[TREE_NUM_ANGLES];
-static float SwayZ[TREE_NUM_ANGLES];
+float        SwayX[TREE_NUM_ANGLES];
+float        SwayZ[TREE_NUM_ANGLES];
 static int   Brightness = -1;
 static float ForestSearchRadius = 25.0f;
 static float FireAlpha;
@@ -109,7 +105,7 @@ Tree::Tree(const MapCoords& coords, const GTreeInfo* info, Forest* forest, float
 	if (target_scale != scale)
 	{
 		Growing = true;
-		ProcessCountdown = GRand::GameRand(GetInfo()->GrowsAfterNumGameTurns, FILEPATH, 76);
+		ProcessCountdown = GAME_RAND(76, GetInfo()->GrowsAfterNumGameTurns);
 	}
 	GGame::g_game->GameLists.trees.Add(this);
 	this->forest = forest;
@@ -126,8 +122,7 @@ Tree::~Tree() {}
 Tree* Tree::Create(const MapCoords& coords, const GTreeInfo* info, Forest* forest, float target_scale, float y_angle,
                    float scale)
 {
-	Tree* tree =
-		new (FILEPATH, 99) Tree(coords, info, forest, target_scale, y_angle - (int)(y_angle / TWO_PI) * TWO_PI, scale);
+	Tree* tree = NEW(99) Tree(coords, info, forest, target_scale, y_angle - (int)(y_angle / TWO_PI) * TWO_PI, scale);
 	if (tree != NULL)
 	{
 		tree->CallVirtualFunctionsForCreation(coords);
@@ -155,7 +150,7 @@ void Tree::CreateCollideData()
 	ReleaseCollideData();
 	LHMatrix matrix;
 	GetWorldMatrix(&matrix);
-	CollideData = new (FILEPATH, 1179) NewCollide(&matrix.GetPos(), 0.3f);
+	CollideData = NEW(1179) NewCollide(&matrix.GetPos(), 0.3f);
 }
 
 void Tree::SetToZero()
@@ -507,7 +502,7 @@ float Tree::GetWoodValue()
 {
 	float scale = GetScale();
 	float value = GetLife() * GetWoodValueMultiplier() * GetInfo()->WoodValue * scale;
-	return value * GLandBalance::GetValue(GLandBalance::LAND_BALANCE_5);
+	return value * GLandBalance::GetValue(GLandBalance::LAND_BALANCE_TREE_WOOD_VALUE);
 }
 
 float Tree::GetWoodValueMultiplier()
@@ -620,7 +615,7 @@ Object* Tree::EndPhysics(PhysicsObject* physics_object, bool insert_back_into_ma
 			}
 			else if (!NonScenic)
 			{
-				forest = new (FILEPATH, 859) Forest(Pos, 0);
+				forest = NEW(859) Forest(Pos);
 				forest->AddTree(this);
 			}
 			if (!NonScenic)
@@ -697,10 +692,7 @@ void Tree::SpecialDrawOnFire(bool selectable)
 	unsigned long color = Game3dObject->color;
 	Game3dObject->color = LH3D_SCALE_COLOR(color, brightness);
 	FireAlpha = (255.0f - FireAlphaCold) * heat * (1.0f / 255.0f) + FireAlphaCold;
-	if (FireAlpha >= 254.0f)
-	{
-		FireAlpha = 254.0f;
-	}
+	FireAlpha = min(FireAlpha, 254.0f);
 	LH3DRender::g_b_active_g_alpha_ref = true;
 	LH3DRender::g_alpha_ref = (unsigned long)FireAlpha;
 	if (GetLife() < 0.2f)
@@ -725,7 +717,7 @@ void Tree::SpecialDrawOnFire(bool selectable)
 
 void Tree::AddPermanentFootPrint()
 {
-	new (FILEPATH, 927) RootsPile(Game3dObject, MSH_T_ROOTS_PILE);
+	NEW(927) RootsPile(Game3dObject, MSH_T_ROOTS_PILE);
 }
 
 uint32_t Tree::ValidToApplyThisToObject(GInterfaceStatus* status, Object* object)
@@ -771,23 +763,23 @@ uint32_t Tree::ApplyThisToObject(GInterfaceStatus* status, Object* object, Gestu
 			}
 			if (status == GGame::g_game->MyInterfaceStatus())
 			{
-				ValueSpinner* spinner = new (FILEPATH, 976) ValueSpinner;
+				ValueSpinner* spinner = NEW(976) ValueSpinner;
 				char          text[12];
 				sprintf(text, "%3.0f", sacrifice);
 				LH3DColor colour(255, 0, 0);
 				LHPoint   pos = GGame::g_game->MyInterface()->GetHandRenderCollidePos().GetLHPoint();
 				spinner->Init(pos, CHAR2WCHAR(text), colour);
 			}
-			return OBJECT_APPLY_RESULT_RESOURCE_TAKEN;
+			return GAME_RETURNS_RESOURCE_TAKEN;
 		}
-		return OBJECT_APPLY_RESULT_NONE;
+		return GAME_RETURNS_NONE;
 	}
 	if (object != NULL && object->IsResourceStore(RESOURCE_TYPE_WOOD) &&
 	    object->DeleteObjectAndTakeResource(this, status))
 	{
-		return OBJECT_APPLY_RESULT_RESOURCE_TAKEN;
+		return GAME_RETURNS_RESOURCE_TAKEN;
 	}
-	return OBJECT_APPLY_RESULT_NONE;
+	return GAME_RETURNS_NONE;
 }
 
 uint32_t Tree::ApplyThisToMapCoord(GInterfaceStatus* status, const MapCoords& coords, GestureSystemPacketData* data)
@@ -795,7 +787,7 @@ uint32_t Tree::ApplyThisToMapCoord(GInterfaceStatus* status, const MapCoords& co
 	Object* site = Pos.IsWithinBuilingSite();
 	if (site != NULL && site->IsResourceStore(GetResourceType()) && site->DeleteObjectAndTakeResource(this, status))
 	{
-		return OBJECT_APPLY_RESULT_RESOURCE_TAKEN;
+		return GAME_RETURNS_RESOURCE_TAKEN;
 	}
 	return SingleMapFixed::ApplyThisToMapCoord(status, coords, data);
 }
@@ -848,7 +840,7 @@ bool32_t Tree::InterfaceSetInMagicHand(GInterfaceStatus* status)
 
 uint32_t Tree::GetOverwriteDropToolTip()
 {
-	return HELP_TEXT_TOOLTIP_117;
+	return HELP_TEXT_TOOLTIP_125;
 }
 
 bool32_t Tree::IsOkToCreateAtPos(MapCoords& coords)

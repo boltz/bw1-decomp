@@ -18,8 +18,8 @@ class Villager;
 
 struct DesireSort
 {
-	uint32_t              field_0x0;
-	float                 field_0x4;
+	float                 Modifier;
+	float                 Desire;
 	enum TOWN_DESIRE_INFO Type;
 
 	// BW1W120 00746570 BW1M119 01080700
@@ -60,9 +60,17 @@ public:
 	TownDesire();
 
 	// Non-virtual methods
+	// BW1W120 00745ca0 BW1M119 010613c0
+	void ProcessDesire(unsigned long desire);
 
 	// BW1W120 00745770 BW1M119 01567d40
 	void Init(Town* town);
+	// BW1W120 00746140 BW1M119 01567270
+	void SortDesires();
+	// BW1W120 00746190 BW1M119 inlined
+	void SortRawDesires();
+	// BW1W120 007457c0 BW1M119 010732f0
+	void LogDesiresForNetworkDebug();
 	// BW1W120 00745ae0 BW1M119 0105f590
 	void Process();
 	// BW1W120 00745d80 BW1M119 0105fde0
@@ -70,22 +78,36 @@ public:
 	// BW1W120 007466d0 BW1M119 01061560
 	float GetAlignmentChange();
 	// BW1W120 00745ff0 BW1M119 010789f0
-	// TODO: incorrect return type
-	void CheckVillagerNeededForTownDesire(Villager* villager, float trigger);
+	bool32_t CheckVillagerNeededForTownDesire(Villager* villager, float trigger);
 	// BW1W120 00745e50 BW1M119 015677d0
 	TOWN_DESIRE_INFO GetMostDesired() const;
 	// BW1W120 00745f80 BW1M119 0105ff30
 	GTownDesireInfo* GetInfo(unsigned long desire) const;
+	// Inliner IL size: 51
+	// BW1W120 inlined BW1M119 inlined
+	float GetTotalDesire(unsigned long desire) { return DesireCheat[desire] + DesireBoost[desire] + Desire[desire]; }
 	// BW1W120 007465d0 BW1M119 01566d00
 	DesireSort* GetSortedDesire(uint32_t index);
 	// BW1W120 00746660 BW1M119 01566c40
 	float GetDesireSignificanceToVillager(TOWN_DESIRE_INFO desire);
 	// BW1W120 007471c0 BW1M119 015659b0
-	void SaveObject(LHOSFile& file, const MapCoords& offset);
+	uint32_t SaveObject(LHOSFile& file, const MapCoords& offset);
 	// BW1W120 00747150 BW1M119 01086730
 	float CalculateAverageTownNeeds();
 	// BW1W120 00745ea0 BW1M119 01567770
 	TOWN_DESIRE_INFO GetMostSignificantRawDesire(float minimum);
+
+	// Static methods
+
+	// BW1W120 00746110 BW1M119 0105f520
+	static int QSortCompare(const void* a, const void* b);
+
+	// BW1W120 00747270 BW1M119 015658f0
+	static int GetDesireFromText(char* text);
+	// BW1W120 00746270 BW1M119 0105fd30
+	float GetDesireVillagerModification(TOWN_DESIRE_INFO desire);
+	// BW1W120 007464f0 BW1M119 0108c210
+	float GetTemporaryDesireVillagerModification(TOWN_DESIRE_INFO desire);
 };
 
 #endif /* BW1_DECOMP_TOWN_DESIRE_INCLUDED_H */

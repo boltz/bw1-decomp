@@ -1,13 +1,15 @@
 #ifndef BW1_DECOMP_LH3D_MATH_INCLUDED_H
 #define BW1_DECOMP_LH3D_MATH_INCLUDED_H
 
-#define TWO_PI       6.2831855f
-#define PI_F         3.1415927f
-#define HALF_PI_F    1.5707964f
-#define QUARTER_PI_F 0.7853982f
-#define EIGHTH_PI_F  0.3926991f
+#define TWO_PI             6.2831855f
+#define PI_F               3.1415927f
+#define HALF_PI_F          1.5707964f
+#define QUARTER_PI_F       0.7853982f
+#define EIGHTH_PI_F        0.3926991f
+#define DEGREES_TO_RADIANS (PI_F / 180.0f)
 
 #define LH3D_BLEND(from, to, t)                 ((from) + ((to) - (from)) * (t))
+#define LH3D_WEIGHTED_BLEND(from, to, t)        ((from) * (1.0f - (t)) + ((to) * (t)))
 #define LH3D_BLEND2(from, to_b, to_c, t_b, t_c) ((from) + ((to_b) - (from)) * (t_b) + ((to_c) - (from)) * (t_c))
 
 #include <math.h>   /* For sqrt */
@@ -60,12 +62,10 @@ inline float SquareRoot(float x)
 	return (float)sqrt(x);
 }
 
-// TODO: Judging by the function address, this is the wrong TU for this:
-
 // BW1W120 0074f680 BW1M119 0104c020
-int __cdecl hypotenuse(int param_1, int param_2);
+int __cdecl hypotenuse(int dx, int dz);
 // BW1W120 0074d0c0 BW1M119 0102fd80 (LHCombined Release)
-long __cdecl LHArcTan(long param_1, long param_2);
+uint16_t __cdecl LHArcTan(long x, long z);
 // BW1W120 007fa990 BW1M119 0100f5a0 (LHCombined Release)
 float __cdecl atan360(float x, float y);
 // BW1W120 007faa50 BW1M119 0100f420 (LHCombined Release)

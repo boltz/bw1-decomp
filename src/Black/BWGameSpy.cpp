@@ -1,15 +1,11 @@
 #include "BWGameSpy.h"
 
-#include <stdio.h> /* For sprintf, sscanf */
-// Only BW1W120's unit carries the std::ctype<unsigned short>::id guard of the STL headers.
-#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
-#include <string> /* For the std::ctype<unsigned short>::id guard */
-#endif
+#include <stdio.h>  /* For sprintf, sscanf */
 #include <stdlib.h> /* For atoi */
 #include <string.h> /* For strcpy, strcmp, strnicmp */
 #include <wchar.h>  /* For wcslen, wcscpy, wcsncpy */
 
-#include <chlasm/HelpTextEnums.h>                  /* For HELP_TEXT_DIALOG_ADDITION_18 */
+#include <chlasm/HelpTextEnums.h>                  /* For HELP_TEXT_DIALOG_ADDITION_36 */
 #include <Lionhead/LH3DLib/development/LH3DText.h> /* For CHAR2WCHAR */
 #include <Lionhead/LHLib/ver5.0/LHTimer.inl>       /* For LHTimer */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>           /* For operator new(size_t, const char*, uint32_t) */
@@ -31,12 +27,14 @@
 #include "MPFEChannelSelector.h"          /* For MPFEChannelSelector */
 #include "MPFEConditionMessages.h"        /* For GetInfoFileChecksum */
 #include "MPFEConnectionStatus.h"         /* For MPFEConnectionStatus */
+#include "MPFECreateGame.h"               /* For MPFECreateGame::Instance */
 #include "MPFEData.h"                     /* For MPFEData */
 #include "MPFEDatabaseID.h"               /* For MPFEDatabaseID */
 #include "MPFEHasCreature.h"              /* For MPFEHasCreature */
 #include "MPFELogin.h"                    /* For MPFELogin */
 #include "MPFEPlayerDetails.h"            /* For MPFEPlayerDetails */
 #include "PCMain.h"                       /* For QuittingMultiplayerGame */
+#include "SafeDisc.h"                     /* For SafeDiscMarker, CHECK_PROTECTION_MARKER */
 #include "TextConversion.h"               /* For TextConversion */
 
 #define GAMESPY_TITLE       "bandw"
@@ -49,22 +47,15 @@
 #define IRC_NICK_FORMAT     IRC_NICK_PREFIX "%u"
 #define IRC_NICK_PREFIX_LEN 4
 
-#define ENCODE_NAME(name) (GSFunctions::NeedsEncoding(name) ? GSFunctions::EncodeUnicode(name) : WCHAR2CHAR(name))
-#define DECODE_NAME(name) (GSFunctions::IsEncodedString(name) ? GSFunctions::DecodeUnicode(name) : CHAR2WCHAR(name))
-
 #define BW_SETUP_REGISTRY_KEY "Software\\Lionhead Studios Ltd\\Black & White\\BWSetup"
 
-// The allocations pass the original file's __LINE__: BW1W110 added twelve lines above them and BW1W120
-// seven more.
+// 1.10 added twelve lines above the allocations and 1.20 seven more.
 #if defined(VERSION_BW1W100)
-#define BW_GAME_SPY_SOURCE_FILE "C:\\dev\\black\\BWGameSpy.cpp"
-#define BW_GAME_SPY_LINE_OFFSET (-12)
-#elif defined(VERSION_BW1W110)
-#define BW_GAME_SPY_SOURCE_FILE "C:\\dev\\Black\\BWGameSpy.cpp"
-#define BW_GAME_SPY_LINE_OFFSET 0
-#else
-#define BW_GAME_SPY_SOURCE_FILE "C:\\dev\\MP\\Black\\BWGameSpy.cpp"
-#define BW_GAME_SPY_LINE_OFFSET 7
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) - 19)
+#elif defined(VERSION_BW1W110) || defined(VERSION_BW1WCI)
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) - 7)
 #endif
 
 #define BW1W100_MAX_PLAYERS 8
@@ -75,22 +66,22 @@
 #define JOINING_PLAYER_NAME "abcdef123"
 #endif
 
-#define NO_PLAYER_ID 0xffffffff
-
 #define UNKNOWN_PLAYER_NAME "-1"
 
 #define THINK_INTERVAL      10u
 #define BAN_REMOVE_INTERVAL 400u
 
-enum LOBBY_MESSAGE_BOX
-{
-	LOBBY_MESSAGE_BOX_NONE = 0,
-	LOBBY_MESSAGE_BOX_ERROR = 1,
-	LOBBY_MESSAGE_BOX_CONNECTING = 2,
-};
-
+GServer       BWGameSpy::CurrentServer;
+RoomType      BWGameSpy::CurrentRoom;
 BWGameSpy     BWGameSpy::Instance;
+int           BWGameSpy::NumPlayersEnumerated;
+CHAT          BWGameSpy::Chat;
 static DBInfo ChatServerQuery;
+#ifndef VERSION_BW1W100
+CHATChannelMode BWGameSpy::ChannelMode;
+#endif
+char BWGameSpy::Bans[MAX_BANS][BAN_NAME_SIZE];
+char BWGameSpy::BanChannel[CHANNEL_NAME_SIZE];
 
 PEERCallbacks BWGameSpy::Callbacks = {
 	BWGameSpy::DisconnectedCallback,      BWGameSpy::RoomMessageCallback,   BWGameSpy::RoomUTMCallback,
@@ -102,85 +93,178 @@ PEERCallbacks BWGameSpy::Callbacks = {
 	BWGameSpy::GOARulesCallback,          BWGameSpy::GOAPlayersCallback,    NULL,
 };
 
-struct ProtectionMarker
-{
-	uint32_t Words[30];
-	union {
-		uint32_t Words[4];
-		double   Alignment;
-	} Tail;
-};
-
 #if defined(VERSION_BW1W100)
-static ProtectionMarker InfoVersionMarker = {
-	{0x752f15f5, 0x7560d4f5, 0xea2fb902, 0x5fce363f, 0xd4bc57d5, 0x49eb6dc9, 0x00000000, 0x344999b6,
-     0xa978afa9, 0x1eb7d59c, 0x93d6db93, 0x0905f181, 0x7e36709c, 0xf3641dda, 0x68dc6205, 0x00000010,
-     0x419f56e7, 0xeef4c74a, 0x24fc2c22, 0x940e53b9, 0x83574de0, 0x9c6d5ff1, 0x124894ee, 0x87b5a860,
-     0xfd1161a8, 0x719924ed, 0xe6c83ae2, 0x7b833804, 0x000000b9, 0x00000000},
-	{{0x00000000, 0x00000000, 0x00000000, 0x00000000}},
+static SafeDiscMarker InfoVersionMarker = {
+	/* Record */ {
+		/* Seed */ {{0xf5, 0x15, 0x2f, 0x75, 0xf5, 0xd4, 0x60, 0x75, 0x02, 0xb9, 0x2f, 0xea,
+                     0x3f, 0x36, 0xce, 0x5f, 0xd5, 0x57, 0xbc, 0xd4, 0xc9, 0x6d, 0xeb, 0x49}},
+		/* Pad0 */ {0x00, 0x00, 0x00, 0x00},
+		/* Checksum */ 0xb6, // runtime value
+		/* Unk1 */ {0x99, 0x49, 0x34, 0xa9, 0xaf, 0x78, 0xa9, 0x9c, 0xd5, 0xb7, 0x1e, 0x93, 0xdb, 0xd6, 0x93, 0x81,
+                    0xf1, 0x05, 0x09, 0x9c, 0x70, 0x36, 0x7e, 0xda, 0x1d, 0x64, 0xf3, 0x05, 0x62, 0xdc, 0x68},
+		/* Type */ 0x00000010,
+		/* Magic */ 0x419f56e7,
+		/* Unk2 */ {0x4a, 0xc7, 0xf4, 0xee, 0x22, 0x2c, 0xfc, 0x24, 0xb9, 0x53, 0x0e, 0x94, 0xe0, 0x4d, 0x57, 0x83},
+		/* ANext */ 0x9c6d5ff1,    // runtime value
+		/* BWrapVA */ 0x124894ee,  // runtime value
+		/* CDesc */ 0x87b5a860,    // runtime value
+		/* DRuntime */ 0xfd1161a8, // runtime value
+		/* EStatic */ 0x719924ed,
+		/* FStatic */ 0xe6c83ae2,
+		/* Cookie */ {0x04, 0x38, 0x83, 0x7b, 0xb9}, // runtime value
+		/* Pad3 */ 0x00,
+	},
 };
 #elif defined(VERSION_BW1W110)
-static ProtectionMarker InfoVersionMarker = {
-	{0x38ab0d97, 0x38f0c627, 0x712bad16, 0xaa42c3b5, 0xe2ac365d, 0x1b5743f3, 0x00000000, 0x8cad5f24,
-     0xc5586cb9, 0xfe136a4e, 0x36ae87e7, 0x6f59957a, 0xa8074864, 0xe0afb000, 0x1901ef31, 0x00000010,
-     0x419f56e7, 0x3ee8bd84, 0x59dc5aa8, 0xd94f9e72, 0x3c03ddb1, 0x110bc69b, 0xde0e9cc2, 0x171dd3e1,
-     0x5092175b, 0x00000000, 0xc3a7e856, 0xfa0a6eed, 0x32b57c84, 0xdc4d52e7},
-	{{0x000000da, 0x00000000, 0x00000000, 0x00000000}},
+static SafeDiscMarker InfoVersionMarker = {
+	/* Record */ {
+		/* Seed */ {{0x97, 0x0d, 0xab, 0x38, 0x27, 0xc6, 0xf0, 0x38, 0x16, 0xad, 0x2b, 0x71,
+                     0xb5, 0xc3, 0x42, 0xaa, 0x5d, 0x36, 0xac, 0xe2, 0xf3, 0x43, 0x57, 0x1b}},
+		/* Pad0 */ {0x00, 0x00, 0x00, 0x00},
+		/* Checksum */ 0x24, // runtime value
+		/* Unk1 */ {0x5f, 0xad, 0x8c, 0xb9, 0x6c, 0x58, 0xc5, 0x4e, 0x6a, 0x13, 0xfe, 0xe7, 0x87, 0xae, 0x36, 0x7a,
+                    0x95, 0x59, 0x6f, 0x64, 0x48, 0x07, 0xa8, 0x00, 0xb0, 0xaf, 0xe0, 0x31, 0xef, 0x01, 0x19},
+		/* Type */ 0x00000010,
+		/* Magic */ 0x419f56e7,
+		/* Unk2 */ {0x84, 0xbd, 0xe8, 0x3e, 0xa8, 0x5a, 0xdc, 0x59, 0x72, 0x9e, 0x4f, 0xd9, 0xb1, 0xdd, 0x03, 0x3c},
+		/* ANext */ 0x110bc69b,    // runtime value
+		/* BWrapVA */ 0xde0e9cc2,  // runtime value
+		/* CDesc */ 0x171dd3e1,    // runtime value
+		/* DRuntime */ 0x5092175b, // runtime value
+		/* EStatic */ 0x00000000,
+		/* FStatic */ 0xc3a7e856,
+		/* Cookie */ {0xed, 0x6e, 0x0a, 0xfa, 0x84}, // runtime value
+		/* Unk3 */ {0x7c, 0xb5, 0x32, 0xe7, 0x52, 0x4d, 0xdc, 0xda},
+	},
 };
 
-static ProtectionMarker CreatureVersionMarker = {
-	{0x2b4a441d, 0x2b118825, 0x56cf438a, 0x819d2067, 0xad291075, 0xd8735491, 0x00000000, 0x2f07dcce,
-     0x5a5220e9, 0x858c7504, 0xb0e6a923, 0xdc30ed39, 0x0778dd6c, 0x32c575d2, 0x5e54e8ab, 0x00000010,
-     0x419f56e7, 0x888333bc, 0x2e45e45b, 0x1347a545, 0x1d7512bf, 0x1ca51b38, 0xb8fa11ce, 0xe3eff2ab,
-     0x0e6d3385, 0x00000000, 0x677263f2, 0x90d52f0f, 0xbc1f732c, 0xfb811d80},
-	{{0x0000007d, 0x00000000, 0x00000000, 0x00000000}},
+static SafeDiscMarker CreatureVersionMarker = {
+	/* Record */ {
+		/* Seed */ {{0x1d, 0x44, 0x4a, 0x2b, 0x25, 0x88, 0x11, 0x2b, 0x8a, 0x43, 0xcf, 0x56,
+                     0x67, 0x20, 0x9d, 0x81, 0x75, 0x10, 0x29, 0xad, 0x91, 0x54, 0x73, 0xd8}},
+		/* Pad0 */ {0x00, 0x00, 0x00, 0x00},
+		/* Checksum */ 0xce, // runtime value
+		/* Unk1 */ {0xdc, 0x07, 0x2f, 0xe9, 0x20, 0x52, 0x5a, 0x04, 0x75, 0x8c, 0x85, 0x23, 0xa9, 0xe6, 0xb0, 0x39,
+                    0xed, 0x30, 0xdc, 0x6c, 0xdd, 0x78, 0x07, 0xd2, 0x75, 0xc5, 0x32, 0xab, 0xe8, 0x54, 0x5e},
+		/* Type */ 0x00000010,
+		/* Magic */ 0x419f56e7,
+		/* Unk2 */ {0xbc, 0x33, 0x83, 0x88, 0x5b, 0xe4, 0x45, 0x2e, 0x45, 0xa5, 0x47, 0x13, 0xbf, 0x12, 0x75, 0x1d},
+		/* ANext */ 0x1ca51b38,    // runtime value
+		/* BWrapVA */ 0xb8fa11ce,  // runtime value
+		/* CDesc */ 0xe3eff2ab,    // runtime value
+		/* DRuntime */ 0x0e6d3385, // runtime value
+		/* EStatic */ 0x00000000,
+		/* FStatic */ 0x677263f2,
+		/* Cookie */ {0x0f, 0x2f, 0xd5, 0x90, 0x2c}, // runtime value
+		/* Unk3 */ {0x73, 0x1f, 0xbc, 0x80, 0x1d, 0x81, 0xfb, 0x7d},
+	},
+};
+#elif defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
+#if defined(VERSION_BW1W130)
+static SafeDiscMarker InfoVersionMarker = {
+	/* Record */ {
+		/* Seed */ {{0x03, 0xca, 0x93, 0xff, 0x62, 0xd7, 0x74, 0x91, 0xf1, 0x0f, 0x05, 0x6e,
+                     0xe1, 0x1f, 0x1f, 0x23, 0xd1, 0x2f, 0x1a, 0xb5, 0xc7, 0x3f, 0x01, 0x47}},
+		/* Pad0 */ {0x00, 0x00, 0x00, 0x00},
+		/* Checksum */ 0xb5,
+		/* Unk1 */ {0x4f, 0x0c, 0xd9, 0xa7, 0x5f, 0x0b, 0x6b, 0x95, 0x7f, 0x26, 0xfd, 0x8a, 0x7f, 0x3d, 0x8f, 0x7a,
+                    0x8f, 0x38, 0x21, 0x00, 0x00, 0x00, 0x00, 0x59, 0x8f, 0x11, 0xb7, 0x58, 0xaf, 0x22, 0x45, 0x4f,
+                    0xbf, 0x29, 0xd7, 0x40, 0x5e, 0x3a, 0x04, 0x3e, 0x05, 0x92, 0x69, 0x2d, 0xdf, 0x13, 0xfb, 0x1c,
+                    0xef, 0x1e, 0x8d, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x41, 0xf0, 0x20, 0xe1, 0x97,
+                    0xc8, 0x80, 0xad, 0x86, 0xce, 0xaf, 0x46, 0xa2, 0xc8, 0xc9, 0x00, 0xc6, 0x4e, 0x7f, 0xf9, 0xc6,
+                    0x4e, 0x7f, 0xf9, 0xb2, 0x5e, 0x7a, 0x8b, 0xa4, 0x6e, 0x61, 0x1d},
+	},
+};
+
+static SafeDiscMarker CreatureVersionMarker = {
+	/* Record */ {
+		/* Seed */ {{0x93, 0xd8, 0x71, 0xff, 0x7d, 0xc4, 0xd5, 0x9f, 0x66, 0x1d, 0xa4, 0x60,
+                     0xcf, 0x3a, 0x5d, 0x3e, 0x30, 0x58, 0xf9, 0xde, 0x9b, 0x75, 0x85, 0x7d}},
+		/* Pad0 */ {0x00, 0x00, 0x00, 0x00},
+		/* Checksum */ 0xfe,
+		/* Unk1 */ {0x92, 0x21, 0x1c, 0x65, 0xb0, 0xcd, 0xbc, 0xc8, 0xdd, 0x79, 0x5b, 0x32, 0xeb, 0x35, 0xfa, 0x95,
+                    0x08, 0xd0, 0x9a, 0x00, 0x00, 0x00, 0x00, 0xcf, 0x35, 0x4a, 0x3d, 0x61, 0x43, 0x18, 0xd8, 0xcb,
+                    0x60, 0xa4, 0x78, 0x60, 0x5e, 0x3a, 0x04, 0xbd, 0xa6, 0xe4, 0x17, 0x97, 0x9b, 0xac, 0xb7, 0xf9,
+                    0xb8, 0xc8, 0x56, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x34, 0x25, 0xc4, 0x06, 0x7e,
+                    0x8b, 0x79, 0x13, 0x24, 0x37, 0x93, 0x94, 0xca, 0x10, 0xd9, 0xae, 0x5d, 0x69, 0x63, 0x12, 0x5d,
+                    0x69, 0x63, 0x12, 0xc1, 0x86, 0x0f, 0xb1, 0x29, 0xa4, 0xab, 0x51},
+	},
 };
 #else
-static ProtectionMarker InfoVersionMarker = {
-	{0xff6bc173, 0xaf568e7b, 0x501f5b30, 0x5f2bb663, 0x0f4b1192, 0xbf686cc3, 0x00000000, 0x6f89c7f1,
-     0x1fa92321, 0xcfde6e52, 0x7fefd982, 0x2e0f34b3, 0x00000000, 0xdde81ea3, 0x8e4deb13, 0x3e6d4643,
-     0x03c6b270, 0xee3c6003, 0x9ee3fca3, 0x4e8357d3, 0x00000010, 0x00000000, 0xd4037641, 0xbba59500,
-     0x067bc599, 0xbcf54b43, 0x6d877af3, 0x6d877af3, 0x1da4d624, 0xcdc43153},
-	{{0x00000000, 0x00000000, 0x00000000, 0x00000000}},
+static SafeDiscMarker InfoVersionMarker = {
+	/* Record */ {
+		/* Seed */ {{0x73, 0xc1, 0x6b, 0xff, 0x7b, 0x8e, 0x56, 0xaf, 0x30, 0x5b, 0x1f, 0x50,
+                     0x63, 0xb6, 0x2b, 0x5f, 0x92, 0x11, 0x4b, 0x0f, 0xc3, 0x6c, 0x68, 0xbf}},
+		/* Pad0 */ {0x00, 0x00, 0x00, 0x00},
+		/* Checksum */ 0xf1,
+		/* Unk1 */ {0xc7, 0x89, 0x6f, 0x21, 0x23, 0xa9, 0x1f, 0x52, 0x6e, 0xde, 0xcf, 0x82, 0xd9, 0xef, 0x7f, 0xb3,
+                    0x34, 0x0f, 0x2e, 0x00, 0x00, 0x00, 0x00, 0xa3, 0x1e, 0xe8, 0xdd, 0x13, 0xeb, 0x4d, 0x8e, 0x43,
+                    0x46, 0x6d, 0x3e, 0x70, 0xb2, 0xc6, 0x03, 0x03, 0x60, 0x3c, 0xee, 0xa3, 0xfc, 0xe3, 0x9e, 0xd3,
+                    0x57, 0x83, 0x4e, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x41, 0x76, 0x03, 0xd4, 0x00,
+                    0x95, 0xa5, 0xbb, 0x99, 0xc5, 0x7b, 0x06, 0x43, 0x4b, 0xf5, 0xbc, 0xf3, 0x7a, 0x87, 0x6d, 0xf3,
+                    0x7a, 0x87, 0x6d, 0x24, 0xd6, 0xa4, 0x1d, 0x53, 0x31, 0xc4, 0xcd},
+	},
 };
 
-static ProtectionMarker CreatureVersionMarker = {
-	{0xff49d54b, 0xf4adb579, 0x0be460aa, 0xe8ddc157, 0xdcb821fc, 0xd08482ab, 0x00000000, 0xc460e353,
-     0xb84f43fd, 0xac3bb4a4, 0xa0360552, 0x941265f9, 0x00000000, 0x8a3a57e7, 0x7dc5274d, 0x71a187fb,
-     0x03c6b260, 0x65113de9, 0x5928494f, 0x4d34a9f5, 0x00000010, 0x00000000, 0x13370db4, 0xc7a8aa8b,
-     0x15a4a8a8, 0x1fc9d28e, 0x06aeedf1, 0x06aeedf1, 0xfab54e99, 0xee91af45},
-	{{0x00000000, 0x00000000, 0x00000000, 0x00000000}},
+static SafeDiscMarker CreatureVersionMarker = {
+	/* Record */ {
+		/* Seed */ {{0x4b, 0xd5, 0x49, 0xff, 0x79, 0xb5, 0xad, 0xf4, 0xaa, 0x60, 0xe4, 0x0b,
+                     0x57, 0xc1, 0xdd, 0xe8, 0xfc, 0x21, 0xb8, 0xdc, 0xab, 0x82, 0x84, 0xd0}},
+		/* Pad0 */ {0x00, 0x00, 0x00, 0x00},
+		/* Checksum */ 0x53,
+		/* Unk1 */ {0xe3, 0x60, 0xc4, 0xfd, 0x43, 0x4f, 0xb8, 0xa4, 0xb4, 0x3b, 0xac, 0x52, 0x05, 0x36, 0xa0, 0xf9,
+                    0x65, 0x12, 0x94, 0x00, 0x00, 0x00, 0x00, 0xe7, 0x57, 0x3a, 0x8a, 0x4d, 0x27, 0xc5, 0x7d, 0xfb,
+                    0x87, 0xa1, 0x71, 0x60, 0xb2, 0xc6, 0x03, 0xe9, 0x3d, 0x11, 0x65, 0x4f, 0x49, 0x28, 0x59, 0xf5,
+                    0xa9, 0x34, 0x4d, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xb4, 0x0d, 0x37, 0x13, 0x8b,
+                    0xaa, 0xa8, 0xc7, 0xa8, 0xa8, 0xa4, 0x15, 0x8e, 0xd2, 0xc9, 0x1f, 0xf1, 0xed, 0xae, 0x06, 0xf1,
+                    0xed, 0xae, 0x06, 0x99, 0x4e, 0xb5, 0xfa, 0x45, 0xaf, 0x91, 0xee},
+	},
+};
+#endif
+#elif defined(VERSION_BW1WCI)
+static SafeDiscMarker InfoVersionMarker = {
+	/* Record */ {
+		/* Seed */ {{0xb0, 0x07, 0x67, 0x0b, 0x80, 0xd7, 0x04, 0x0b, 0x18, 0xfc, 0x48, 0x16,
+                     0xd0, 0x41, 0x71, 0x22, 0xc1, 0x1e, 0x9c, 0x2d, 0x70, 0x26, 0x03, 0x39}},
+		/* Pad0 */ {0x00, 0x00, 0x00, 0x00},
+		/* Checksum */ 0xd5,
+		/* Unk1 */ {0x35, 0xd1, 0x4f, 0x81, 0x3d, 0x38, 0x5b, 0x31, 0x55, 0x8f, 0x66, 0xe1, 0x4c, 0x06, 0x72, 0x90,
+                    0x54, 0x6d, 0x7d, 0x38, 0xaf, 0x12, 0x88, 0x30, 0x35, 0x7f, 0x94, 0x3f, 0x36, 0x01, 0x9f, 0x00,
+                    0x00, 0x00, 0x00, 0xc0, 0x46, 0xdc, 0xb5, 0xb0, 0x82, 0xd7, 0xc1, 0x60, 0x8a, 0x3e, 0xcd, 0xf0,
+                    0x37, 0xac, 0x03, 0xc7, 0x99, 0x0c, 0xe4, 0xb0, 0xf7, 0x77, 0xef, 0x8b, 0xa9, 0xda, 0xfa, 0x4f,
+                    0xed, 0x22, 0x06, 0x10, 0x00, 0x00, 0x00, 0x74, 0x69, 0xf5, 0xe1, 0x4a, 0x12, 0xc1, 0xd6, 0x8f,
+                    0x68, 0xfe, 0x3e, 0x47, 0x73, 0x39, 0xa5, 0x60, 0x7f, 0x49, 0x3e, 0x9b, 0xf3, 0x1a, 0xef},
+	},
+};
+
+static SafeDiscMarker CreatureVersionMarker = {
+	/* Record */ {
+		/* Seed */ {{0x39, 0x21, 0xc5, 0x01, 0x81, 0xf1, 0xa6, 0x01, 0x42, 0x92, 0xe9, 0x03,
+                     0x2b, 0x34, 0x0b, 0x05, 0xe5, 0x84, 0x14, 0x07, 0x1d, 0xa6, 0xd9, 0x08}},
+		/* Pad0 */ {0x00, 0x00, 0x00, 0x00},
+		/* Checksum */ 0x8a,
+		/* Unk1 */ {0xe8, 0x63, 0x0c, 0xc9, 0x09, 0x29, 0x0e, 0x00, 0x3b, 0xfe, 0x0f, 0x3b, 0x4c, 0xb3, 0x11, 0x73,
+                    0x6d, 0x78, 0x13, 0x9c, 0x5e, 0x9e, 0x15, 0x65, 0xf8, 0x46, 0x17, 0x77, 0x8c, 0x64, 0x18, 0x00,
+                    0x00, 0x00, 0x00, 0x50, 0x2e, 0xfe, 0x1f, 0xc9, 0x34, 0x17, 0x1e, 0x02, 0x56, 0xdc, 0x1f, 0xe0,
+                    0x37, 0xac, 0x03, 0x72, 0x98, 0x66, 0x23, 0x2d, 0xee, 0x2f, 0x25, 0x4d, 0xda, 0xf0, 0x26, 0x76,
+                    0xa1, 0xd6, 0x28, 0x10, 0x00, 0x00, 0x00, 0x74, 0x69, 0xf5, 0xe1, 0xd3, 0xf3, 0x16, 0xa5, 0x79,
+                    0x3c, 0xfc, 0x58, 0x4f, 0xb6, 0x4f, 0x01, 0xbf, 0x26, 0xb0, 0xec, 0xec, 0x3a, 0x56, 0xa6},
+	},
 };
 #endif
 
-#define CHECK_PROTECTION_MARKER(marker)                                                                                \
-	if (!(marker).Words[1])                                                                                            \
-	{                                                                                                                  \
-		((void (*)())(marker).Words[3])();                                                                             \
-	}
-
-bool LayerCommunication::Connected;
-int  LayerCommunication::NumPeopleInRoom;
-
-CHAT     BWGameSpy::Chat;
-int      BWGameSpy::NumPlayersEnumerated;
-RoomType BWGameSpy::CurrentRoom;
-GServer  BWGameSpy::CurrentServer;
-int      BWGameSpy::NumPlayersExpected;
+bool LayerCommunication::Connected = false;
+int  BWGameSpy::NumPlayersExpected = 0;
+int  LayerCommunication::NumPeopleInRoom = 0;
 #ifndef VERSION_BW1W100
-bool BWGameSpy::Locked;
+bool BWGameSpy::Locked = false;
 #endif
-char BWGameSpy::ChatServer[CHAT_SERVER_SIZE];
-char BWGameSpy::BanChannel[CHANNEL_NAME_SIZE];
-char BWGameSpy::Bans[MAX_BANS][BAN_NAME_SIZE];
-int  BWGameSpy::NumBans;
-#ifndef VERSION_BW1W100
-CHATChannelMode BWGameSpy::ChannelMode;
-#endif
+char BWGameSpy::ChatServer[CHAT_SERVER_SIZE] = "";
+int  BWGameSpy::NumBans = 0;
 
 static bool GetLHUIDFromIRCNick(const char* nick, LH_USER_ID* id)
 {
-	if (_strnicmp(nick, IRC_NICK_PREFIX, IRC_NICK_PREFIX_LEN) != 0)
+	if (strnicmp(nick, IRC_NICK_PREFIX, IRC_NICK_PREFIX_LEN) != 0)
 	{
 		return false;
 	}
@@ -190,14 +274,14 @@ static bool GetLHUIDFromIRCNick(const char* nick, LH_USER_ID* id)
 
 void BWGameSpy::SendMessageA(wchar_t* message, bool private_message, MPFEPlayerDetails* player)
 {
-	char text[0x200];
+	char text[512];
 	strcpy(text, LHSPrintf("%s", ENCODE_NAME(message)));
 	if (private_message)
 	{
 		if (player != NULL)
 		{
-			char nick[0x200];
-			sprintf(nick, IRC_NICK_FORMAT, player->ID.id);
+			char nick[512];
+			sprintf(nick, IRC_NICK_FORMAT, player->DatabaseID.id);
 			peerMessagePlayer(LHNetBase::Instance.Peer, nick, text, NormalMessage);
 		}
 	}
@@ -213,8 +297,8 @@ void BWGameSpy::SendMessageA(const char* message, bool private_message, MPFEPlay
 	{
 		if (player != NULL)
 		{
-			char nick[0x200];
-			sprintf(nick, IRC_NICK_FORMAT, player->ID.id);
+			char nick[512];
+			sprintf(nick, IRC_NICK_FORMAT, player->DatabaseID.id);
 			peerMessagePlayer(LHNetBase::Instance.Peer, nick, message, NormalMessage);
 		}
 	}
@@ -274,7 +358,7 @@ void BWGameSpy::PlayerKickedCallback(PEER peer, RoomType roomType, const char* n
 {
 #ifndef VERSION_BW1W100
 	LH_USER_ID id;
-	wchar_t    name[MPFEPlayerDetails::NAME_SIZE * 2];
+	wchar_t    name[256];
 	GetLHUIDFromIRCNick(nick, &id);
 	wcscpy(name, MPFEData::Data.GetPlayerDetailsFromDatabaseID(id)->GetName());
 	MPFEData::Data.A2D_LeaveGameChannel();
@@ -288,7 +372,7 @@ void BWGameSpy::RoomNameChangedCallback(PEER peer, RoomType roomType, void* para
 
 bool BWGameSpy::IsOOSChannel(MPFEChannelDetails* channel)
 {
-	char version[0x80];
+	char version[128];
 	strcpy(version, ServerGetStringValue(channel->Server, "oosversion", "0"));
 	if (version != NULL && strcmp(version, "") != 0 && strcmp(version, "0") != 0)
 	{
@@ -301,7 +385,7 @@ bool BWGameSpy::Connect()
 {
 	MPFEData::Data.LocalPlayerID = NO_PLAYER_ID;
 	MPFEChannelSelector::Instance.setup_box->MessageBoxA(
-		HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_18), MSGBOXSTYLE_NO_BUTTONS,
+		HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_36), MSGBOXSTYLE_NO_BUTTONS,
 		LOBBY_MESSAGE_BOX_CONNECTING);
 	MPFEData::OOSChecksum = MPFEData::Data.GetOOSChecksum();
 	if (Connected)
@@ -473,8 +557,8 @@ void BWGameSpy::DisconnectedCallback(PEER peer, const char* reason, void* param)
 		DialogBoxBase::Hide();
 		MPFEConnectionStatus::Status.LeaveLobbyScreen();
 		MPFELogin::Instance.setup_box->MessageBoxA(
-			HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_MPFE_STATUS_CC_STATUS_BACK),
-			MSGBOXSTYLE_SINGLE_BUTTON, LOBBY_MESSAGE_BOX_NONE);
+			HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_MPFE_GS_DISCONNECTED), MSGBOXSTYLE_SINGLE_BUTTON,
+			LOBBY_MESSAGE_BOX_NONE);
 	}
 }
 
@@ -495,7 +579,7 @@ void BWGameSpy::PlayerMessageCallback(PEER peer, const char* nick, const char* m
 	{
 		return;
 	}
-	wchar_t* text = new (BW_GAME_SPY_SOURCE_FILE, 386 + BW_GAME_SPY_LINE_OFFSET) wchar_t[strlen(message) + 1];
+	wchar_t* text = NEW(393) wchar_t[strlen(message) + 1];
 	wcscpy(text, LHSPrintfW(L"%s", DECODE_NAME(message)));
 	MPFEMessageObject::ProcessIncomingMessage(text, player, LHSPrintfW(L"%s", DECODE_NAME(nick)));
 	if (text != NULL)
@@ -525,7 +609,7 @@ void BWGameSpy::RoomMessageCallback(PEER peer, RoomType roomType, const char* ni
 	{
 		return;
 	}
-	wchar_t* text = new (BW_GAME_SPY_SOURCE_FILE, 417 + BW_GAME_SPY_LINE_OFFSET) wchar_t[strlen(message) + 1];
+	wchar_t* text = NEW(424) wchar_t[strlen(message) + 1];
 	wcscpy(text, LHSPrintfW(L"%s", DECODE_NAME(message)));
 	MPFEMessageObject::ProcessIncomingMessage(text, player, NULL);
 	if (text != NULL)
@@ -566,7 +650,7 @@ void BWGameSpy::PlayerLeftCallback(PEER peer, RoomType roomType, const char* nic
 	{
 		return;
 	}
-	MPFEData::Data.D_PlayerLeft(player->ID, player->GetName());
+	MPFEData::Data.D_PlayerLeft(player->DatabaseID, player->GetName());
 	if (MPFEData::Data.IsHost)
 	{
 		peerStateChanged(LHNetBase::Instance.Peer);
@@ -659,7 +743,7 @@ void BWGameSpy::GetNameFromServerString(LH_USER_ID id, char* name)
 			return;
 		}
 	}
-	char buffer[0xff] = "";
+	char buffer[255] = "";
 	chatGetUserInfo(Chat, LHSPrintf(IRC_NICK_FORMAT, id.id), chatUserInfoCallback, buffer, CHATTrue);
 	if (strcmp(buffer, UNKNOWN_PLAYER_NAME) != 0)
 	{
@@ -676,7 +760,7 @@ void BWGameSpy::EnumPlayersCB(PEER peer, PEERBool success, RoomType roomType, in
 	}
 	NumPeopleInRoom++;
 	LH_USER_ID id;
-	char       name[0x100];
+	char       name[256];
 	if (!GetLHUIDFromIRCNick(nick, &id))
 	{
 		MPFEData::Data.A2D_LeaveGameChannel();
@@ -752,7 +836,7 @@ void BWGameSpy::JoinCallback(PEER peer, PEERBool success, RoomType roomType, voi
 	else
 	{
 		MPFEChannelSelector::Instance.setup_box->MessageBoxA(
-			HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_19), MSGBOXSTYLE_SINGLE_BUTTON,
+			HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_37), MSGBOXSTYLE_SINGLE_BUTTON,
 			LOBBY_MESSAGE_BOX_ERROR);
 	}
 }
@@ -768,24 +852,24 @@ void BWGameSpy::ListingGamesCallback(PEER peer, PEERBool success, const char* na
 
 bool IsSameInfoVersion(GServer server)
 {
-	char expected[0x64];
-	char version[0x64];
+	char expected[100];
+	char version[100];
 	sprintf(expected, "%I64u", MPFEData::InfoFileChecksum2);
 	strcpy(version, ServerGetStringValue(server, "infoversion", "0"));
 	bool same = strcmp(expected, version) == 0;
-	CHECK_PROTECTION_MARKER(InfoVersionMarker);
+	CHECK_PROTECTION_MARKER(InfoVersionMarker.Record);
 	return same;
 }
 
 #ifndef VERSION_BW1W100
 bool IsSameCreatureVersion(GServer server)
 {
-	char expected[0x64];
-	char version[0x64];
+	char expected[100];
+	char version[100];
 	sprintf(expected, "%I64u", MPFEData::CreatureFileChecksum);
 	strcpy(version, ServerGetStringValue(server, "creatureversion", "0"));
 	bool same = strcmp(expected, version) == 0;
-	CHECK_PROTECTION_MARKER(CreatureVersionMarker);
+	CHECK_PROTECTION_MARKER(CreatureVersionMarker.Record);
 	return same;
 }
 #endif
@@ -794,7 +878,7 @@ static bool IsSameOOSVersion(GServer server);
 
 void BWGameSpy::ListGame(GServer server, PEERBool staging, int msg)
 {
-	wchar_t       name[0x400];
+	wchar_t       name[1024];
 	unsigned long showAllGames = 0;
 	RegistryRetrieveULong(BW_SETUP_REGISTRY_KEY, "LeetLamer", &showAllGames);
 	switch (msg)
@@ -880,7 +964,7 @@ void BWGameSpy::ListGame(GServer server, PEERBool staging, int msg)
 
 static bool IsSameOOSVersion(GServer server)
 {
-	char             version[0x80];
+	char             version[128];
 	unsigned __int64 checksum;
 	strcpy(version, ServerGetStringValue(server, "oosversion", "0"));
 	sscanf(version, "%I64u", &checksum);
@@ -893,7 +977,7 @@ static bool IsSameOOSVersion(GServer server)
 
 void BWGameSpy::GOABasicCallback(PEER peer, PEERBool playing, char* outbuf, int maxlen, void* param)
 {
-	char host[0x100];
+	char host[256];
 	strcpy(host, LHSPrintf("%s", ENCODE_NAME(MPFEData::Data.LocalPlayerName)));
 #ifdef VERSION_BW1W100
 	if (MPFEData::Data.IsOOSGame)
@@ -924,7 +1008,7 @@ void BWGameSpy::GOABasicCallback(PEER peer, PEERBool playing, char* outbuf, int 
 
 void BWGameSpy::GOAInfoCallback(PEER peer, PEERBool playing, char* outbuf, int maxlen, void* param)
 {
-	char hostName[0x100];
+	char hostName[256];
 	strcpy(hostName, LHSPrintf("%s", ENCODE_NAME((wchar_t*)MPFEData::Data.CurrentChannel)));
 #ifdef VERSION_BW1W100
 	// Staging rooms always held eight players and could not be locked in BW1W100.
@@ -969,7 +1053,7 @@ void BWGameSpy::GOAPlayersCallback(PEER peer, PEERBool playing, char* outbuf, in
 		{
 			strcat(outbuf,
 			       LHSPrintf(GOA_PLAYER_FORMAT, index, (char*)LHSPrintf("%s", ENCODE_NAME(node->GetData()->Name)),
-			                 index, node->GetData()->ID));
+			                 index, node->GetData()->DatabaseID));
 			index++;
 		}
 	}
@@ -977,11 +1061,11 @@ void BWGameSpy::GOAPlayersCallback(PEER peer, PEERBool playing, char* outbuf, in
 	     node = node->next.Get())
 	{
 		MPFEPlayerDetails* player = node->payload;
-		if (player->ID.IsValid())
+		if (player->DatabaseID.IsValid())
 		{
 			// The original passes outbuf as the format; the real format string becomes an argument.
 			strcat(outbuf, LHSPrintf(outbuf, GOA_PLAYER_FORMAT, index,
-			                         (char*)LHSPrintf("%s", ENCODE_NAME(player->Name)), index, player->ID));
+			                         (char*)LHSPrintf("%s", ENCODE_NAME(player->Name)), index, player->DatabaseID));
 		}
 	}
 }
@@ -1002,7 +1086,7 @@ void BWGameSpy::NickErrorCallback(PEER peer, int type, const char* nick, void* p
 	}
 #else
 	MPFELogin::Instance.setup_box->MessageBoxA(
-		HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_19), MSGBOXSTYLE_SINGLE_BUTTON,
+		HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_37), MSGBOXSTYLE_SINGLE_BUTTON,
 		LOBBY_MESSAGE_BOX_ERROR);
 	peerDisconnect(LHNetBase::Instance.Peer);
 	peerShutdown(LHNetBase::Instance.Peer);
@@ -1029,7 +1113,7 @@ void BWGameSpy::ConnectCallback(PEER peer, PEERBool success, void* param)
 	{
 		MPFEConnectionStatus::Status.LeaveLobbyScreen();
 		MPFELogin::Instance.setup_box->MessageBoxA(
-			HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_20), MSGBOXSTYLE_SINGLE_BUTTON,
+			HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_38), MSGBOXSTYLE_SINGLE_BUTTON,
 			LOBBY_MESSAGE_BOX_ERROR);
 	}
 }
@@ -1055,8 +1139,8 @@ void BWGameSpy::CreateOrJoinRoom(wchar_t* name, wchar_t* password, MPFEChannelDe
 		if (channel->HasPassword && wcslen(password) == 0)
 		{
 			MPFEChannelSelector::Instance.setup_box->MessageBoxA(
-				HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_CONNECT), MSGBOXSTYLE_SINGLE_BUTTON,
-				LOBBY_MESSAGE_BOX_NONE);
+				HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ROOMPASSWORD),
+				MSGBOXSTYLE_SINGLE_BUTTON, LOBBY_MESSAGE_BOX_NONE);
 			MPFEData::Data.CurrentChannel = NULL;
 			MPFEData::Data.IsHost = false;
 			return;
@@ -1071,8 +1155,8 @@ void BWGameSpy::CreateOrJoinRoom(wchar_t* name, wchar_t* password, MPFEChannelDe
 	if (wcslen(name) == 0)
 	{
 		MPFEChannelSelector::Instance.setup_box->MessageBoxA(
-			HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_JOIN), MSGBOXSTYLE_SINGLE_BUTTON,
-			LOBBY_MESSAGE_BOX_NONE);
+			HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_PLEASEENTERROOMNAME),
+			MSGBOXSTYLE_SINGLE_BUTTON, LOBBY_MESSAGE_BOX_NONE);
 		MPFEData::Data.CurrentChannel = NULL;
 		MPFEData::Data.IsHost = false;
 		return;
@@ -1102,7 +1186,7 @@ void BWGameSpy::CreateOrJoinRoom(wchar_t* name, wchar_t* password, MPFEChannelDe
 #if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 	MPFEData::Data.ResetConditions();
 #endif
-	peerCreateStagingRoom(LHNetBase::Instance.Peer, roomName.Narrow, MPFEChannelSelector::MaxPlayers,
+	peerCreateStagingRoom(LHNetBase::Instance.Peer, roomName.Narrow, MPFECreateGame::Instance.MaxPlayers,
 	                      passwordText.Narrow, JoinCallback, NULL, PEERTrue);
 #endif
 }
@@ -1151,7 +1235,7 @@ void BWGameSpy::EnterGameRoom(bool host, wchar_t* name)
 	}
 	else
 	{
-		char channel[0x100];
+		char channel[256];
 		strcpy(channel, peerGetRoomChannel(LHNetBase::Instance.Peer, StagingRoom));
 		NumBans = 0;
 		chatEnumChannelBans(Chat, channel, EnumBanCallback, NULL, CHATFalse);
@@ -1162,7 +1246,7 @@ void BWGameSpy::EnterGameRoom(bool host, wchar_t* name)
 	peerStopListingGames(LHNetBase::Instance.Peer);
 	if (host)
 	{
-		char channel[0x100];
+		char channel[256];
 		strcpy(channel, peerGetRoomChannel(LHNetBase::Instance.Peer, StagingRoom));
 		NumBans = 0;
 		chatEnumChannelBans(Chat, channel, EnumBanCallback, NULL, CHATFalse);
@@ -1178,13 +1262,13 @@ void BWGameSpy::EnterGameRoom(bool host, wchar_t* name)
 			Instance.LeaveGameChannel();
 			return;
 		}
-		char channel[0x100];
+		char channel[256];
 		strcpy(channel, channelName);
 		chatGetChannelMode(Chat, channel, ChannelModeCallback, NULL, CHATTrue);
 		MPFEHasCreature hasCreature;
 		hasCreature.Send(NULL);
 #else
-		char channel[0x100];
+		char channel[256];
 		strcpy(channel, peerGetRoomChannel(LHNetBase::Instance.Peer, StagingRoom));
 		chatGetChannelMode(Chat, channel, ChannelModeCallback, NULL, CHATTrue);
 #endif
@@ -1223,13 +1307,13 @@ void BWGameSpy::KickPlayerFromChannel(MPFEPlayerDetails* player)
 	{
 		return;
 	}
-	char channel[0x100];
-	char nick[0x100];
+	char channel[256];
+	char nick[256];
 	strcpy(channel, peerGetRoomChannel(LHNetBase::Instance.Peer, StagingRoom));
 #ifdef VERSION_BW1W100
 	strcpy(nick, LHSPrintf("%s", ENCODE_NAME(player->GetName())));
 #else
-	strcpy(nick, LHSPrintf(IRC_NICK_FORMAT, player->ID.id));
+	strcpy(nick, LHSPrintf(IRC_NICK_FORMAT, player->DatabaseID.id));
 #endif
 	chatKickUser(Chat, channel, nick,
 	             "You are either not using a Black & White compatible client or the host has kicked you because he "
@@ -1242,8 +1326,8 @@ void BWGameSpy::BanPlayerInChannel(MPFEPlayerDetails* player)
 	{
 		return;
 	}
-	char channel[0x100];
-	char nick[0x100];
+	char channel[256];
+	char nick[256];
 	strcpy(channel, peerGetRoomChannel(LHNetBase::Instance.Peer, StagingRoom));
 	strcpy(nick, LHSPrintf("%s", ENCODE_NAME(player->GetName())));
 	chatBanUser(Chat, channel, nick);
@@ -1252,19 +1336,19 @@ void BWGameSpy::BanPlayerInChannel(MPFEPlayerDetails* player)
 #ifndef VERSION_BW1W100
 void BWGameSpy::LockChannel(bool lock)
 {
-	char channel[0x100];
+	char channel[256];
 	strcpy(channel, peerGetRoomChannel(LHNetBase::Instance.Peer, StagingRoom));
 	Locked = lock;
-	ChannelMode.InviteOnly = lock == true;
+	ChannelMode.InviteOnly = (CHATBool)(lock == true);
 	chatSetChannelMode(Chat, channel, &ChannelMode);
 	peerStateChanged(LHNetBase::Instance.Peer);
 }
 
 void BWGameSpy::SetInvite(bool invite)
 {
-	char channel[0x100];
+	char channel[256];
 	strcpy(channel, peerGetRoomChannel(LHNetBase::Instance.Peer, StagingRoom));
-	ChannelMode.InviteOnly = invite == true;
+	ChannelMode.InviteOnly = (CHATBool)(invite == true);
 	chatSetChannelMode(Chat, channel, &ChannelMode);
 	peerStateChanged(LHNetBase::Instance.Peer);
 }

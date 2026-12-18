@@ -1174,17 +1174,22 @@ enum     SPOOKY_ENUM
 //*****************************************************************************
 enum     HIGHLIGHT_INFO
 {
+#ifdef VERSION_BW1WCI
     SCRIPT_HIGHLIGHT_INFO_SCRIPT_BRONZE             =  0 ,
     SCRIPT_HIGHLIGHT_INFO_SCRIPT_SILVER             =  1 ,
     SCRIPT_HIGHLIGHT_INFO_SCRIPT_GOLD               =  2 ,
     SCRIPT_HIGHLIGHT_INFO_SCOREBOARD                =  3 ,
-#ifdef VERSION_BW1WCI
 	SCRIPT_HIGHLIGHT_INFO_SCOREBOARD_BIG            =  4 ,
     SCRIPT_HIGHLIGHT_INFO_SCRIPT_SILVER_CANCEL      =  5 ,
     SCRIPT_HIGHLIGHT_INFO_SCRIPT_GOLD_CANCEL        =  6 ,
     SCRIPT_HIGHLIGHT_INFO_SCRIPT_SWAP_CREATURE      =  7 ,
     SCRIPT_HIGHLIGHT_INFO_SCRIPT_FIGHT_CREATURE     =  8 ,
     SCRIPT_HIGHLIGHT_INFO_BROTHERHOOD               =  9 ,
+#else
+    SCRIPT_HIGHLIGHT_INFO_0                         =  0 ,
+    SCRIPT_HIGHLIGHT_INFO_SCRIPT_BRONZE             =  1 ,
+    SCRIPT_HIGHLIGHT_INFO_SCRIPT_SILVER             =  2 ,
+    SCRIPT_HIGHLIGHT_INFO_SCRIPT_GOLD               =  3 ,
 #endif // VERSION_BW1WCI
 	SCRIPT_HIGHLIGHT_INFO_LAST
 };
@@ -1612,12 +1617,12 @@ enum     VILLAGER_INFO
     VILLAGER_INFO_SCULPTOR                          =  81 ,
     VILLAGER_INFO_CRUSADER                          =  82 ,
     VILLAGER_INFO_SAILOR_ACCORDIAN                  =  83 ,
-    VILLAGER_INFO_LAST                              =  84 ,
-
-    // Creature Isle???
+#ifdef VERSION_BW1WCI
     VILLAGER_INFO_MULE_HEAD                         =  84 ,
     VILLAGER_INFO_EGYPTIAN_BIG_EYES                 =  85 ,
     VILLAGER_INFO_GIANT                             =  86 ,
+#endif // VERSION_BW1WCI
+    VILLAGER_INFO_LAST
 };
 
 //*****************************************************************************
@@ -2933,9 +2938,11 @@ enum     IMMERSION_EFFECT_TYPE
     IMMERSION_EFFECT_TYPE_HANOI                     =  45 ,
     IMMERSION_EFFECT_TYPE_PLANT_OBJECT              =  46 ,
     IMMERSION_EFFECT_TYPE_HAND_OVER_TELEPORT        =  47 ,
+#ifdef VERSION_BW1WCI
     IMMERSION_EFFECT_TYPE_HAND_OVER_SPECIAL_CROPS   =  48 ,
     IMMERSION_EFFECT_TYPE_CANNON_FIRE               =  49 ,
-    IMMERSION_EFFECT_TYPE_LAST                      =  50 ,
+#endif // VERSION_BW1WCI
+    IMMERSION_EFFECT_TYPE_LAST
 };
 
 //*****************************************************************************
@@ -2961,8 +2968,8 @@ enum     LOADER_VERSIONS
 
 enum FOOD_TYPE
 {
-    FOOD_TYPE_0 = 0x0,
-    _FOOD_TYPE_COUNT = 0x1
+    FOOD_TYPE_RESOURCE = 0x3,
+    FOOD_TYPE_GRASS = 0x4
 };
 
 #endif

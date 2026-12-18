@@ -7,7 +7,8 @@
 #include <assert.h> /* For static_assert */
 #include <stddef.h> /* For offsetof */
 
-#include <Lionhead/LHLib/ver5.0/LHSystem.h> /* For struct LHSystem */
+#include <Lionhead/LHLib/ver5.0/LHSystem.h>       /* For struct LHSystem */
+#include <Lionhead/LHLib/ver5.0/LHSystemInline.h> /* For LHKeyboard::LHKeyboard */
 
 #include <Lionhead/LH3DLib/development/LHCoord.h>  /* For struct LHCoord */
 #include <Lionhead/LH3DLib/development/LHRegion.h> /* For struct LHRegion */
@@ -15,9 +16,6 @@
 #include <Lionhead/LHLib/ver5.0/LHScreen.h>        /* For struct LHScreen */
 #include <Lionhead/LHLib/ver5.0/LHSurface.h>       /* For struct LHSurface */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>           /* For operator new(size_t, const char*, uint32_t) */
-
-// This unit passes its own source path to operator new (see #463).
-#define FILEPATH "C:\\Dev\\Libs\\lionhead\\lhlib\\VER5.0\\LHWin.cpp"
 
 WINUSERAPI BOOL WINAPI TrackMouseEvent(LPTRACKMOUSEEVENT);
 
@@ -47,8 +45,7 @@ static int gWindowActive = 1;
 static int gTrackingMouse = 1;
 // UK-layout scancode -> ASCII; low half unshifted, high half shifted
 // (0x9C = 'GBP'). Zero rows cover keypad/function/extended scancodes with no character.
-// BW1W120 00c3122c
-static unsigned char gKeyToAsciiTable[0x100] = {
+char LHKeyToAsciiTable[LH_KEY_TO_ASCII_TABLE_SIZE] = {
 	0x00, 0x00, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x30, 0x2D, 0x3D, 0x08, 0x09, 0x71, 0x77, 0x65,
 	0x72, 0x74, 0x79, 0x75, 0x69, 0x6F, 0x70, 0x5B, 0x5D, 0x00, 0x00, 0x61, 0x73, 0x64, 0x66, 0x67, 0x68, 0x6A, 0x6B,
 	0x6C, 0x3B, 0x27, 0x60, 0x00, 0x23, 0x7A, 0x78, 0x63, 0x76, 0x62, 0x6E, 0x6D, 0x2C, 0x2E, 0x2F, 0x00, 0x2A, 0x00,
@@ -65,21 +62,7 @@ static unsigned char gKeyToAsciiTable[0x100] = {
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 };
 
-// Construct TheSystem's embedded screen, mouse, input, and text state.
-// BW1W120 007db800
-LHSys::LHSys()
-{
-	InitializeCriticalSection(&LHKeyboard::CriticalSection);
-	// TODO: target emits the LHText/LHSpriteList stores at 0x7048/0x704c/0x7044 after
-	// the convert-tail helper; this TU's inferred LHText base constructor emits them early.
-	// Do not suppress the evidenced LHText type without identifying the original ordering.
-	for (int i = 0; i < 2; ++i)
-	{
-		joypads.joypads[i].field_0x4 = 0;
-		joypads.joypads[i].field_0x5 = 0;
-	}
-	joypads.count = 0;
-}
+LHSys::LHSys() {}
 
 // The one LHSys instance; its static-init thunk is this TU's .CRT$XCU
 // entry (0x9C7CF4), and the registered atexit dtor tail-jumps into LHScreen::~LHScreen.
@@ -154,12 +137,12 @@ void ProcessWindowMessages()
 	} while (LHScreen::AltTabbedAway);
 }
 
-unsigned char __stdcall LHKeyToAscii(int key, int shift)
+unsigned char LHKeyboard::LHKeyToAscii(LH_KEY key, bool32_t shift)
 {
-	return gKeyToAsciiTable[key | (shift != 0 ? 0x80 : 0)];
+	return LHKeyToAsciiTable[key | (shift != false ? 0x80 : 0)];
 }
 
-int ResizeWindow(unsigned short width, unsigned short height)
+int LHResetMSWindow(unsigned short width, unsigned short height)
 {
 	if (LHSys::GetScreen().windowed)
 	{
@@ -186,10 +169,7 @@ int ResizeWindow(unsigned short width, unsigned short height)
 	return 0;
 }
 
-// The app-terminate handler (called from WinMain and pc_main).
-// Named for its raw address until its true name is recovered.
-// BW1W120 007dbed0
-void jmp_addr_0x007dbed0()
+void LHTerminate()
 {
 	if (!LHSys::TheSystem.TerminateRequested)
 	{
@@ -201,8 +181,7 @@ void jmp_addr_0x007dbed0()
 	LHSys::GetSystem().SetTerminate();
 }
 
-static bool AnyWindowMessages();
-static int  GetCursorPosClient(int hwnd, POINT* point);
+static int GetCursorPosClient(int hwnd, POINT* point);
 
 // The mouse-input worker thread. When the WndProc hasn't fed us a
 // mouse message (the event times out) it polls the async button/modifier state and the
@@ -221,7 +200,7 @@ void MouseInputThreadProc(void* arg)
 				break;
 			if (wait)
 			{
-				while ((InAssertDialog || LHSys::TheSystem.WindowedMode || !gWindowActive ||
+				while ((InAssertDialog || LHSys::TheSystem.TurnOffMouseMove || !gWindowActive ||
 				        LHSys::TheSystem.field_0x70b8) &&
 				       !LHSys::TheSystem.MouseThreadRunning)
 					Sleep(300);
@@ -280,20 +259,20 @@ void MouseMoveHandler(int hwnd, int lparam, int msg_time)
 	LHCoord pos;
 	pos.x = (short)LOWORD(lparam);
 	pos.y = (short)HIWORD(lparam);
-	if (LHSys::GetMouse().ImageMode == 4)
+	if (LHSys::GetMouse().ImageMode == LH_MOUSE_IMAGE_TYPE_0x04)
 		SetCursor(LHSys::TheSystem.ArrowCursor);
-	else if (LHSys::GetMouse().ImageMode == 2)
+	else if (LHSys::GetMouse().ImageMode == LH_MOUSE_IMAGE_TYPE_ARROW)
 		SetCursor(LHSys::TheSystem.ArrowCursor);
 	else
 		SetCursor(NULL);
 	LHSys::GetMouse().UpdateCurrentPos(pos);
-	LHSys::GetMouse().DoubleBuffered = 1;
-	LHSys::GetMouse().Draw((LH_SCREEN_BUFFER)1, LH_MOUSE_EVENT_TYPE_0x4);
+	LHSys::GetMouse().DoubleBuffered = true;
+	LHSys::GetMouse().Draw(LH_SCREEN_BUFFER_0x1, LH_MOUSE_EVENT_TYPE_0x4);
 }
 
 // Reset all key-down state and the modifier flags.
 // BW1W120 007dcab0
-void ClearKeyboardState()
+void LHResetKeyboard()
 {
 	memset(LHSys::GetKeyboard().KeyState, 0, 0xFF);
 	LHSys::GetKeyboard().ModifierFlags = 0;
@@ -383,7 +362,7 @@ void LHKeyboard::StringCollect(int key)
 	}
 	else if (StringLen < StringMax)
 	{
-		StringBuffer[StringLen] = LHKeyToAscii(key, 0);
+		StringBuffer[StringLen] = LHKeyToAscii((LH_KEY)key, false);
 		++StringLen;
 	}
 }
@@ -461,7 +440,7 @@ int __stdcall jmp_addr_0x007dbc30(HINSTANCE hInstance, HINSTANCE prev_instance, 
 	return 0;
 }
 
-static bool AnyWindowMessages()
+bool AnyWindowMessages()
 {
 	MSG msg;
 	return PeekMessageA(&msg, LHSys::GetWindow(), 0, 0, 0) == TRUE;
@@ -544,10 +523,10 @@ int CreateGameWindow(HINSTANCE inst, int cmd_show, int windowed)
 	LHSys::TheSystem.TrackMouseEventInfo.hwndTrack = LHSys::GetWindow();
 	TrackMouseEvent(&LHSys::TheSystem.TrackMouseEventInfo);
 	gTrackingMouse = 1;
-	if (LHSys::GetMouse().AnimType == 3)
+	if (LHSys::GetMouse().AnimType == LH_ANIMATE_TYPE_ONCE)
 		SendMessageA(LHSys::GetWindow(), 0x8005, 0, 0);
 	TurnOnMenu();
-	LHSys::TheSystem.TbIME = new (FILEPATH, 193) slim::TbIME();
+	LHSys::TheSystem.TbIME = NEW(193) slim::TbIME();
 	return 0;
 }
 
@@ -647,7 +626,7 @@ LRESULT CALLBACK GameWindowProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
 			MouseMoveHandler((int)hWnd, lParam, GetMessageTime());
 		break;
 	case WM_CHAR: {
-		int c = slim::TbIME::ConvertCHAR8toCHAR16((char)wParam) & 0xFFFF;
+		int c = slim::TbIME::ConvertCHAR8toCHAR16((char)wParam);
 		if (c)
 		{
 			int used = LHSys::TheSystem.charRing.Head - LHSys::TheSystem.charRing.Tail;
@@ -688,7 +667,7 @@ LRESULT CALLBACK GameWindowProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
 	case WM_RBUTTONDOWN:
 		SetCapture(hWnd);
 		LHSys::GetMouse().SetButtons(2);
-		LHSys::GetMouse().Draw((LH_SCREEN_BUFFER)1, (LH_MOUSE_EVENT_TYPE)64);
+		LHSys::GetMouse().Draw(LH_SCREEN_BUFFER_0x1, LH_MOUSE_EVENT_TYPE_BUTTON);
 		break;
 	case WM_LBUTTONDBLCLK:
 		LHSys::GetMouse().SetButtons(0x10);
@@ -696,36 +675,37 @@ LRESULT CALLBACK GameWindowProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
 	case WM_LBUTTONDOWN:
 		SetCapture(hWnd);
 		LHSys::GetMouse().SetButtons(1);
-		if (LHSys::GetMouse().AnimType != 1 && LHSys::GetMouse().AnimType != 2)
+		if (LHSys::GetMouse().AnimType != LH_ANIMATE_TYPE_LOOP &&
+		    LHSys::GetMouse().AnimType != LH_ANIMATE_TYPE_PING_PONG)
 		{
-			LHSys::GetMouse().Draw((LH_SCREEN_BUFFER)1, (LH_MOUSE_EVENT_TYPE)64);
+			LHSys::GetMouse().Draw(LH_SCREEN_BUFFER_0x1, LH_MOUSE_EVENT_TYPE_BUTTON);
 			break;
 		}
 		KillTimer(hWnd, 1);
 		SetTimer(hWnd, 1, (unsigned short)LHSys::GetMouse().AnimParam, 0);
-		if (LHSys::GetMouse().AnimType == 1)
+		if (LHSys::GetMouse().AnimType == LH_ANIMATE_TYPE_LOOP)
 			LHSys::GetMouse().SetCurrentCursorAnimFrame(0);
-		LHSys::GetMouse().AnimReverse = 0;
+		LHSys::GetMouse().AnimReverse = false;
 		// fall through to the shared Draw(1,2)
 	case WM_TIMER:
-		LHSys::GetMouse().Draw((LH_SCREEN_BUFFER)1, (LH_MOUSE_EVENT_TYPE)2);
+		LHSys::GetMouse().Draw(LH_SCREEN_BUFFER_0x1, LH_MOUSE_EVENT_TYPE_TIMER);
 		break;
 	case WM_LBUTTONUP:
 		LHSys::GetMouse().SetButtons(4);
-		LHSys::GetMouse().Draw((LH_SCREEN_BUFFER)1, (LH_MOUSE_EVENT_TYPE)64);
+		LHSys::GetMouse().Draw(LH_SCREEN_BUFFER_0x1, LH_MOUSE_EVENT_TYPE_BUTTON);
 		if ((LHSys::GetMouse().Buttons & 0x42) == 0)
 			ReleaseCapture();
 		break;
 	case WM_RBUTTONUP:
 		LHSys::GetMouse().SetButtons(8);
-		LHSys::GetMouse().Draw((LH_SCREEN_BUFFER)1, (LH_MOUSE_EVENT_TYPE)64);
+		LHSys::GetMouse().Draw(LH_SCREEN_BUFFER_0x1, LH_MOUSE_EVENT_TYPE_BUTTON);
 		if ((LHSys::GetMouse().Buttons & 0x41) == 0)
 			ReleaseCapture();
 		break;
 	case WM_MBUTTONDOWN:
 		SetCapture(hWnd);
 		LHSys::GetMouse().SetButtons(0x40);
-		LHSys::GetMouse().Draw((LH_SCREEN_BUFFER)1, (LH_MOUSE_EVENT_TYPE)64);
+		LHSys::GetMouse().Draw(LH_SCREEN_BUFFER_0x1, LH_MOUSE_EVENT_TYPE_BUTTON);
 		break;
 	case WM_MBUTTONDBLCLK:
 		LHSys::GetMouse().SetButtons(0);
@@ -735,7 +715,7 @@ LRESULT CALLBACK GameWindowProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
 		break;
 	case WM_MBUTTONUP:
 		LHSys::GetMouse().SetButtons(0x80);
-		LHSys::GetMouse().Draw((LH_SCREEN_BUFFER)1, (LH_MOUSE_EVENT_TYPE)64);
+		LHSys::GetMouse().Draw(LH_SCREEN_BUFFER_0x1, LH_MOUSE_EVENT_TYPE_BUTTON);
 		if ((LHSys::GetMouse().Buttons & 3) == 0)
 			ReleaseCapture();
 		break;
@@ -753,12 +733,12 @@ LRESULT CALLBACK GameWindowProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
 				EnterCriticalSection(&LHScreen::CriticalSection);
 				if (!LHSys::GetMouse().Locked)
 				{
-					GetMouseSurface()->CopyRegionFromScreen(&LHSys::GetMouse().PrevSavedRegion,
-					                                        &LHSys::GetMouse().PrevDrawRegion.start, 1);
-					LHSys::GetMouse().Locked = 1;
+					GetMouseSurface()->Blit(&LHSys::GetMouse().PrevSavedRegion, &LHSys::GetMouse().PrevDrawRegion,
+					                        LH_SCREEN_BUFFER_0x1);
+					LHSys::GetMouse().Locked = true;
 				}
 				LeaveCriticalSection(&LHScreen::CriticalSection);
-				LHSys::GetMouse().DoubleBuffered = 0;
+				LHSys::GetMouse().DoubleBuffered = false;
 			}
 			LeaveCriticalSection(&LHScreen::CriticalSection);
 		}
@@ -797,7 +777,7 @@ LRESULT CALLBACK GameWindowProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
 			SetEvent(LHSys::TheSystem.AppEvent);
 			lParam = (unsigned short)lParam | (HIWORD(lParam) << 16);
 		}
-		if (!LHSys::TheSystem.WindowedMode)
+		if (!LHSys::TheSystem.TurnOffMouseMove)
 		{
 			if (!gTrackingMouse)
 			{
@@ -808,9 +788,9 @@ LRESULT CALLBACK GameWindowProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
 		}
 		break;
 	case WM_APP + 7:
-		if (LHSys::GetMouse().ImageMode == 4)
+		if (LHSys::GetMouse().ImageMode == LH_MOUSE_IMAGE_TYPE_0x04)
 			SetCursor(LHSys::TheSystem.ArrowCursor);
-		else if (LHSys::GetMouse().ImageMode == 2)
+		else if (LHSys::GetMouse().ImageMode == LH_MOUSE_IMAGE_TYPE_ARROW)
 			SetCursor(LHSys::TheSystem.ArrowCursor);
 		else
 			SetCursor(NULL);
@@ -824,31 +804,13 @@ LRESULT CALLBACK GameWindowProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
 	return DefWindowProcA(hWnd, msg, wParam, lParam);
 }
 
-// Add the windowed-mode client offset to a coordinate. Inlined into
-// CopyRegionFromScreen; the local LHCoord temp (not scalars, which MSVC would DCE) is what
-// produces the target's extra 8-byte stack slot.
-// BW1W120 007e5af0
-inline void LHCoord::AddMSWindowOffset()
+LH_RETURN LHSurface::Blit(LHRegion* region, LHRegion* position, LH_SCREEN_BUFFER buffer)
 {
-	LHCoord offset;
-	offset.x = LHSys::GetScreen().MsClientOffsetX;
-	offset.y = LHSys::GetScreen().MsClientOffsetY;
-	x += offset.x;
-	y += offset.y;
-}
-
-// Blit a saved region back onto the screen (primary or back buffer),
-// applying the windowed-mode client offset when copying to the primary surface.
-// BW1W120 007dc8b0
-int LHSurface::CopyRegionFromScreen(LHRegion* region, LHCoord* pos, int from_primary)
-{
-	LHCoord coord;
-	coord.x = pos->x;
-	coord.y = pos->y;
+	LHCoord              coord = position->start;
 	IDirectDrawSurface7* surface;
-	if (from_primary == 1)
+	if (buffer == LH_SCREEN_BUFFER_0x1)
 	{
-		coord.AddMSWindowOffset();
+		coord.Add(LHSys::GetScreen().GetMSWindowClientOffset().X(), LHSys::GetScreen().GetMSWindowClientOffset().Y());
 		surface = LHSys::GetScreen().PPrimarySurface;
 	}
 	else

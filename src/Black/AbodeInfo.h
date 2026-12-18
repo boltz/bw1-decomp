@@ -61,19 +61,23 @@ public:
 
 	// Override methods
 
-	// BW1W120 00401270 BW1M119 010a4850
-	virtual GBaseInfo* GetBaseInfo(uint32_t& num_infos);
 	// BW1W120 00401240 BW1M119 01112ea0
 	virtual MESH_LIST GetMesh() const { return MeshId; }
 	// BW1W120 00401250 BW1M119 0109a3c0
 	virtual ABODE_TYPE GetAbodeType() const { return AbodeType; }
 	// BW1W120 00401260 BW1M119 0109a400
 	virtual ABODE_NUMBER GetAbodeNumber() const { return AbodeNumber; }
+	// BW1W120 00401270 BW1M119 010a4850
+	virtual GBaseInfo* GetBaseInfo(uint32_t& num_infos)
+	{
+		num_infos = ABODE_INFO_LAST;
+		return &AbodeInfos[0];
+	}
 
 	// Static methods
 
 	// BW1W120 00405a70 BW1M119 015513d0
-	static int GetInfoFromText(const char* text);
+	static int GetInfoFromText(char* text);
 	// BW1W120 00405b30 BW1M119 01071e00
 	static GAbodeInfo* Find(TRIBE_TYPE tribe_type, ABODE_NUMBER abode_number);
 
@@ -99,7 +103,7 @@ public:
 	// TODO(#377): The original declared this class in Abode.h.
 	// Out of line: LoadBinary at 0042e520, Load at 0042e490.
 	INFO_DATA_BLOCK(AbodeType, DykCategory)
-	INFO_DERIVED_LOADERS(GMultiMapFixedInfo, "Abode.h", 35)
+	INFO_DERIVED_LOADERS(35, "Abode.h", GMultiMapFixedInfo)
 };
 #ifdef VERSION_BW1WCI
 static_assert(sizeof(GAbodeInfo) == 0x1cc, "Data type is of wrong size");

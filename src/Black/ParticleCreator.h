@@ -12,11 +12,20 @@
 
 // Forward Declares
 
+class Particle3DAnim;
+class Particle3DSprite;
+class RenderParticleMist;
+class ParticleLightMap;
 class AtomCore;
 class Chain;
 class FloatProvider;
+class GJBitmap;
+struct LH3DCamera;
+struct LH3DMesh;
 class LH3DObject;
-class LH3DSprite;
+class LH3DMist;
+struct LH3DMaterial;
+struct LH3DSprite;
 class PropertyList;
 class RenderParticle;
 
@@ -53,7 +62,7 @@ public:
 	// BW1W120 00670af0 BW1M119 013e7e40
 	virtual LH3DObject* CreateLH3DObject() { return NULL; }
 	// BW1W120 00670b00 BW1M119 013e7e00
-	virtual void* GetBitmap() { return NULL; }
+	virtual GJBitmap* GetBitmap() { return NULL; }
 	// BW1W120 006a88f0 BW1M119 013e7f10
 	virtual bool32_t IsParticleBaseChainCreator() { return false; }
 
@@ -139,6 +148,9 @@ public:
 	virtual void CreateChain(long index);
 	// BW1W120 inlined BW1M119 null
 	virtual void CreateChainParticle(AtomCore* core, Chain* chain, long index);
+
+	// BW1W120 006aacb0 BW1M119 01443650
+	void ForceMeshLoad(std::string file_name, LH3DMesh** mesh);
 
 	uint32_t    field_0x34;
 	uint32_t    field_0x38;
@@ -226,9 +238,6 @@ public:
 	bool    RandomiseInitFrame;
 	bool    RandomiseFrameRate;
 	bool    DrawMelted;
-	uint8_t field_0x75;
-	uint8_t field_0x76;
-	uint8_t field_0x77;
 	float   FrameRateMax;
 	float   InitialOffsetFrac;
 	float   StretchY;
@@ -271,7 +280,10 @@ public:
 	// BW1W120 006aa530 BW1M119 01444910
 	virtual RenderParticle* CreateParticle(AtomCore* core);
 	// BW1W120 006aa540 BW1M119 01444860
-	virtual void* GetBitmap();
+	virtual GJBitmap* GetBitmap();
+
+	// BW1W120 006aa5a0 BW1M119 01444760
+	LH3DMist* CreateLH3DMist();
 
 	uint32_t    field_0x34;
 	uint32_t    field_0x38;
@@ -291,6 +303,8 @@ public:
 	bool        IsShadowMap;
 	bool        LoadLightMap;
 	bool        TakeRatioFromMatrix;
+	// BW1W120 006aa610 BW1M119 01444450
+	RenderParticleMist* CreateParticleMist(AtomCore* core);
 };
 static_assert(sizeof(ParticleMistCreator) == 0x7c, "Data type is of wrong size");
 
@@ -309,9 +323,12 @@ public:
 	// BW1W120 006a9760 BW1M119 01446f80
 	virtual LH3DObject* CreateLH3DObject();
 
+	// BW1W120 006a97f0 BW1M119 01446c70
+	void InitAnimParticle(Particle3DAnim* particle, AtomCore* core);
+
 	uint32_t    field_0x34;
-	uint32_t    field_0x38;
-	uint32_t    field_0x3c;
+	LH3DMesh*   Mesh1;
+	LH3DMesh*   Mesh2;
 	uint32_t    field_0x40;
 	float       SpeedUpFactor;
 	MESH_LIST   MeshEnum;
@@ -370,7 +387,7 @@ public:
 	// BW1W120 006a9ae0 BW1M119 01446270
 	virtual LH3DObject* CreateLH3DObject();
 
-	uint32_t    field_0xa8;
+	LH3DCamera* Camera;
 	std::string CameraFileName;
 	float       PauseBeforePlay;
 };
@@ -416,10 +433,12 @@ public:
 	bool        SetVertical;
 	bool        CentreAtBase;
 	bool        RandomiseFrameDirection;
-	uint8_t     field_0x80;
+	bool        RandomiseAngleY;
 	bool        IgnoreRotation;
 	uint8_t     field_0x82;
 	uint8_t     field_0x83;
+	// BW1W120 006aa0d0 BW1M119 0101e9f0
+	Particle3DSprite* CreateParticle3DSprite(AtomCore* core);
 };
 static_assert(sizeof(ParticleSpriteCreator) == 0x84, "Data type is of wrong size");
 
@@ -447,7 +466,7 @@ public:
 	// BW1W120 006a9d30 BW1M119 01445d40
 	virtual RenderParticle* CreateParticle(AtomCore* core);
 	// BW1W120 006a9d40 BW1M119 01445c90
-	virtual void* GetBitmap();
+	virtual GJBitmap* GetBitmap();
 
 	uint32_t    field_0x34;
 	uint32_t    field_0x38;
@@ -473,6 +492,8 @@ public:
 	uint8_t     field_0x7f;
 	float       ShiftX;
 	float       ShiftZ;
+	// BW1W120 006a9d80 BW1M119 014459d0
+	ParticleLightMap* CreateParticleLightMap(AtomCore* core);
 };
 static_assert(sizeof(ParticleLightMapCreator) == 0x88, "Data type is of wrong size");
 
@@ -490,6 +511,9 @@ public:
 	virtual Chain* CreateChain(long index);
 	// BW1W120 006aa900 BW1M119 01443c00
 	virtual RenderParticle* CreateChainParticle(AtomCore* core, Chain* chain, long index);
+
+	// BW1W120 006aa860 BW1M119 01444010
+	LH3DMaterial* GetMaterial();
 
 	std::string TextureFileName;
 	bool        UseAdditiveAlpha;

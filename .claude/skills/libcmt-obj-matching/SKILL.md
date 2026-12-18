@@ -110,15 +110,34 @@ the split start is auto-repaired by `loop`; by hand, shrink that symbol (below).
     this — it matches E142 (NOREF) but not E100/E110 in isolation.** Do not try to
     force it with `/INCLUDE` linker flags; treat it as a `manual`/run-matching case.
 - **BW1W130 has stale bytes in some inter-object padding** (code fragments where
-  the linker would emit `0xCC`/`0x90`), and its `cpu_disp_mt.obj` and libcpmt
-  `.CRT$XCU` slots differ from the libraries. Such objects cannot link byte-exact
-  there: keep BW1W130 out of their `MatchingFor(...)` list. When an object stops
-  linking from the library for a version, give its extracted `.text` split the
-  library section's alignment (`align:16` for `memcpy`, `87disp`, ...), or it
-  lands at the previous object's end and shifts every call after it.
-- **BW1WCI's config is generated** by `tools/port_version.py`, which finds each CRT object by
-  its own bytes, so do not hand-edit `config/BW1WCI/`: when an object does not link byte-exact
-  there, keep BW1WCI out of its `MatchingFor(...)` list instead.
+  the linker would emit `0xCC`/`0x90`), and its libcpmt `.CRT$XCU` slots differ
+  from the libraries. Padding bytes go back with rows in `config/BW1W130/padding.txt`
+  (`tools/post_link_patch.py`); an object that still cannot link byte-exact in every
+  version stays `NonMatching`. When an object is extracted rather than linked from
+  the library, give its extracted `.text` split the library section's alignment
+  (`align:16` for `memcpy`, `87disp`, ...), or it lands at the previous object's
+  end and shifts every call after it.
+- **`cpu_disp_mt.obj` is ICC 5.0.1 beta's** in 1.10, 1.20, 1.30 and Creature Isle.
+  The build links 5.0.115's, and `tools/post_link_patch.py` substitutes the beta's
+  code bytes (and its exestr banner, where the header keeps one) at the object's
+  `.text` address in each version.
+- **BW1WCI's config was ported** from 1.20 by `tools/port_version.py`, which finds each CRT
+  object by its own bytes, and has since been fixed by hand: keep it in step with the
+  `version-backport` skill like BW1W130, never re-emit it. Give an object the port left
+  unsplit its ranges in `config/BW1WCI/` by hand, at the addresses its bytes sit, beside its
+  1.20 neighbours in link order: code in a gap no unit claims, `.bss`-only objects
+  (`_newmode.obj`, `ncommode.obj`, LHAudio's `nlsdata2.obj`), and the single-threaded
+  `LIBC.LIB` objects its `LHMultiplayerR.dll` and `LHaudiodllR.dll` link. A libc object
+  gets its own plain entry beside the libcmt one (`LibObject(Matching, "libc",
+  "build\\intel\\st_obj\\<obj>", module=...)`), `"libc"` in the `static_libs` of every
+  version that links it, and a `<module>/lib/libc/<obj>` unit in those versions' splits;
+  1.00 and 1.10 do the same for LHMultiplayer's `atof`, `strtok` and `cfin`. Its
+  `LHaudiodllR.dll` was linked with `/OPT:ICF`, which folds identical COMDATs across
+  objects, and lld-link keeps the first copy in link order: where link.exe kept a later
+  object's copy of a static (`a_cmp.obj`'s `_strncnt` over `a_map.obj`'s), name the kept
+  copy `scope:global` in the module's `symbols.txt` and list it in
+  `config.icf_static_folds["<module>"]`, as 1.00's runblack does. An object is
+  `Matching` only once it links byte-identical in every version, Creature Isle included.
 - `dtk` is at `build/tools/dtk` (the loop auto-discovers the exact dtk+python the
   last `configure` used from `build.ninja`). `lld-link` at
   `build/tools/llvm/bin/lld-link`.
@@ -183,8 +202,9 @@ exe (`struct.unpack` the 4 bytes at the reloc site). Carve a `comdat` there (§
 duplicate-symbol). If you don't, the obj's own copy is placed inline → +8 shift.
 Worked: `testfdiv.obj`'s 1.5 folds to E100 `0x7ED5A8` (inside `??_7GAlignmentInfo`),
 E110 `0x89B680`, E142 `0x8AB680`. An obj absent from a version (e.g. `ldexp` in
-E100) should be `MatchingFor(...)` only the versions it exists in — else its carve
-is orphaned and `/OPT:REF` dead-strips it.
+E100) gets no split in that version: a `Matching` unit with no split there is not
+linked there. Do not carve a range for it in that version — the carve is orphaned
+and `/OPT:REF` dead-strips it.
 
 ## lld-link `duplicate symbol` errors (two cases)
 
@@ -403,8 +423,8 @@ section (`.text`, `.text$x`, `.rdata`, `.rdata$r`, `.xdata$x`, `.CRT$XCU`, `.dat
 D=.claude/skills/libcmt-obj-matching
 python3 $D/chainwalk.py BW1W110 string,ios .text=0x79E67E    # walk in link order, chaining ends
 python3 $D/labelplan.py BW1W110 build/agent-tools/walk_BW1W110_ios.txt [--apply]
-python3 $D/funclet_map.py BW1W110 00896280 008963C8          # who owns each .text$x funclet
-python3 $D/textx_holders.py BW1W110 00896280 008963C8 [--apply]
+python3 tools/funclets.py owners BW1W110 00896280 008963C8    # who owns each .text$x funclet
+python3 tools/funclets.py holders BW1W110 00896280 008963C8 [--apply]
 ```
 
 - `cppwalk.py VER OBJ BIN=0xSTART...` walks one object: per section `present` (claim it
@@ -439,10 +459,10 @@ Rules learned on string/ios/locale0:
   boundaries; cut them at the boundary.
 - dtk emits per-function auto units of the `.text$x` region as plain `.text`, which lld
   orders among the `.text` units, so once any lib object claims funclets, every funclet
-  run needs an explicit holder. `funclet_map.py` attributes each funclet from the EH
+  run needs an explicit holder (`eh-funclets` skill). `funclets.py owners` attributes each funclet from the EH
   records (handler thunk `mov eax, FuncInfo; jmp`, registered by its owner with `push`
   or with `mov eax, thunk; call __EH_prolog`; unwind and catch funclets listed in the
-  FuncInfo); `textx_holders.py` writes the ranges. Runs whose owner is in code not split
+  FuncInfo); `funclets.py holders` writes the ranges. Runs whose owner is in code not split
   into units yet are carried by the nearest unit before that code (code order = funclet
   order) that holds extracted bytes, i.e. not a lib object and not linked from source;
   this puts foreign funclets into that unit's objdiff target (LHSurface, LHSprite,

@@ -20,16 +20,6 @@
 #include "HelpText.h"
 #include "Rand.h"
 
-#if defined(VERSION_BW1W100)
-#define FILEPATH "C:\\dev\\black\\CreatureMentalDesireSource.cpp"
-#elif defined(VERSION_BW1W110)
-#define FILEPATH "C:\\dev\\Black\\CreatureMentalDesireSource.cpp"
-#elif defined(VERSION_BW1W130)
-#define FILEPATH "D:\\Work\\Games\\dd\\Black\\CreatureMentalDesireSource.cpp"
-#else
-#define FILEPATH "C:\\dev\\MP\\Black\\CreatureMentalDesireSource.cpp"
-#endif
-
 #define MIN_THRESHOLD_CHANGE              -1.0f
 #define MAX_THRESHOLD_CHANGE              1.0f
 #define HELP_TEXT_CREATURE_ATTITUDE_FIRST 1120
@@ -120,7 +110,7 @@ CreatureDesireSource::CreatureDesireSource(CREATURE_DESIRE_SOURCE type, Creature
 	if (GGlobal::Global.RandomiseCreatureMinds)
 	{
 		float variation = CreatureDesireSourceTable::GetTable()[type].InitialValueVariation;
-		Value += GRand::GameFloatRand(2.0f * variation, FILEPATH, 95) - variation;
+		Value += GAME_FLOAT_RAND(95, 2.0f * variation) - variation;
 		CLAMP(Value, MIN_SOURCE_VALUE, MAX_SOURCE_VALUE);
 	}
 
@@ -128,7 +118,7 @@ CreatureDesireSource::CreatureDesireSource(CREATURE_DESIRE_SOURCE type, Creature
 	if (GGlobal::Global.RandomiseCreatureMinds)
 	{
 		float variation = CreatureDesireSourceTable::GetTable()[type].ThresholdVariation;
-		Threshold += GRand::GameFloatRand(2.0f * variation, FILEPATH, 102) - variation;
+		Threshold += GAME_FLOAT_RAND(102, 2.0f * variation) - variation;
 		CLAMP(Threshold, MIN_SOURCE_VALUE, MAX_SOURCE_VALUE);
 	}
 
@@ -155,8 +145,8 @@ void CreatureDesires::InitialiseSources()
 		{
 			if (CreatureInitialDesireInfo::GetInfo()[i].Sources[j] != INVALID_CREATURE_DESIRE_SOURCE)
 			{
-				SourceLists[i].AddToEnd(new (FILEPATH, 117) CreatureDesireSource(
-					CreatureInitialDesireInfo::GetInfo()[i].Sources[j], creature));
+				SourceLists[i].AddToEnd(
+					NEW(117) CreatureDesireSource(CreatureInitialDesireInfo::GetInfo()[i].Sources[j], creature));
 			}
 		}
 	}

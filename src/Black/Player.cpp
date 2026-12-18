@@ -78,20 +78,18 @@
 #include "WorshipSite.h"
 #include "WorshipSpellIcon.h"
 
+// BW1W120 0054cb10 BW1M119 010cf8c0
+void DoOKGameRequestor(char16_t* text);
+
 #if defined(VERSION_BW1W100)
-#define PLAYER_SOURCE_FILE "C:\\dev\\black\\Player.cpp"
-#define PLAYER_LINE(line)  ((line) - ((line) < 900 ? 3 : (line) < 2000 ? 211 : 218))
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) - ((line) < 900 ? 3 : (line) < 2000 ? 211 : 218))
 #elif defined(VERSION_BW1W110)
-#define PLAYER_SOURCE_FILE "C:\\dev\\Black\\Player.cpp"
-#define PLAYER_LINE(line)  ((line) - ((line) < 900 ? 3 : 207))
-#else
-#define PLAYER_SOURCE_FILE "C:\\dev\\MP\\Black\\Player.cpp"
-#define PLAYER_LINE(line)  (line)
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) - ((line) < 900 ? 3 : 207))
 #endif
 
 #if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
-// TODO: original name and home unknown (not in the Mac build). Reports the end of a multiplayer
-// game to the lobby server.
 struct LobbyServerAddress
 {
 	unsigned short Port;
@@ -132,7 +130,7 @@ unsigned long GPlayer::CreatureMindDataLength;
 GPlayer::GPlayer() : EditorIcon(NULL)
 {
 	SetToZero();
-	alignment = new (PLAYER_SOURCE_FILE, PLAYER_LINE(125)) GAlignment();
+	alignment = NEW(125) GAlignment();
 }
 
 GPlayer::~GPlayer()
@@ -146,11 +144,11 @@ GPlayer::~GPlayer()
 			for (Villager* villager = abode->villagers.head; villager != NULL;)
 			{
 				Villager* nextVillager = villager->next;
-				villager->ToBeDeleted(0);
+				villager->ToBeDeleted(false);
 				villager = nextVillager;
 			}
 			abode->villagers.Clear();
-			abode->ToBeDeleted(0);
+			abode->ToBeDeleted(false);
 			abode = nextAbode;
 		}
 		town->Delete();
@@ -212,11 +210,11 @@ void GPlayer::Init(PLAYER_TYPE type, unsigned char player_number, char16_t* play
 	}
 	if (ComputerPlayer == NULL)
 	{
-		ComputerPlayer = new (PLAYER_SOURCE_FILE, PLAYER_LINE(259)) GComputerPlayer(this, 90.0f, 30.0f, 50);
+		ComputerPlayer = NEW(259) GComputerPlayer(this, 90.0f, 30.0f, 50);
 	}
 	if (game_stats == NULL)
 	{
-		game_stats = new (PLAYER_SOURCE_FILE, PLAYER_LINE(264)) GameStats();
+		game_stats = NEW(264) GameStats();
 		game_stats->Init(*this);
 	}
 	for (int i = 0; i < _PLAYER_NAME_COUNT; i++)
@@ -225,7 +223,7 @@ void GPlayer::Init(PLAYER_TYPE type, unsigned char player_number, char16_t* play
 	}
 	AverageInfluencePower = InfluencePower;
 	AlignmentSaveTurn = 0;
-	interfaces[player_id] = new (PLAYER_SOURCE_FILE, PLAYER_LINE(278)) GInterface();
+	interfaces[player_id] = NEW(278) GInterface();
 	interfaces[player_id]->Init(player_number);
 }
 
@@ -233,7 +231,7 @@ void GPlayer::Uninit()
 {
 	if (ComputerPlayer != NULL)
 	{
-		ComputerPlayer->ToBeDeleted(0);
+		ComputerPlayer->ToBeDeleted(false);
 		ComputerPlayer = NULL;
 	}
 	if (StartGameData != NULL)
@@ -243,14 +241,14 @@ void GPlayer::Uninit()
 	}
 	if (game_stats != NULL)
 	{
-		game_stats->ToBeDeleted(0);
+		game_stats->ToBeDeleted(false);
 		game_stats = NULL;
 	}
 	for (int i = 0; i < MAX_PLAYER_INTERFACES; i++)
 	{
 		if (interfaces[i] != NULL)
 		{
-			interfaces[i]->ToBeDeleted(0);
+			interfaces[i]->ToBeDeleted(false);
 			interfaces[i] = NULL;
 		}
 	}
@@ -320,7 +318,7 @@ void GPlayer::Process()
 	{
 		if (GGame::g_game->MyPlayer() == this)
 		{
-			GGame::g_game->field_0x205a14 = 1;
+			GGame::g_game->MyPlayerHasCitadel = true;
 		}
 		citadel->Process();
 	}
@@ -657,7 +655,7 @@ void GPlayer::ProcessPlayers()
 					CreatureMindDataLength = player->creature->SaveMindToMemory(&CreatureMindData);
 				}
 #endif
-				player->creature->ToBeDeleted(0);
+				player->creature->ToBeDeleted(false);
 			}
 			for (player = GGame::g_game->GetNextActivePlayer(NULL); player != NULL;
 			     player = GGame::g_game->GetNextActivePlayer(player))
@@ -670,10 +668,10 @@ void GPlayer::ProcessPlayers()
 				GameStats::PlayerLostTheGame(*player, 0);
 				if (player == GGame::g_game->MyPlayer())
 				{
-					GGame::g_game->field_0x599d = true;
+					GGame::g_game->MyPlayerGameOver = true;
 					if (GGame::g_game->GetNumberOfPlayersThatHaveLost() < GGame::g_game->GetNoPlayers() - 1)
 					{
-						FrontEnd::EndGameDialog->field_0x5e = true;
+						FrontEnd::EndGameDialog->GameContinues = true;
 #if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 						HideGameOverDialogs();
 #endif
@@ -683,7 +681,7 @@ void GPlayer::ProcessPlayers()
 					}
 					else
 					{
-						FrontEnd::EndGameDialog->field_0x5e = false;
+						FrontEnd::EndGameDialog->GameContinues = false;
 						GGame::g_game->GameOver = true;
 #if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 						PingLobbyServer();
@@ -708,7 +706,7 @@ void GPlayer::ProcessPlayers()
 #if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 					PingLobbyServer();
 #endif
-					GGame::g_game->field_0x599d = true;
+					GGame::g_game->MyPlayerGameOver = true;
 #if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 					HideGameOverDialogs();
 #endif
@@ -780,12 +778,12 @@ bool32_t GPlayer::ZoomToCitadel(bool to_island_centre)
 			LHPoint point;
 			if (to_island_centre)
 			{
-				GLandscape::GetIslandCentre(point);
+				GetCenterWorld(&point);
 				mode->ZoomToCitadel(point.x, point.z, ISLAND_CENTRE_ZOOM_DISTANCE, EIGHTH_PI_F, FALSE);
 			}
 			else if (citadel.Get() == NULL)
 			{
-				GLandscape::GetIslandCentre(point);
+				GetCenterWorld(&point);
 				mode->ZoomToCitadel(point.x, point.z, ISLAND_CENTRE_ZOOM_DISTANCE, EIGHTH_PI_F, TRUE);
 			}
 			else
@@ -798,7 +796,7 @@ bool32_t GPlayer::ZoomToCitadel(bool to_island_centre)
 		}
 		if (attempt == 0)
 		{
-			new (PLAYER_SOURCE_FILE, PLAYER_LINE(936)) CameraModeNew3(GGame::g_game->GetCamera());
+			NEW(936) CameraModeNew3(GGame::g_game->GetCamera());
 		}
 	}
 	return TRUE;
@@ -1074,7 +1072,7 @@ void PlayTauntSample(int taunt)
 	GInterface* iface = GGame::g_game->MyInterface();
 	if (iface != NULL)
 	{
-		iface->status->guidance->HelpSpiritSay(taunt + 0x859, (GGuidance::GUIDANCE_SFX_TYPE)0);
+		iface->status->guidance->HelpSpiritSay(taunt + 0x859, GGuidance::GUIDANCE_SFX_TYPE_TOWN_DESIRE);
 	}
 }
 
@@ -1198,7 +1196,7 @@ void GPlayer::DeleteAllTowns()
 	for (Town* town = towns.head; town != NULL;)
 	{
 		Town* next = town->next;
-		town->ToBeDeleted(0);
+		town->ToBeDeleted(false);
 		town = next;
 	}
 }
@@ -1515,10 +1513,7 @@ float GPlayer::GetSpellChargingFraction(GInterfaceStatus* status)
 			{
 				for (WorshipSpellIcon* icon = site->IconList.head; icon != NULL; icon = icon->next)
 				{
-					if (icon->GetSpellChargingFraction(status) >= fraction)
-					{
-						fraction = icon->GetSpellChargingFraction(status);
-					}
+					fraction = max(fraction, icon->GetSpellChargingFraction(status));
 				}
 			}
 		}
@@ -1758,13 +1753,6 @@ WorshipSpellIcon* GPlayer::FindBestSpellIconForSpellSeed(GInterfaceStatus* statu
 	return best;
 }
 
-inline MapCoords::MapCoords(float x, float z, float altitude)
-{
-	SetMetersX(x);
-	SetMetersZ(z);
-	this->altitude = altitude;
-}
-
 MapCoords GPlayer::GetCreatureHomePos()
 {
 	if (citadel.Get() != NULL)
@@ -1882,8 +1870,7 @@ MAGIC_TYPE GPlayer::GetNextMagicTypeToEnable()
 	float                  alignmentValue = GetAlignmentValue();
 	if (alignmentValue == 0.0f)
 	{
-		progress = GRand::GameRand(2, PLAYER_SOURCE_FILE, PLAYER_LINE(2303)) ? GRewardProgress::GetInfoGood()
-		                                                                     : GRewardProgress::GetInfoEvil();
+		progress = GAME_RAND(2303, 2) ? GRewardProgress::GetInfoGood() : GRewardProgress::GetInfoEvil();
 	}
 	else if (alignmentValue > 0.0f)
 	{
@@ -1973,7 +1960,7 @@ void GPlayer::ToggleComputerPlayer(int enable)
 	}
 }
 
-float GPlayer::MaintainSpell(uint32_t spell, float amount)
+float GPlayer::MaintainSpell(Spell* spell, float amount)
 {
 	if (this == GGame::g_game->GetNeutralPlayer())
 	{
@@ -2013,7 +2000,7 @@ bool32_t GPlayer::Save(GameOSFile& file)
 		file.WriteIt(InfiniteInfluence);
 		file.WritePtr(ComputerPlayer);
 		file.WriteIt(TotalPopulation);
-		file.WriteIt(StartPos);
+		file.WriteIt(LastSpell);
 		file.WriteArray(MagicTypeEnabled, MAGIC_TYPE_LAST);
 		file.WriteArray(MagicTypeEverBeenEnabled, MAGIC_TYPE_LAST);
 		file.WritePtr(game_stats);
@@ -2052,7 +2039,7 @@ bool32_t GPlayer::Load(GameOSFile& file)
 		file.ReadIt(InfiniteInfluence);
 		file.ReadPtr((GameThing**)&ComputerPlayer);
 		file.ReadIt(TotalPopulation);
-		file.ReadIt(StartPos);
+		file.ReadIt(LastSpell);
 		file.ReadArray(MagicTypeEnabled);
 		file.ReadArray(MagicTypeEverBeenEnabled);
 		file.ReadPtr((GameThing**)&game_stats);
@@ -2131,10 +2118,7 @@ float GPlayer::CalculateDesireToAttack(GPlayer* other)
 		for (Abode* abode = town->AbodeList.head; abode != NULL; abode = abode->next)
 		{
 			float distance = handPos.GetDistance(abode->Pos);
-			if (distance < nearest)
-			{
-				nearest = distance;
-			}
+			nearest = min(distance, nearest);
 		}
 	}
 	float proximityDesire = 1.0f - nearest / 100.0f;
@@ -2204,9 +2188,8 @@ Town* GPlayer::GetRandomTown()
 	{
 		return NULL;
 	}
-	LHLinkedNode<Town*>* node =
-		candidates.GetNodeAtPosition(GRand::GameRand(candidates.count, PLAYER_SOURCE_FILE, PLAYER_LINE(2780)));
-	Town* chosen = node == NULL ? NULL : node->payload;
+	LHLinkedNode<Town*>* node = candidates.GetNodeAtPosition(GAME_RAND(2780, candidates.count));
+	Town*                chosen = node == NULL ? NULL : node->payload;
 	while (candidates.GetStart() != NULL)
 	{
 		candidates.Remove(candidates.GetStart()->payload);
@@ -2324,7 +2307,7 @@ bool GPlayer::IsAllied(GPlayer* other)
 	return false;
 }
 
-bool32_t GPlayer::CanAllyUseInfluence(GPlayer* other)
+bool GPlayer::CanAllyUseInfluence(GPlayer* other)
 {
 	return Allies[other->GetPlayerNumber()].Value > 0.1;
 }
@@ -2359,10 +2342,7 @@ MagicTeleport* GPlayer::FindTeleportBetween(MapCoords& from, MapCoords& to, floa
 			best = teleport;
 		}
 		distance = teleport->Pos.GetDistance(to);
-		if (distance < toDistance)
-		{
-			toDistance = distance;
-		}
+		toDistance = min(distance, toDistance);
 	}
 	if (fromDistance + toDistance < max_distance)
 	{

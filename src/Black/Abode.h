@@ -15,16 +15,9 @@
 #include "GameThingWithPos.h" /* For struct GameThingWithPos */
 #include "LHPTR.h"            /* For LHPTR */
 #include "MapCoords.h"        /* For struct MapCoords */
-#include "MultiMapFixed.h"    /* For struct MultiMapFixed, struct MultiMapFixedVftable */
+#include "MultiMapFixed.h"    /* For struct MultiMapFixed */
 #include "Object.h"           /* For struct Object */
 #include "Villager.h"         /* For struct Villager */
-
-enum ABODE_BEING_BUILT
-{
-	ABODE_BEING_BUILT_IS_BEING_BUILT,
-	ABODE_BEING_BUILT_IS_NOT_BEING_BUILT,
-	ABODE_BEING_BUILT_LAST
-};
 
 enum ABODE_EPP
 {
@@ -43,16 +36,14 @@ class GPlayer;
 class GTribeInfo;
 class GameOSFile;
 class GameThing;
-struct GameThingVftable;
-struct GameThingWithPosVftable;
 struct FragMesh;
 struct LH3DMesh;
 struct LH3DSmoke;
 class LHOSFile;
 struct LHPoint;
-struct ObjectVftable;
 struct PhysOb;
 class PhysicsObject;
+class PlannedAbode;
 class PlannedMultiMapFixed;
 class Town;
 
@@ -96,12 +87,18 @@ public:
 
 	// Virtual methods
 
+	// BW1W120 00401640 BW1M119 0151ba40
+	virtual Abode* CastAbode() { return this; }
 	// BW1W120 00401650 BW1M119 01176c50
 	virtual bool32_t GetShouldNotBeAddedToPlanned() { return ShouldNotBeAddedToPlanned; }
 	// BW1W120 00401660 BW1M119 0111a380
 	virtual void SetShouldNotBeAddedToPlanned(bool32_t value) { ShouldNotBeAddedToPlanned = value; }
 	// BW1W120 00404520 BW1M119 011771d0
 	virtual bool32_t MoveAbodeToPlannedAbodes();
+#ifdef VERSION_BW1WCI
+	// BW1WCI 00404660 BW1MCI119 010ada00
+	virtual PlannedAbode* GetNewPlannedAbode(Abode* abode);
+#endif
 	// BW1W120 00403f00 BW1M119 01418d70
 	virtual void DeleteDependancys();
 	// BW1W120 004047e0 BW1M119 013c6f80
@@ -131,6 +128,8 @@ public:
 	virtual bool32_t IsAbode() { return true; }
 	// BW1W120 00401720 BW1M119 013702e0
 	virtual bool32_t IsCastShadowAtNight() { return true; }
+	// BW1W120 00401730 BW1M119 010527c0
+	virtual Town* GetTown() { return town.Get(); }
 	// BW1W120 00401740 BW1M119 013703b0
 	virtual uint32_t GetCreatureBeliefType() { return CREATURE_BELIEF_TYPE_ABODE; }
 	// BW1W120 00401750 BW1M119 013703f0
@@ -153,8 +152,6 @@ public:
 	virtual void ToBeDeleted(int delete_now);
 	// BW1W120 00405f70 BW1M119 0106f7f0
 	virtual GPlayer* GetPlayer();
-	// BW1W120 00401730 BW1M119 010527c0
-	virtual Town* GetTown();
 	// BW1W120 00404d40 BW1M119 01000f50
 	virtual uint32_t JustAddResource(RESOURCE_TYPE type, uint32_t amount, bool poisoned);
 	// BW1W120 00404d60 BW1M119 015a5e60
@@ -166,8 +163,6 @@ public:
 	                             const MapCoords* coords, int from_other_player);
 	// BW1W120 00404f10 BW1M119 01107ae0
 	virtual uint32_t RemoveResource(RESOURCE_TYPE type, uint32_t amount, GInterfaceStatus* status, bool* poisoned);
-	// BW1W120 00401640 BW1M119 0151ba40
-	virtual Abode* CastAbode();
 	// BW1W120 00403f10 BW1M119 0143e8b0
 	virtual uint16_t GetNumberOfInstanceForGlobalList();
 	// BW1W120 00406200 BW1M119 01062690
@@ -338,7 +333,7 @@ public:
 	// BW1W120 00405b70 BW1M119 015c0360
 	char* GetAbodeText(char* buff);
 	// BW1W120 00405d80 BW1M119 inlined
-	int Destroyed();
+	bool32_t Destroyed();
 	// BW1W120 00405f40 BW1M119 011a5950
 	TRIBE_TYPE GetTribeType() const;
 	// BW1W120 00405fa0 BW1M119 01003a50
@@ -359,7 +354,7 @@ public:
 	// BW1W120 004070f0 BW1M119 011d2000
 	void DrawPercentFull(int villager_in_hand);
 	// BW1W120 00407230 BW1M119 inlined
-	MapCoords GetResourcePos(RESOURCE_TYPE type, uint32_t param_2);
+	MapCoords GetResourcePos(RESOURCE_TYPE type, uint32_t index);
 	// BW1W120 004072e0 BW1M119 0100f890
 	MapCoords GetPosOutside(float divisions, float min_dist, float rand_dist);
 #if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)

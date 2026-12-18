@@ -3,6 +3,7 @@
 
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t, uint8_t */
+#include <string.h> /* For memcpy */
 #include <uchar.h>  /* For char16_t */
 
 #include <Lionhead/LH3DLib/development/LH3DColor.h> /* For struct LH3DColor */
@@ -13,6 +14,7 @@
 #include <Lionhead/LHLib/ver5.0/LHLinkedList.h>     /* For struct LHLinkedList */
 #include <re_common.h>                              /* For bool32_t */
 
+#include <string.h>  /* For memmove */
 #include <wchar.h>   /* For wcsncpy */
 #include <windows.h> /* Before LHSystem.h */
 
@@ -25,14 +27,55 @@ struct LH3DMaterial;
 struct LH3DMesh;
 class LH3DObject;
 struct SetupBox;
+struct SetupFadeIn;
 struct SetupList;
+struct SetupStaticText;
+struct TextRangeArray;
 
 // Identifier of the IME candidate list that SetupEdit creates.
-#define SETUP_IME_CANDIDATE_LIST_ID 0x85b680
+#define SETUP_IME_CANDIDATE_LIST_ID           0x85b680
+#define SETUP_IME_CANDIDATE_LIST_INITIAL_SIZE 50
+#define SETUP_IME_CANDIDATE_LIST_SIZE         150
+// SetupEdit opens the candidate list below itself while its bottom edge is above this, otherwise above itself.
+#define SETUP_IME_CANDIDATE_LIST_BELOW_LIMIT     400
+#define SETUP_IME_CANDIDATE_LIST_SCROLLBAR_WIDTH 10
 
-// Control identifiers of the message box buttons that SetupBox::DefaultCB presses.
+#define SETUP_EDIT_MAX_LENGTH 254
+// Milliseconds the edit cursor stays shown, then hidden.
+#define SETUP_EDIT_CURSOR_BLINK_TIME 200
+
+#define SETUP_NO_CLIP 40960
+
+#define SETUP_CONTROL_ID_NONE 999
+
+#define SETUP_BEVEL_STYLE_CHECK_BOX           11
+#define SETUP_BEVEL_STYLE_CHECK_BOX_HIGHLIGHT 13
+#define SETUP_BEVEL_STYLE_TICKED              32
+#define SETUP_BEVEL_THICKNESS_CHECK_BOX       8
+#define SETUP_BEVEL_THICKNESS_BOX             16
+#define SETUP_BEVEL_OUTLINE_ALL               -1
+
+#define SETUP_BIG_BUTTON_WEATHER_COLUMNS    4
+#define SETUP_BIG_BUTTON_FIRST_WEATHER_CELL 4
+
+#define SETUP_MP3_ICON_SIZE         16
+#define SETUP_MP3_ICON_COLUMNS      4
+#define SETUP_MP3_ICON_ROWS         4
+#define SETUP_MP3_ICON_FIRST_COLUMN 4
+#define SETUP_MP3_ICON_FIRST_ROW    1
+#define SETUP_MP3_ICON_PRESS_OFFSET 1
+
+#define SETUP_GRAPH_GRID_MIN_STEP       0.25f
+#define SETUP_GRAPH_GRID_MIN_SPACING    4
+#define SETUP_GRAPH_GRID_MAJOR_INTERVAL 4
+#define SETUP_GRAPH_GRID_COLOUR         0x10ffffff
+#define SETUP_GRAPH_GRID_MAJOR_COLOUR   0x50ffffff
+#define SETUP_GRAPH_DECIMAL_LIMIT       10.0f
+
+// Control identifiers of the message box controls; SetupBox::DefaultCB presses the buttons.
 enum SETUP_MESSAGE_BOX_ID
 {
+	SETUP_MESSAGE_BOX_ID_TEXT = 9999,
 	SETUP_MESSAGE_BOX_ID_OK = 10000,
 	SETUP_MESSAGE_BOX_ID_CANCEL = 10001,
 	SETUP_MESSAGE_BOX_ID_YES = 10002,
@@ -99,7 +142,7 @@ enum BBSTYLE
 	BBSTYLE_WEATHER_FLURRIES = 0x11,
 	BBSTYLE_WEATHER_HEAVY_FLURRIES = 0x12,
 	BBSTYLE_WEATHER_THUNDER_STORMS = 0x13,
-	BBSTYLE_0x14 = 0x14,
+	BBSTYLE_WEATHER_UNKNOWN = 0x14,
 	_BBSTYLE_COUNT = 0x15
 };
 
@@ -110,6 +153,7 @@ enum SETUP_TEXT_SIZE
 	SETUP_TEXT_SIZE_SMALL_LARGE_GLYPHS = 21,
 	SETUP_TEXT_SIZE_MEDIUM = 22,
 	SETUP_TEXT_SIZE_MEDIUM_LARGE_GLYPHS = 23,
+	SETUP_TEXT_SIZE_LARGE = 28,
 	SETUP_TEXT_SIZE_BIG = 35
 };
 
@@ -150,7 +194,6 @@ struct SetupThing
 	static LH3DColor SelectedColour;
 	// BW1W120 00c4ccf8
 	static LH3DColor DefaultColor;
-	// Only SetupThing::Close touches these: it releases them, but nothing in the binary ever sets them.
 	// BW1W120 00c4ccf0
 	static LH3DMesh* Mesh;
 	// BW1W120 00c4ccf4
@@ -170,7 +213,12 @@ struct SetupThing
 	static bool32_t MouseCaptured;
 	// Set by CMouse::ProcessButtons on a double click (LHMouse button events 0x10 and 0x20).
 	// BW1W120 00c4cd10
-	static int DoubleClicked;
+	static bool32_t DoubleClicked;
+	// BW1W120 00c4cd14
+	static bool32_t RightClicked;
+	// Set with DoubleClicked by either button's double click.
+	// BW1W120 00c4cd18
+	static bool32_t AnyDoubleClicked;
 	// Set while a pressed control is being dragged with the left button held.
 	// BW1W120 00c4ccc8
 	static bool Dragging;
@@ -212,6 +260,8 @@ struct SetupThing
 	static float adjust(int& x, int& y);
 	// BW1W120 00411c30 BW1M119 012bb270
 	static float unadjust(int& x, int& y);
+	// BW1W120 00411d30 BW1M119 null
+	static int adjustx(int x);
 	// BW1W120 00411dd0 BW1M119 010d0ff0
 	static int unadjustx(int x);
 	// BW1W120 00411e70 BW1M119 010dc610
@@ -223,15 +273,31 @@ struct SetupThing
 	// BW1W120 00412030 BW1M119 0113e350
 	static float unadjustsize(float size);
 	// BW1W120 00412150 BW1M119 013ea5a0
-	static void DrawBigButton(int x, int y, bool centered, bool interacted, int size, BBSTYLE style, bool shadowed,
+	static void DrawBigButton(int x, int y, bool pressed, bool highlighted, int size, BBSTYLE style, bool shadowed,
 	                          int clip_y_start, int clip_y_end);
 	// BW1W120 004125a0 BW1M119 013ed8d0
-	static void DrawLine(int x_start, int y_start, int x_end, int y_end, unsigned long color, int adjust, float depth,
-	                     float distance);
+	static void DrawLine(int x_start, int y_start, int x_end, int y_end, unsigned long color, bool32_t adjust,
+	                     float depth, float distance);
+#ifdef VERSION_BW1WCI
+	// BW1WCI 00412f20 BW1MCI119 014acb40
+	static void DrawBox(int x_min, int y_min, int x_max, int y_max, float u_min, float v_min, float u_max, float v_max,
+	                    LH3DMaterial* material, LH3DColor* color, bool32_t adjust, int clip_y_start, int clip_y_end,
+	                    bool depth_test, float distance, bool32_t use_draw_alpha = true);
+	// BW1WCI 004128a0 BW1MCI119 014b27e0
+	static void DrawBoxRota(int x_min, int y_min, int x_max, int y_max, float u_min, float v_min, float u_max,
+	                        float v_max, LH3DMaterial* material, LH3DColor* color, bool32_t adjust, int clip_y_start,
+	                        int clip_y_end, bool depth_test, float distance, bool32_t use_draw_alpha, float rotation);
+	// BW1WCI 00413450 BW1MCI119 014b3100
+	static void DrawBoxTextureOnSide(int x_min, int y_min, int x_max, int y_max, float u_min, float v_min, float u_max,
+	                                 float v_max, LH3DMaterial* material, LH3DColor* color, bool32_t adjust,
+	                                 int clip_y_start, int clip_y_end, bool depth_test, float distance,
+	                                 bool32_t use_draw_alpha);
+#else
 	// BW1W120 00412980 BW1M119 0104b340
 	static void DrawBox(int x_min, int y_min, int x_max, int y_max, float u_min, float v_min, float u_max, float v_max,
-	                    LH3DMaterial* material, LH3DColor* color, int adjust, int clip_y_start, int clip_y_end,
-	                    bool depth_test, float inv_w);
+	                    LH3DMaterial* material, LH3DColor* color, bool32_t adjust, int clip_y_start, int clip_y_end,
+	                    bool depth_test, float distance);
+#endif
 	// BW1W120 00412eb0 BW1M119 011cd6d0
 	static void DrawQuad(int x_1, int y_1, int x_2, int y_2, int x_3, int y_3, int x_4, int y_4, unsigned long color_1,
 	                     unsigned long color_2, unsigned long color_3, unsigned long color_4, unsigned long use_alpha,
@@ -240,8 +306,8 @@ struct SetupThing
 	static void DrawBox(int x_min, int y_min, int x_max, int y_max, unsigned long color_1, unsigned long color_2,
 	                    unsigned long color_3, unsigned long color_4, unsigned long use_alpha, unsigned long adjust);
 	// BW1W120 00413360 BW1M119 013da240
-	static void DrawTab(int x_min, int y_min, int x_max, int y_max, int selected, int first_in_row, int last_in_row,
-	                    char16_t* label, int color, int no_blend);
+	static void DrawTab(int x_min, int y_min, int x_max, int y_max, bool32_t selected, bool32_t first_in_row,
+	                    bool32_t last_in_row, char16_t* label, int color, bool32_t opaque);
 	// BW1W120 00413c20 BW1M119 0158faa0
 	static void DrawBevBox(int x_min, int y_min, int x_max, int y_max, int style, int outline_thickness,
 	                       int horizontal_outline, unsigned long color);
@@ -249,7 +315,7 @@ struct SetupThing
 
 struct SetupControl
 {
-	uint32_t        UsesIME;
+	bool32_t        UsesIME;
 	LHRegion        rect;
 	int             id; /* 0x18 */
 	int             Style;
@@ -263,34 +329,37 @@ struct SetupControl
 	uint32_t        RightButton;
 	SetupControl*   next; /* 0x230 */
 	SetupBox*       setup_box;
-	void*           ContinueButtonCallback;
+	void (*ContinueButtonCallback)(SetupBox* box, SetupControl* control);
 
 	// Override methods
 
 	// BW1W120 004092f0 BW1M119 01145230
-	virtual void SetToolTip(const char16_t* tooltip);
+	virtual void SetToolTip(const char16_t* tooltip) { this->tooltip = tooltip; }
 	// BW1W120 00409210 BW1M119 014ddb40
 	virtual void SetToolTip(uint32_t tooltip_id);
 	// BW1W120 00409300 BW1M119 013b74a0
-	virtual void Hide(bool hidden);
+	virtual void Hide(bool hidden) { this->hidden = hidden; }
 	// BW1W120 00409180 BW1M119 01389d10
 	virtual void SetFocus(bool focus);
 	// BW1W120 00409310 BW1M119 0154c610
-	virtual bool HitTest(int x, int y);
+	virtual bool HitTest(int x, int y)
+	{
+		return x >= rect.start.x && y >= rect.start.y && x < rect.end.x && y < rect.end.y;
+	}
 	// BW1W120 purecall
 	virtual void Draw(bool hovered, bool selected) = 0;
 	// BW1W120 00409340 BW1M119 inlined
-	virtual void Drag(int x, int y);
+	virtual void Drag(int x, int y) {}
 	// BW1W120 00409350 BW1M119 0135d4b0
-	virtual void MouseDown(int x, int y, bool button_event);
+	virtual void MouseDown(int x, int y, bool button_event) {}
 	// BW1W120 00409360 BW1M119 01357370
-	virtual void MouseUp(int x, int y, bool button_event);
+	virtual void MouseUp(int x, int y, bool button_event) {}
 	// BW1W120 00409370 BW1M119 0138a080
-	virtual void Click(int x, int y);
+	virtual void Click(int x, int y) {}
 	// BW1W120 00409380 BW1M119 013cc040
-	virtual void KeyDown(int key, int mod);
+	virtual void KeyDown(int key, int mod) {}
 	// BW1W120 00409390 BW1M119 01391ae0
-	virtual void Char(int character);
+	virtual void Char(int character) {}
 	// BW1W120 004093c0 BW1M119 010d5f90
 	virtual ~SetupControl();
 
@@ -303,15 +372,33 @@ struct SetupControl
 
 	// BW1W120 inlined BW1M119 inlined
 	int GetTextSize();
-	// fabricated
 	// BW1W120 inlined BW1M119 inlined
 	int GetHalfTextSize();
+	// BW1W120 inlined BW1M119 inlined
+	int GetID() { return id; }
 };
 
 enum MSGBOXSTYLE
 {
 	MSGBOXSTYLE_SINGLE_BUTTON = 0,
+	MSGBOXSTYLE_CANCEL = 1,
+	MSGBOXSTYLE_OK_CANCEL = 2,
+	MSGBOXSTYLE_YES_NO = 3,
+	MSGBOXSTYLE_YES_NO_CANCEL = 4,
 	MSGBOXSTYLE_NO_BUTTONS = 5,
+};
+
+// Help texts SetupBox::MessageBoxA labels its buttons with.
+enum SETUP_MESSAGE_BOX_TEXT
+{
+#ifdef VERSION_BW1WCI
+	SETUP_MESSAGE_BOX_TEXT_YES = 2597,
+#else
+	SETUP_MESSAGE_BOX_TEXT_YES = 2593,
+#endif
+	SETUP_MESSAGE_BOX_TEXT_NO,
+	SETUP_MESSAGE_BOX_TEXT_CANCEL,
+	SETUP_MESSAGE_BOX_TEXT_OK,
 };
 
 struct SetupBox
@@ -320,6 +407,8 @@ struct SetupBox
 	static bool CanEscape;
 	// BW1W120 00c4cced
 	static bool WantKey;
+	// BW1W120 00c4ccee
+	static bool Showing;
 	// BW1W120 00c4cd1c
 	static SetupBox* CurrentInitBox;
 	// BW1W120 00c4cd20
@@ -328,7 +417,7 @@ struct SetupBox
 	static SetupBox* CurrentFadeBox;
 	// Restarted towards 1 whenever a box becomes active.
 	// BW1W120 00c4cc88
-	static Zoomer FadeIn;
+	static SetupFadeIn FadeIn;
 	// BW1W120 00409170 BW1M119 01445730
 	virtual void     ClickKeyDown(int key, int mod);
 	Zoomer           Fade;
@@ -343,9 +432,7 @@ struct SetupBox
 	uint32_t         field_0x7c;
 	uint32_t         field_0x80;
 	float            field_0x84;
-	uint32_t         field_0x88;
-	uint32_t         field_0x8c;
-	uint32_t         field_0x90;
+	LHPoint          field_0x88;
 	SETUP_BACKGROUND BackgroundStyle;
 	int              TallBackground;
 	int              BackgroundWidth;
@@ -354,12 +441,52 @@ struct SetupBox
 	int              HoldHeight;
 	int              DefaultTextSize;
 	void(__stdcall* Callback)(int message, SetupBox* box, SetupControl* control, int data1, int data2);
-	uint32_t      field_0xb4;
-	unsigned long HoldData;
-	SetupControl* HoverWidget; /* 0xbc */
-	int           HoldColour;
-	float         Alpha;
-	uint32_t      field_0xc8;
+	SetupStaticText* MessageText;
+	unsigned long    HoldData;
+	SetupControl*    HoverWidget; /* 0xbc */
+	int              HoldColour;
+	float            Alpha;
+	bool32_t         KeysPassThrough;
+
+	// BW1W120 inlined BW1M119 inlined
+	SetupBox(int width, int height)
+	{
+		HoldColour = -1;
+		TallBackground = 0;
+		Alpha = 1.0f;
+		BackgroundWidth = width;
+		BackgroundHeight = height;
+		HoldWidth = 600;
+		HoldHeight = 200;
+		OnHold = false;
+		ActiveWhileOnHold = false;
+		HeldOverWidget = NULL;
+		WidgetList = NULL;
+		FocusedWidget = NULL;
+		HoldWidgetList = NULL;
+		Callback = NULL;
+		DefaultTextSize = GetBigTextSize();
+		CurrentInitBox = this;
+		Fade.SetPosition(0.0f);
+		HoldFade.SetPosition(0.0f);
+		HoldFade.SetDestination(0.0f, 0.5f);
+		Fade.SetDestination(Alpha, 0.5f);
+		field_0x78 = 1;
+		field_0x7c = 400;
+		field_0x80 = 300;
+		field_0x84 = 1.0f;
+		field_0x88 = LHPoint(0.0f, 0.0f, 0.0f);
+		BackgroundStyle = SETUP_BACKGROUND_FRAMED;
+		KeysPassThrough = false;
+		HoverWidget = NULL;
+	}
+	// BW1W120 inlined BW1M119 inlined
+	~SetupBox()
+	{
+		CurrentInitBox = NULL;
+		SetOffHold();
+		DeleteAll();
+	}
 
 	// Static methods
 
@@ -398,6 +525,8 @@ struct SetupBox
 	void SetFocusPrev();
 	// BW1W120 00411150 BW1M119 014efd50
 	void CleanOld();
+	// BW1W120 inlined BW1M119 012b5520
+	void DeleteAll();
 	// BW1W120 00411190 BW1M119 013ccd30
 	void MessageBoxA(char16_t* text, MSGBOXSTYLE style, unsigned long hold_data);
 };
@@ -442,23 +571,27 @@ struct SetupStaticText : public SetupControl
 struct SetupButton : public SetupControl
 {
 	bool32_t pressed; /* 0x23c */
-	int      field_0x240;
+	int      UserValue;
 
 	// Override methods
 
 	// BW1W120 004097a0 BW1M119 01501fc0
 	virtual void Draw(bool hovered, bool selected);
 	// BW1W120 00409900 BW1M119 0159be80
-	virtual void MouseDown(int x, int y, bool button_event);
+	virtual void MouseDown(int x, int y, bool button_event) { pressed = true; }
 	// BW1W120 00409910 BW1M119 01375da0
-	virtual void MouseUp(int x, int y, bool button_event);
+	virtual void MouseUp(int x, int y, bool button_event) { pressed = false; }
 	// BW1W120 00409920 BW1M119 011723f0
-	virtual void KeyDown(int key, int mod);
+	virtual void KeyDown(int key, int mod)
+	{
+		if (setup_box != NULL)
+			setup_box->ClickKeyDown(key, mod);
+	}
 
 	// Constructors
 
 	// BW1W120 004098b0 BW1M119 01416ad0
-	SetupButton(int id, int x, int y, int width, int height, const char16_t* label, int param_8);
+	SetupButton(int id, int x, int y, int width, int height, const char16_t* label, int user_value);
 };
 
 enum SETUP_SLIDER_STYLE
@@ -496,7 +629,7 @@ struct SetupSlider : public SetupControl
 	// BW1W120 inlined BW1M119 inlined
 	void SetValue(float new_value, float min_value, float max_value)
 	{
-		new_value = new_value > min_value ? min(new_value, max_value) : min_value;
+		new_value = CLAMPED(new_value, min_value, max_value);
 		if (max_value > min_value)
 			value = (new_value - min_value) / (max_value - min_value);
 		else
@@ -506,41 +639,44 @@ struct SetupSlider : public SetupControl
 	float GetValue(float min_value, float max_value) { return value * (max_value - min_value) + min_value; }
 };
 
-typedef uint32_t(__stdcall* SetupList__ListBoxDraw_t)(SetupList* list, int index, int x_min, int y_min, int x_max,
-                                                      int y_max, int clip_min, int clip_max);
-
 struct SetupList : public SetupControl
 {
-	bool field_0x23c;
+	typedef uint32_t(__stdcall* ListBoxDrawFunc)(SetupList* list, int index, int x_min, int y_min, int x_max, int y_max,
+	                                             int clip_min, int clip_max);
+
+	bool ListBoxDrawAfterText;
 	int  ScrollbackWidth; /* 0x240 */
-	bool field_0x244;
+	bool CentredText;     /* 0x244 */
 	int  SelectedIndex;
 	int  PrevSelectedIndex;
 	int  NumItems; /* 0x250 */
 	int  Capacity;
+#if defined(VERSION_BW1WCI)
+	char16_t (*item_labels)[0x200];
+#else
 	char16_t (*item_labels)[0x100];
-	int*                      ItemHeights;
-	void**                    TagData;
-	uint32_t*                 ItemData;
-	LH3DColor*                color;
-	SetupList__ListBoxDraw_t* ListBoxDraw;
-	int                       ScrollDistance; /* 0x270 */
-	bool                      ShowScrollbar;
-	int                       MaxScrollPosition;
-	int                       ScrollPosition;
-	int                       DragStartScroll;
-	bool                      IgnoreKeys;
-	bool                      DraggingScrollbar;
-	LHCoord                   DragStart;
-	bool                      UseColorBackground; /* 0x290 */
-	bool                      DrawHighlightBox;
-	uint8_t                   field_0x292;
-	uint8_t                   field_0x293;
-	unsigned long             BoxOutlineColor;
-	unsigned long             SelectionColor;
-	uint8_t                   field_0x29c;
-	// Not zeroed by the constructor, so an LHRegion like SetupControl::rect rather than a SetupRect.
-	LHRegion SelectionRect; /* 0x2a0 */
+#endif
+	int*             ItemHeights;
+	void**           TagData;
+	uint32_t*        ItemData;
+	LH3DColor*       color;
+	ListBoxDrawFunc* ListBoxDraw;
+	int              ScrollDistance; /* 0x270 */
+	bool             ShowScrollbar;
+	int              MaxScrollPosition;
+	int              ScrollPosition;
+	int              DragStartScroll;
+	bool             IgnoreKeys;
+	bool             DraggingScrollbar;
+	LHCoord          DragStart;
+	bool             UseColorBackground; /* 0x290 */
+	bool             DrawHighlightBox;
+	uint8_t          field_0x292;
+	uint8_t          field_0x293;
+	unsigned long    BoxOutlineColor;
+	unsigned long    SelectionColor;
+	uint8_t          SelectionRectSet;
+	LHRegion         SelectionRect; /* 0x2a0 */
 
 	// Override methods
 
@@ -559,7 +695,7 @@ struct SetupList : public SetupControl
 	// BW1W120 inlined BW1M119 010ba0a0
 	virtual ~SetupList();
 	// BW1W120 0040a520 BW1M119 014491b0
-	virtual bool IsSelected(int index);
+	virtual bool IsSelected(int index) { return index == SelectedIndex; }
 
 	// Constructors
 
@@ -570,8 +706,9 @@ struct SetupList : public SetupControl
 
 	// BW1W120 00409dd0 BW1M119 0116ea40
 	void AutoScroll(bool to_bottom);
-	// fabricated
-	// BW1W120 inlined BW1M119 inlined
+	// BW1W120 0040a310 BW1M119 null
+	int GetItemAt(int x, int y);
+	// BW1W120 00547150 BW1M119 inlined
 	void SetSelected(int index);
 	// BW1W120 inlined BW1M119 015c5360
 	int GetSelected() { return SelectedIndex; }
@@ -588,7 +725,12 @@ struct SetupList : public SetupControl
 		SetCol(NumItems - 1, (red << 16) + (green << 8) + blue);
 	}
 	// BW1W120 inlined BW1M119 inlined
-	uint32_t GetItemData(int index) { return index >= 0 && index < NumItems ? ItemData[index] : 0; }
+	uint32_t GetItemData(int index)
+	{
+		if (index >= 0 && index < NumItems)
+			return ItemData[index];
+		return 0;
+	}
 	// BW1W120 inlined BW1M119 inlined
 	void SetItemData(int index, uint32_t data)
 	{
@@ -596,12 +738,11 @@ struct SetupList : public SetupControl
 			ItemData[index] = data;
 	}
 	// BW1W120 inlined BW1M119 inlined
-	SetupList__ListBoxDraw_t GetListBoxDraw(int index)
-	{
-		return index >= 0 && index < NumItems ? ListBoxDraw[index] : NULL;
-	}
+	unsigned long GetCol(int index) { return index >= 0 && index < NumItems ? color[index].GetColor() : 0; }
 	// BW1W120 inlined BW1M119 inlined
-	void SetListBoxDraw(int index, SetupList__ListBoxDraw_t draw)
+	ListBoxDrawFunc GetListBoxDraw(int index) { return index >= 0 && index < NumItems ? ListBoxDraw[index] : NULL; }
+	// BW1W120 inlined BW1M119 inlined
+	void SetListBoxDraw(int index, ListBoxDrawFunc draw)
 	{
 		if (index >= 0 && index < NumItems)
 			ListBoxDraw[index] = draw;
@@ -614,14 +755,18 @@ struct SetupList : public SetupControl
 	void InsertString(int index, const char16_t* text);
 	// BW1W120 0040b000 BW1M119 01312fb0
 	void SetString(int index, const char16_t* text);
+	// BW1W120 inlined BW1M119 inlined
+	void GetString(int index, char16_t* text)
+	{
+		if (index >= 0 && index < NumItems)
+			wcscpy(text, item_labels[index]);
+	}
 	// BW1W120 0040afe0 BW1M119 013d9f90
 	void SetTagData(int index, void* data);
 	// BW1W120 0040b050 BW1M119 011cfe80
 	void SetNum(int num);
 	// BW1W120 005471c0 BW1M119 01376730
 	void SetCol(int index, unsigned long col);
-	// BW1W120 00547150
-	void fn_00547150(int index);
 };
 
 // BW1W120 inlined BW1M119 010ba0a0
@@ -678,23 +823,34 @@ struct SetupMultiList : public SetupList
 
 struct SetupEdit : public SetupControl
 {
-	SetupList* field_0x23c;
-	int        field_0x240;
-	int        field_0x244;
-	int        field_0x248;
+	SetupList* CandidateList; /* 0x23c */
+	int        MaxLength;
+	int        CompositionStart;
+	int        CompositionEnd;
 	int        CursorPosition;
 	int        SelectStart; /* 0x250 */
 	int        SelectEnd;
 	int        ScrollOffset;
-	bool32_t   editable;
+	bool32_t   Editable;
 	bool       MaskedText; /* 0x260 */
-	char16_t   text[0x100];
-	uint32_t   SelectAllOnClick;
+	char16_t   DisplayText[0x100];
+	bool32_t   SelectAllOnClick;
 
 	// Override methods
 
 	// BW1W120 0040c500 BW1M119 0142e440
-	virtual void SetFocus(bool focus);
+	virtual void SetFocus(bool focus)
+	{
+		if (focus && !this->focus)
+			SelectAllOnClick = true;
+		SetupControl::SetFocus(focus);
+		CursorPosition = wcslen(label);
+		SelectEnd = CursorPosition;
+		SelectStart = CursorPosition;
+		ScrollOffset = 0;
+		if (focus)
+			SelectStart = 0;
+	}
 	// BW1W120 0040c580 BW1M119 013fb450
 	virtual void Draw(bool hovered, bool selected);
 	// BW1W120 0040c150 BW1M119 01368600
@@ -716,25 +872,116 @@ struct SetupEdit : public SetupControl
 	// Non-virtual methods
 
 	// BW1W120 inlined BW1M119 inlined
-	void ClampCursor();
-	// BW1W120 inlined BW1M119 inlined
 	void FixCursor();
 	// BW1W120 inlined BW1M119 inlined
 	void FixSelect();
+	// BW1W120 inlined BW1M119 inlined
+	void DeleteRange(int start, int end);
+	// BW1W120 inlined BW1M119 inlined
+	void InsertChar(int position, char16_t character);
 	// BW1W120 0040c090 BW1M119 013e1d10
 	int CalcCharpos(int pos);
+	// BW1W120 null BW1M119 01576390
+	void UnderlineRange(short, int, int);
+	// BW1W120 null BW1M119 01390f80
+	void UpdateActiveInlineInputArea(char16_t*, int, int, TextRangeArray*);
 	// BW1W120 inlined BW1M119 inlined
 	void SetText(const char16_t* text)
 	{
 		wcsncpy(label, text, 0xff);
 		label[0xff] = 0;
 		CursorPosition = wcslen(label);
-		SelectEnd = CursorPosition;
-		SelectStart = CursorPosition;
+		SelectStart = SelectEnd = CursorPosition;
 		ScrollOffset = 0;
 	}
 };
 
+// Inliner IL size: 495
+// BW1W120 inlined BW1M119 inlined
+inline void SetupEdit::FixCursor()
+{
+	label[MaxLength] = 0;
+	DisplayText[MaxLength] = 0;
+	if (MaskedText)
+	{
+		int len = wcslen(label);
+		int i;
+		for (i = 0; i < len; i++)
+			DisplayText[i] = L'#';
+		DisplayText[i] = 0;
+	}
+	else
+		wcscpy(DisplayText, label);
+	CompositionStart = CursorPosition;
+	CompositionEnd = CursorPosition;
+	if (LHSys::TheSystem.TbIME != NULL && focus && SetupThing::IMEActive && CursorPosition >= 0 &&
+	    CursorPosition <= (int)wcslen(DisplayText))
+	{
+		char16_t* composition = LHSys::TheSystem.TbIME->Composition_Get();
+		if (composition != NULL)
+		{
+			char16_t rest[0x100];
+			wcscpy(rest, &DisplayText[CursorPosition]);
+			wcscpy(&DisplayText[CursorPosition], composition);
+			wcscat(DisplayText, rest);
+			CompositionEnd += wcslen(composition);
+		}
+		CandidateList->rect.end.x = rect.end.x;
+		CandidateList->rect.start.x = rect.end.x - SETUP_IME_CANDIDATE_LIST_SIZE;
+		CandidateList->text_size = GetSmallTextSize();
+		CandidateList->ScrollbackWidth = SETUP_IME_CANDIDATE_LIST_SCROLLBAR_WIDTH;
+		if (rect.end.y < SETUP_IME_CANDIDATE_LIST_BELOW_LIMIT)
+		{
+			CandidateList->rect.start.y = rect.end.y;
+			CandidateList->rect.end.y = CandidateList->rect.start.y + SETUP_IME_CANDIDATE_LIST_SIZE;
+		}
+		else
+		{
+			CandidateList->rect.end.y = rect.start.y;
+			CandidateList->rect.start.y = CandidateList->rect.end.y - SETUP_IME_CANDIDATE_LIST_SIZE;
+		}
+	}
+}
+
+// Inliner IL size: 63
+// BW1W120 inlined BW1M119 inlined
+inline void SetupEdit::FixSelect()
+{
+	if (SelectStart > SelectEnd)
+	{
+		int position = SelectStart;
+		SelectStart = SelectEnd;
+		SelectEnd = position;
+	}
+}
+
+// Inliner IL size: 127
+// BW1W120 inlined BW1M119 inlined
+inline void SetupEdit::DeleteRange(int start, int end)
+{
+	int len = wcslen(label);
+	start = CLAMPED(start, 0, len);
+	end = CLAMPED(end, 0, len);
+	memmove(&label[start], &label[end], (len - end) * sizeof(char16_t));
+	label[len - (end - start)] = 0;
+}
+
+// Inliner IL size: 148
+// BW1W120 inlined BW1M119 inlined
+inline void SetupEdit::InsertChar(int position, char16_t character)
+{
+	int len = wcslen(label);
+	if (len < MaxLength)
+	{
+		position = CLAMPED(position, 0, len);
+		memmove(&label[position + 1], &label[position], (len - position) * sizeof(char16_t));
+		label[position] = character;
+		label[len + 1] = 0;
+		label[MaxLength] = 0;
+	}
+}
+
+#ifndef VERSION_BW1W100
 struct SetupMP3Button : public SetupButton
 {
 	int       IconIndex;
@@ -749,8 +996,8 @@ struct SetupMP3Button : public SetupButton
 	// Constructors
 
 	// BW1W120 inlined BW1M119 inlined
-	SetupMP3Button(int id, int x, int y, int width, int height, const char16_t* label, int param_8, int icon_index)
-		: SetupButton(id, x, y, width, height, label, param_8)
+	SetupMP3Button(int id, int x, int y, int width, int height, const char16_t* label, int user_value, int icon_index)
+		: SetupButton(id, x, y, width, height, label, user_value)
 	{
 		color = SetupThing::DefaultColor;
 		ShowButton = true;
@@ -758,6 +1005,7 @@ struct SetupMP3Button : public SetupButton
 		IconIndex = icon_index;
 	}
 };
+#endif
 
 struct SetupBigButton : public SetupButton
 {
@@ -767,12 +1015,20 @@ struct SetupBigButton : public SetupButton
 
 	// Override methods
 
+	// BW1W120 0040d2f0 BW1M119 0149bfb0
+	virtual void KeyDown(int key, int mod)
+	{
+		if (setup_box != NULL)
+			setup_box->ClickKeyDown(key, mod);
+	}
 	// BW1W120 0040d310 BW1M119 0149c0c0
-	virtual bool HitTest(int x, int y);
+	virtual bool HitTest(int x, int y)
+	{
+		return SetupControl::HitTest(x, y) ||
+		       (x >= InnerRect.p0.x && y >= InnerRect.p0.y && x < InnerRect.p1.x && y < InnerRect.p1.y);
+	}
 	// BW1W120 0040ceb0 BW1M119 013ec8e0
 	virtual void Draw(bool hovered, bool selected);
-	// BW1W120 0040d2f0 BW1M119 0149bfb0
-	virtual void KeyDown(int key, int mod);
 
 	// Constructors
 
@@ -781,8 +1037,14 @@ struct SetupBigButton : public SetupButton
 
 	// Non-virtual methods
 
-	// BW1W120 0040d380
-	void fn_0040D380();
+	// BW1W120 0040d380 BW1M119 inlined
+	void ClearStyle();
+	// BW1W120 0040d390 BW1M119 null
+	void SetCheckBoxStyle();
+	// BW1W120 0040d3a0 BW1M119 null
+	void SetLeftArrowStyle();
+	// BW1W120 0040d3b0 BW1M119 null
+	void SetRightArrowStyle();
 };
 
 struct VBarData
@@ -792,6 +1054,11 @@ struct VBarData
 
 	// Constructors
 
+	// BW1W120 inlined BW1M119 inlined
+	VBarData(const LH3DColor& bar_color, float bar_value) : color(bar_color), value(bar_value)
+	{
+		bar_value = max(bar_value, 0.0f);
+	}
 	// BW1W120 inlined BW1M119 inlined
 	VBarData(const VBarData& bar) : color(bar.color), value(bar.value) {}
 
@@ -818,8 +1085,12 @@ struct SetupVBarGraph : public SetupButton
 	// BW1W120 0040e8b0 BW1M119 0135d4f0
 	virtual void Draw(bool hovered, bool selected);
 	// BW1W120 0040ef70 BW1M119 010cf650
-	virtual void KeyDown(int key, int mod);
-	// BW1W120 0040efb0 BW1M119 inlined
+	virtual void KeyDown(int key, int mod)
+	{
+		if (setup_box != NULL)
+			setup_box->ClickKeyDown(key, mod);
+	}
+	// BW1W120 0040efb0 BW1M119 010cde80
 	virtual void Reset();
 	// BW1W120 0040f1b0 BW1M119 01142e70
 	virtual void SetScale(float scale);
@@ -842,15 +1113,16 @@ struct SetupHSBarGraph : public SetupVBarGraph
 
 	// BW1W120 0040d3c0 BW1M119 013e4290
 	virtual void Draw(bool hovered, bool selected);
-	// BW1W120 0056d960 BW1M119 011153b0
-	virtual ~SetupHSBarGraph();
 	// BW1W120 0040d9a0 BW1M119 013e3f50
 	virtual void SetScale(float scale);
 
 	// Constructors
 
 	// BW1W120 inlined BW1M119 inlined
-	SetupHSBarGraph(int id, int x, int y, int width, int height, const char16_t* label);
+	SetupHSBarGraph(int id, int x, int y, int width, int height, const char16_t* label)
+		: SetupVBarGraph(id, x, y, width, height, label)
+	{
+	}
 };
 
 struct HLineData
@@ -863,6 +1135,15 @@ struct HLineData
 
 	// BW1W120 inlined BW1M119 inlined
 	HLineData() : color(0), PointCount(0), points(NULL) {}
+	// BW1W120 inlined BW1M119 inlined
+	HLineData(HLineData& line) : color(0), PointCount(0), points(NULL)
+	{
+		color = line.color;
+		SetNum(line.PointCount);
+		memcpy(points, line.points, line.PointCount * sizeof(float));
+	}
+	// BW1W120 inlined BW1M119 01146d30
+	~HLineData() { delete[] points; }
 
 	// Non-virtual methods
 
@@ -876,6 +1157,14 @@ struct HLineData
 	}
 	// BW1W120 0040da30 BW1M119 01438d50
 	void SetNum(int num);
+	// BW1W120 inlined BW1M119 inlined
+	void SetColor(LH3DColor line_color) { color = line_color; }
+	// BW1W120 inlined BW1M119 inlined
+	void SetPoint(int index, float value)
+	{
+		if (index >= 0 && index < PointCount && points != NULL)
+			points[index] = value;
+	}
 };
 
 struct SetupHLineGraph : public SetupButton
@@ -889,10 +1178,18 @@ struct SetupHLineGraph : public SetupButton
 
 	// BW1W120 0040dab0 BW1M119 01372820
 	virtual void Draw(bool hovered, bool selected);
-	// BW1W120 0040e5a0 BW1M119 0149d930
-	virtual void MouseUp(int x, int y, bool button_event);
 	// BW1W120 0040e580 BW1M119 013e5ba0
-	virtual void KeyDown(int key, int mod);
+	virtual void KeyDown(int key, int mod)
+	{
+		if (setup_box != NULL)
+			setup_box->ClickKeyDown(key, mod);
+	}
+	// BW1W120 0040e5a0 BW1M119 0149d930
+	virtual void MouseUp(int x, int y, bool button_event)
+	{
+		if (button_event)
+			percent_mode = !percent_mode;
+	}
 	// BW1W120 0040e5e0 BW1M119 01174420
 	virtual void Reset();
 	// BW1W120 0040e650 BW1M119 0151b1f0
@@ -922,7 +1219,11 @@ struct SetupTabButton : public SetupButton
 	// BW1W120 0040f3a0 BW1M119 0140fc20
 	virtual void Draw(bool hovered, bool selected);
 	// BW1W120 0040f670 BW1M119 011d02c0
-	virtual void KeyDown(int key, int mod);
+	virtual void KeyDown(int key, int mod)
+	{
+		if (setup_box != NULL)
+			setup_box->ClickKeyDown(key, mod);
+	}
 
 	// Constructors
 
@@ -930,6 +1231,15 @@ struct SetupTabButton : public SetupButton
 	SetupTabButton(int id, int x, int y, int width, int height, const char16_t* label, int selected, int first_in_row,
 	               int last_in_row);
 };
+
+// While SetupPicture is zoomed open, its pictures sit in two rings over a fading shadow ring.
+#define SETUP_PICTURE_RING_SEGMENTS     32
+#define SETUP_PICTURE_SHADOW_FADE       3
+#define SETUP_PICTURE_RING_MIN_ALPHA    5
+#define SETUP_PICTURE_RING_SELECT_ALPHA 253
+// A dragged picture hangs this far above and left of the pointer, flashing every this many milliseconds.
+#define SETUP_PICTURE_DRAG_OFFSET     32
+#define SETUP_PICTURE_DRAG_FLASH_TIME 400
 
 struct SetupPicture : public SetupButton
 {
@@ -941,7 +1251,7 @@ struct SetupPicture : public SetupButton
 	bool          dragging;
 	int           picture_index;
 	int           num_rows;
-	int           NumPictures;
+	uint32_t      NumPictures;
 	bool          clickable; /* 0x290 */
 
 	// Override methods
@@ -956,10 +1266,14 @@ struct SetupPicture : public SetupButton
 	virtual void MouseDown(int x, int y, bool button_event);
 	// BW1W120 0040f840 BW1M119 0142ea20
 	virtual void MouseUp(int x, int y, bool button_event);
-	// BW1W120 00410710 BW1M119 01361d70
-	virtual void Click(int x, int y);
 	// BW1W120 004106f0 BW1M119 013525c0
-	virtual void KeyDown(int key, int mod);
+	virtual void KeyDown(int key, int mod)
+	{
+		if (setup_box != NULL)
+			setup_box->ClickKeyDown(key, mod);
+	}
+	// BW1W120 00410710 BW1M119 01361d70
+	virtual void Click(int x, int y) {}
 
 	// Constructors
 
@@ -970,7 +1284,7 @@ struct SetupPicture : public SetupButton
 
 struct SetupColourPicker : public SetupButton
 {
-	LH3DColor     Color0x244;
+	LH3DColor     BaseColor;
 	LH3DMaterial* material;
 	bool32_t      brightness_slider;
 	float         SliderPosition; /* 0x250 */
@@ -986,10 +1300,14 @@ struct SetupColourPicker : public SetupButton
 	virtual void MouseDown(int x, int y, bool button_event);
 	// BW1W120 00410800 BW1M119 0142f970
 	virtual void MouseUp(int x, int y, bool button_event);
-	// BW1W120 00410b50 BW1M119 0156c5a0
-	virtual void Click(int x, int y);
 	// BW1W120 00410b30 BW1M119 0117bea0
-	virtual void KeyDown(int key, int mod);
+	virtual void KeyDown(int key, int mod)
+	{
+		if (setup_box != NULL)
+			setup_box->ClickKeyDown(key, mod);
+	}
+	// BW1W120 00410b50 BW1M119 0156c5a0
+	virtual void Click(int x, int y) {}
 
 	// Constructors
 
@@ -1007,18 +1325,45 @@ struct SetupCheckBox : public SetupButton
 	// Override methods
 
 	// BW1W120 00410f90 BW1M119 015ac130
-	virtual bool HitTest(int x, int y);
+	virtual bool HitTest(int x, int y)
+	{
+		int dy = y - (rect.end.y + rect.start.y) / 2;
+		int dx = x - (rect.end.x + rect.start.x) / 2;
+		int radius = (rect.end.x - rect.start.x) / 2;
+		return dx * dx + dy * dy < radius * radius ||
+		       (x >= InnerRect.p0.x && y >= InnerRect.p0.y && x < InnerRect.p1.x && y < InnerRect.p1.y);
+	}
 	// BW1W120 00410b80 BW1M119 010ae920
 	virtual void Draw(bool hovered, bool selected);
 	// BW1W120 00411020 BW1M119 01160800
-	virtual void Click(int x, int y);
+	virtual void Click(int x, int y)
+	{
+		if (RadioButton)
+			style = BBSTYLE_CHECK_BOX_ON;
+		else
+			style = style == BBSTYLE_CHECK_BOX_OFF ? BBSTYLE_CHECK_BOX_ON : BBSTYLE_CHECK_BOX_OFF;
+	}
 	// BW1W120 00411050 BW1M119 0150c300
-	virtual void KeyDown(int key, int mod);
+	virtual void KeyDown(int key, int mod)
+	{
+		if (setup_box != NULL)
+			setup_box->ClickKeyDown(key, mod);
+	}
 
 	// Constructors
 
 	// BW1W120 00410f10 BW1M119 0111a4f0
+#if defined(VERSION_BW1WCI)
+	SetupCheckBox(int id, int x, int y, bool radio_button, int style, const char16_t* label, int size,
+	              int text_size = GetMidTextSize());
+#else
 	SetupCheckBox(int id, int x, int y, bool radio_button, int style, const char16_t* label, int size);
+#endif
+
+	// Non-virtual methods
+
+	// BW1W120 inlined BW1M119 010d1480
+	int GetCheck() { return style; }
 };
 
 #endif /* BW1_DECOMP_ALEXMFC_INCLUDED_H */

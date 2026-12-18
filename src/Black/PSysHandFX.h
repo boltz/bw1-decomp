@@ -8,7 +8,8 @@
 
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For operator new(size_t, const char*, uint32_t) */
 
-#include "PSysBase.h" /* For struct PSysBase */
+#include "HandGlowType.h" /* For enum HAND_GLOW_TYPE */
+#include "PSysBase.h"     /* For struct PSysBase */
 
 // Forward Declares
 
@@ -18,22 +19,16 @@ class LH3DCreature;
 struct LHMatrix;
 struct LHPoint;
 
-#if defined(VERSION_BW1W100)
-#define P_SYS_HAND_FX_SOURCE_FILE "C:\\dev\\black\\PSysHandFX.h"
-#elif defined(VERSION_BW1W110)
-#define P_SYS_HAND_FX_SOURCE_FILE "C:\\dev\\Black\\PSysHandFX.h"
-#else
-#define P_SYS_HAND_FX_SOURCE_FILE "C:\\dev\\MP\\Black\\PSysHandFX.h"
-#endif
-
 class HandGlow
 {
 public:
-	uint8_t field_0x0[0x14];
+	uint8_t field_0x0[0x4];
+	float   Scale; /* 0x4 */
+	uint8_t field_0x8[0xc];
 
 	// Static methods
 
-	static HandGlow* Create() { return new (P_SYS_HAND_FX_SOURCE_FILE, 62) HandGlow(); }
+	static HandGlow* Create() { return NEW(62) HandGlow(); }
 
 	// Constructors
 
@@ -56,8 +51,18 @@ static_assert(sizeof(HandGlow) == 0x14, "Data type is of wrong size");
 
 struct HandGlows
 {
+	// BW1W120 0068e230 BW1M119 01415f00
+	static HandGlows* Create();
 	// BW1W120 0068e260 BW1M119 01415e00
 	void Release();
+	// BW1W120 0068e300 BW1M119 01415cd0
+	void Start(HAND_GLOW_TYPE type);
+	// BW1W120 0068e340 BW1M119 01415af0
+	void SetScalePowerTime(HAND_GLOW_TYPE type, float scale, float power, float time);
+	// BW1W120 0068e3a0 BW1M119 01415a60
+	void GetScalePower(HAND_GLOW_TYPE type, float* scale, float* power);
+	// BW1W120 0068e3f0 BW1M119 01415990
+	bool IsAnyActive();
 	// BW1W120 0068e430 BW1M119 01415510
 	void Draw(LH3DCreature* creature);
 };
@@ -70,7 +75,7 @@ public:
 	// BW1W120 0068c9d0 BW1M119 01417a90
 	static HandFX* CreateHandFX();
 	// BW1W120 0068def0 BW1M119 014166a0
-	static void CreateTribalPowerColumn(TRIBE_TYPE type, const LHPoint& param_2, uint32_t param_3);
+	static void CreateTribalPowerColumn(TRIBE_TYPE type, const LHPoint& pos, unsigned long colour);
 };
 
 class PHandFX : public PSysHandFX

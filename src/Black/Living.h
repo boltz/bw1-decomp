@@ -18,7 +18,7 @@
 #include "GameThingWithPos.h" /* For struct GameThingWithPos */
 #include "LHPTR.h"            /* For class LHPTR */
 #include "LivingAction.h"     /* For enum LIVING_ACTION_INDEX, struct LivingAction */
-#include "MobileWallHug.h"    /* For struct MobileWallHug, struct MobileWallHugVftable */
+#include "MobileWallHug.h"    /* For struct MobileWallHug */
 #include "Object.h"           /* For struct Object */
 
 // Forward Declares
@@ -33,12 +33,10 @@ class GFootpathNode;
 class GInterfaceStatus;
 class GLivingInfo;
 class GameOSFile;
-struct GameThingVftable;
 struct GestureSystemPacketData;
 struct JustMapXZ;
 struct LHPoint;
 struct MapCoords;
-struct ObjectVftable;
 class PhysicsObject;
 class Reaction;
 
@@ -63,19 +61,14 @@ static_assert(sizeof(LivingMapCell) == 0x28, "Data type is of wrong size");
 class DataForScriptRemind : public GameThing
 {
 public:
-	uint32_t field_0x14;
-	uint32_t field_0x18;
-	uint32_t field_0x1c;
-	uint32_t field_0x20;
-	uint32_t field_0x24;
-	uint32_t field_0x28;
+	uint32_t field_0x14[0x6];
 	uint32_t field_0x2c;
 	uint32_t field_0x30;
 	uint32_t field_0x34;
 	uint32_t field_0x38;
-	uint32_t field_0x3c;
+	uint32_t OverrideAnim;
 	uint32_t field_0x40;
-	uint32_t field_0x44;
+	uint32_t OverrideState;
 
 	// Override methods
 
@@ -111,15 +104,19 @@ enum LIVING_SET_STATE_RESULT
 {
 	LIVING_SET_STATE_SUCCESS = 0x1,
 	LIVING_SET_STATE_EXIT_REFUSED = 0x2e,
-	LIVING_SET_STATE_ENTRY_REFUSED = 0x2f
+	LIVING_SET_STATE_ENTRY_REFUSED = 0x2f,
+	LIVING_SET_STATE_REDIRECTED = 0x23
 };
 
 enum LIVING_STATUS
 {
 	LIVING_STATUS_DYING = 0x1,
+	LIVING_STATUS_CONTROLLED_BY_CREATURE = 0x4,
 	LIVING_STATUS_FOOTPATH_BACKWARDS = 0x8,
 	LIVING_STATUS_SKELETON = 0x40,
+	LIVING_STATUS_DOWNED = 0x80,
 	LIVING_STATUS_SHOW_INFO = 0x200,
+	LIVING_STATUS_SPECIAL = 0x400,
 };
 
 enum LIVING_LOOK_AT_SPEED
@@ -144,6 +141,7 @@ public:
 	ForgetfulLinkedList() {}
 };
 
+#define LIVING_BEING_EATEN_TURNS        50
 #define LIVING_DOMAIN_FULL_RADIUS_SCALE 1.0f
 #define LIVING_RANDOM_POS_MIN_DISTANCE  0.0f
 
@@ -164,84 +162,57 @@ public:
 	uint32_t                                  field_0xa8;
 	DataPath*                                 data_path;
 	DataForScriptRemind*                      data_for_script_remind;
-	uint16_t                                  status;
-	LHPTR<Flock>                              flock;
-	LHPTR<GameThingWithPos>                   ReactionObject;
-	Object*                                   StructureMovingOn;
-	uint32_t                                  field_0xc4;
-	GFootpath*                                footpath;
-	GFootpathNode*                            footpath_node;
-	LH3DColor                                 SpecularColor;
-	uint32_t                                  field_0xd4;
-	LHPTR<DanceGroup>                         dance_group;
-	uint8_t                                   field_0xdc;
+	union {
+		uint16_t status;
+		struct
+		{
+			uint16_t StatusDying : 1;
+			uint16_t StatusPoisoned : 1;
+			uint16_t : 2;
+			uint16_t StatusFallSide : 2;
+			uint16_t StatusSkeleton : 1;
+			uint16_t StatusDowned : 1;
+			uint16_t : 1;
+			uint16_t ShowInfo : 1;
+#ifdef VERSION_BW1WCI
+			uint16_t : 1;
+			uint16_t StatusImmuneToSpells : 1;
+#endif
+		};
+	};
+	LHPTR<Flock>            flock;
+	LHPTR<GameThingWithPos> ReactionObject;
+	Object*                 StructureMovingOn;
+	uint32_t                field_0xc4;
+	GFootpath*              footpath;
+	GFootpathNode*          footpath_node;
+	LH3DColor               SpecularColor;
+	uint8_t                 FlockRank;
+	LHPTR<DanceGroup>       dance_group;
+	uint8_t                 DanceIndex;
 
 	// Override methods
 
+#ifdef VERSION_BW1WCI
+	// BW1WCI 004f4200 BW1MCI119 016243d0
+	virtual bool32_t CanBePickedUpByCreature(Creature* creature);
+#endif
 	// BW1W120 005ec0a0 BW1M119 0138b460
 	virtual void ToBeDeleted(int param_1);
-	// BW1W120 004172d0 BW1M119 01006720
-	virtual bool32_t IsFunctional();
 	// BW1W120 005ee960 BW1M119 013858a0
 	virtual bool32_t Load(GameOSFile& file);
 	// BW1W120 005ee630 BW1M119 01385da0
 	virtual bool32_t Save(GameOSFile& file);
 	// BW1W120 005eed20 BW1M119 01385850
 	virtual void ResolveLoad();
-	// BW1W120 004173c0 BW1M119 01139720
-	virtual bool32_t IsAnimate() { return true; }
-	// BW1W120 004172c0 BW1M119 01139360
-	virtual bool32_t IsStompable();
-	// BW1W120 00417470 BW1M119 01139a60
-	virtual bool32_t IsNotLiving() { return false; }
-	// BW1W120 00417330 BW1M119 011394f0
-	virtual bool32_t IsSuitableForCreatureAction() { return true; }
-	// BW1W120 00417350 BW1M119 01139590
-	virtual bool32_t CanBeAttackedByCreature(Creature* param_1);
-	// BW1W120 004173d0 BW1M119 01139750
-	virtual bool32_t CanBeFrighteningToCreature(Creature* creature);
-	// BW1W120 00417390 BW1M119 01139670
-	virtual bool32_t CanBePlayedWithByCreature(Creature* param_1);
-	// BW1W120 004173e0 BW1M119 011397a0
-	virtual bool32_t CanBeInspectedByCreature(Creature* param_1);
-	// BW1W120 00417410 BW1M119 01139860
-	virtual bool32_t CanBePoodUponByCreature(Creature* param_1);
-	// BW1W120 00417430 BW1M119 01139930
-	virtual bool32_t CanBeStompedOnByCreature(Creature* param_1);
-	// BW1W120 00417340 BW1M119 01139540
-	virtual bool32_t CanBeThrownByCreature(Creature* param_1);
-	// BW1W120 00417420 BW1M119 011398b0
-	virtual bool32_t CanBeDestroyedByStoning(Creature* param_1);
-	// BW1W120 00417440 BW1M119 011399b0
-	virtual bool32_t CanBeDancedWith(Creature* param_1);
-	// BW1W120 00417450 BW1M119 01139a20
-	virtual bool32_t IsAggressive(Creature* param_1);
-	// BW1W120 00417460 BW1M119 01006820
-	virtual bool32_t IsLiving() { return true; }
 	// BW1W120 00768580 BW1M119 0159bf00
 	virtual uint32_t AttitudeToCreatureEating();
-	// BW1W120 00416ff0 BW1M119 011384b0
-	virtual bool32_t IsSkeleton() const;
-	// BW1W120 00416f90 BW1M119 0105a140
-	virtual bool IsPoisoned();
-	// BW1W120 00417000 BW1M119 011384f0
-	virtual void SetSkeleton(bool32_t skeleton);
 	// BW1W120 005ee230 BW1M119 013866d0
 	virtual bool32_t MoveAlongPath();
-	// BW1W120 00417480 BW1M119 inlined
-	virtual void SetSpecularColor(unsigned long param_1);
-	// BW1W120 00417490 BW1M119 01139ae0
-	virtual unsigned long GetSpecularColor();
 	// BW1W120 0051aec0 BW1M119 010c8e10
 	virtual void Draw();
-	// BW1W120 004172a0 BW1M119 011392e0
-	virtual bool32_t CanBePickedUp();
-	// BW1W120 004172b0 BW1M119 01139320
-	virtual bool32_t CanBeCrushed() { return true; }
 	// BW1W120 005ec9b0 BW1M119 0138a3a0
 	virtual void CallVirtualFunctionsForCreation(const MapCoords& coords);
-	// BW1W120 00416fa0 BW1M119 01138400
-	virtual void SetPoisoned(int param_1);
 	// BW1W120 005ec390 BW1M119 0138ad10
 	virtual bool32_t SetDying();
 	// BW1W120 005eccb0 BW1M119 01389390
@@ -254,12 +225,12 @@ public:
 	virtual PhysicsObject* InitialisePhysicsFromHand(LHPoint& velocity, LHPoint& angular_velocity,
 	                                                 GInterfaceStatus* status, Object* thrower, bool32_t dont_replant);
 	// BW1W120 005efe10 BW1M119 0138daa0
-	virtual PhysicsInitialisation InitialisePhysics(const LHPoint& param_1, const LHPoint& param_2, Object* param_3,
-	                                                bool param_4, GInterfaceStatus* param_5);
+	virtual PhysicsInitialisation InitialisePhysics(const LHPoint& velocity, const LHPoint& angular_velocity,
+	                                                Object* thrower, bool dont_replant, GInterfaceStatus* status);
 	// BW1W120 005ed2f0 BW1M119 013886c0
 	virtual void GetBoundingSphere(LHPoint& param_1, float& param_2);
 	// BW1W120 005ed3e0 BW1M119 01388410
-	virtual void ReactToPhysicsImpact(PhysicsObject* param_1, bool param_2);
+	virtual void ReactToPhysicsImpact(PhysicsObject* physics_object, bool transferred_damage);
 	// BW1W120 005ed4f0 BW1M119 013883d0
 	virtual bool32_t CanBecomeAPhysicsObject();
 	// BW1W120 005ed370 BW1M119 013885b0
@@ -270,12 +241,26 @@ public:
 	virtual uint32_t RemoveFromGame();
 	// BW1W120 005ef340 BW1M119 01384cf0
 	virtual IMMERSION_EFFECT_TYPE GetInHandImmersionTexture();
+	// BW1W120 00416f90 BW1M119 0105a140
+	virtual bool IsPoisoned() { return StatusPoisoned; }
+	// BW1W120 00416fa0 BW1M119 01138400
+	virtual void SetPoisoned(bool32_t poisoned) { StatusPoisoned = poisoned; }
 	// BW1W120 005f2710 BW1M119 0138ddf0
 	virtual bool AmILikelyToMove();
 	// BW1W120 00416fd0 BW1M119 01138440
 	virtual void SetFoodSpeedup(bool value) {}
 	// BW1W120 00416fe0 BW1M119 01138470
 	virtual bool IsFoodSpeedUp() { return false; }
+	// BW1W120 00416ff0 BW1M119 011384b0
+	virtual bool32_t IsSkeleton() const { return StatusSkeleton; }
+	// BW1W120 00417000 BW1M119 011384f0
+	virtual void SetSkeleton(bool32_t skeleton) { StatusSkeleton = skeleton; }
+#ifdef VERSION_BW1WCI
+	// BW1WCI 00417b00 BW1MCI119 0114beb0
+	virtual bool IsImmuneToSpells() { return StatusImmuneToSpells; }
+	// BW1WCI 00417b10 BW1MCI119 0114bf00
+	virtual void SetImmuneToSpells(bool immune) { StatusImmuneToSpells = immune; }
+#endif
 	// BW1W120 005ec3e0 BW1M119 0138acd0
 	virtual uint32_t GetNumTurnsToDieOver();
 	// BW1W120 005ec1e0 BW1M119 0138b350
@@ -325,13 +310,13 @@ public:
 	// BW1W120 005f26d0 BW1M119 0138de80
 	virtual bool32_t LookAtFlyingObjectReaction();
 #ifdef VERSION_BW1WCI
-	// BW1WCI 0047e0c0 BW1M119 null
+	// BW1WCI 0047e0c0 BW1MCI119 01202930
 	virtual uint32_t GetScriptULData1() { return 0; }
-	// BW1WCI 0047e0d0 BW1M119 null
+	// BW1WCI 0047e0d0 BW1MCI119 01202970
 	virtual void SetScriptULData1(unsigned long data) {}
-	// BW1WCI 0047e0e0 BW1M119 null
+	// BW1WCI 0047e0e0 BW1MCI119 012029b0
 	virtual uint32_t GetScriptULData2() { return 0; }
-	// BW1WCI 0047e0f0 BW1M119 null
+	// BW1WCI 0047e0f0 BW1MCI119 012029f0
 	virtual void SetScriptULData2(unsigned long data) {}
 #endif
 	// BW1W120 005f2980 BW1M119 01078700
@@ -343,7 +328,7 @@ public:
 	// BW1W120 005f28e0 BW1M119 01077ec0
 	virtual int SetTopState(uint8_t state);
 	// BW1W120 00417040 BW1M119 01138570
-	virtual void StorePreviousState();
+	virtual void StorePreviousState() { action.SetState(LIVING_ACTION_INDEX_PREVIOUS, GetFinalState()); }
 	// BW1W120 00473e50 BW1M119 011eaa80
 	virtual void SetStateSpeed() {}
 	// BW1W120 purecall BW1M119 null
@@ -387,7 +372,7 @@ public:
 	// BW1W120 005ed7e0 BW1M119 inlined
 	virtual bool32_t EnterInScript(uint8_t current, uint8_t destination);
 	// BW1W120 00417060 BW1M119 inlined
-	virtual bool32_t EnterInHand(uint8_t current, uint8_t destination);
+	virtual bool32_t EnterInHand(uint8_t current, uint8_t destination) { return true; }
 	// BW1W120 005eddd0 BW1M119 01387230
 	virtual bool32_t EnterMoveOnPath(uint8_t current, uint8_t destination);
 	// BW1W120 005eda50 BW1M119 inlined
@@ -401,13 +386,13 @@ public:
 	// BW1W120 007689c0 BW1M119 inlined
 	virtual bool32_t ExitPlayAnim(uint8_t state);
 	// BW1W120 00473e60 BW1M119 inlined
-	virtual bool32_t IsScriptState(unsigned long state) const;
+	virtual bool32_t IsScriptState(unsigned long state) const { return false; }
 	// BW1W120 00473e70 BW1M119 inlined
-	virtual bool32_t IsScriptInterruptableState(unsigned long state) const;
+	virtual bool32_t IsScriptInterruptableState(unsigned long state) const { return false; }
 	// BW1W120 00417070 BW1M119 inlined
-	virtual bool32_t IsStateForInterface(unsigned long state) const;
+	virtual bool32_t IsStateForInterface(unsigned long state) const { return state == 24; }
 	// BW1W120 00473e80 BW1M119 inlined
-	virtual bool32_t IsStateExitFunctionSameAs(unsigned long state) const;
+	virtual bool32_t IsStateExitFunctionSameAs(unsigned long state) const { return false; }
 	// BW1W120 005ecaa0 BW1M119 inlined
 	virtual bool32_t IsDeathState(uint32_t state) const;
 	// BW1W120 005ed2b0 BW1M119 016e0b5c
@@ -415,13 +400,13 @@ public:
 	// BW1W120 005ecc10 BW1M119 010866f0
 	virtual bool32_t IsDancing();
 	// BW1W120 00473e90 BW1M119 011eab90
-	virtual bool IsInterestedInFoodObject(Object* param_1);
+	virtual bool32_t IsInterestedInFoodObject(Object* object) { return false; }
 	// BW1W120 00417080 BW1M119 011386c0
-	virtual bool IsInterestedInWoodObject(Object* param_1);
+	virtual bool32_t IsInterestedInWoodObject(Object* object) { return false; }
 	// BW1W120 005f11f0 BW1M119 0101c640
 	virtual bool32_t IsAvailableForReaction(REACTION reaction);
 	// BW1W120 00417090 BW1M119 01138710
-	virtual bool32_t IsAvailableForBeliefButNotReaction(REACTION param_1);
+	virtual bool32_t IsAvailableForBeliefButNotReaction(REACTION param_1) { return false; }
 	// BW1W120 004170a0 BW1M119 01138760
 	virtual void UpdateHowImpressed(Reaction* param_1, int param_2) {}
 	// BW1W120 005f0f30 BW1M119 inlined
@@ -529,7 +514,7 @@ public:
 	// BW1W120 005f1820 BW1M119 0138fd70
 	virtual uint8_t ReactToBallPriority(Reaction* reaction, Reaction* current_reaction);
 	// BW1W120 00474960 BW1M119 0138bb30
-	virtual uint8_t ReactToFirePriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToFirePriority(Reaction* reaction, Reaction* current_reaction) { return 0; }
 	// BW1W120 005f1860 BW1M119 0138fcf0
 	virtual uint8_t ReactToMagicShieldPriority(Reaction* reaction, Reaction* current_reaction);
 	// BW1W120 005f1870 BW1M119 0138fc70
@@ -537,45 +522,48 @@ public:
 	// BW1W120 005f1880 BW1M119 0138fbd0
 	virtual uint8_t ReactToNewBuildingPriority(Reaction* reaction, Reaction* current_reaction);
 	// BW1W120 00474970 BW1M119 011502a0
-	virtual uint8_t ReactToHandPickUpPriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToHandPickUpPriority(Reaction* reaction, Reaction* current_reaction) { return 0; }
 	// BW1W120 00474980 BW1M119 01150300
-	virtual uint8_t ReactToHandUsingTotemPriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToHandUsingTotemPriority(Reaction* reaction, Reaction* current_reaction) { return 0; }
 	// BW1W120 00474990 BW1M119 01150360
-	virtual uint8_t ReactToObjectCrushedPriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToObjectCrushedPriority(Reaction* reaction, Reaction* current_reaction) { return 0; }
 	// BW1W120 004749a0 BW1M119 0138bb80
-	virtual uint8_t ReactToFightPriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToFightPriority(Reaction* reaction, Reaction* current_reaction) { return 0; }
 	// BW1W120 004749b0 BW1M119 0138bbd0
-	virtual uint8_t ReactToTeleportPriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToTeleportPriority(Reaction* reaction, Reaction* current_reaction) { return 0; }
 	// BW1W120 004749c0 BW1M119 011503c0
-	virtual uint8_t ReactToHandPuttingStuffInStoragePitPriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToHandPuttingStuffInStoragePitPriority(Reaction* reaction, Reaction* current_reaction)
+	{
+		return 0;
+	}
 	// BW1W120 004749d0 BW1M119 0138bc20
-	virtual uint8_t ReactToDeathPriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToDeathPriority(Reaction* reaction, Reaction* current_reaction) { return 0; }
 	// BW1W120 00473eb0 BW1M119 011eac40
-	virtual uint8_t ReactToDroppedByHandPriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToDroppedByHandPriority(Reaction* reaction, Reaction* current_reaction) { return 0; }
 	// BW1W120 005f18a0 BW1M119 0138fb60
 	virtual uint8_t ReactToFaintingPriority(Reaction* reaction, Reaction* current_reaction);
 	// BW1W120 005f18b0 BW1M119 0138faf0
 	virtual uint8_t ReactToConfusedPriority(Reaction* reaction, Reaction* current_reaction);
 	// BW1W120 00473ec0 BW1M119 011eaca0
-	virtual uint8_t ReactToFallingTreePriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToFallingTreePriority(Reaction* reaction, Reaction* current_reaction) { return 0; }
 	// BW1W120 004171e0 BW1M119 01138e90
-	virtual uint8_t ReactToCrowdPriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToCrowdPriority(Reaction* reaction, Reaction* current_reaction) { return 0; }
 	// BW1W120 004171f0 BW1M119 01138ee0
-	virtual uint8_t ReactToBreederPriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToBreederPriority(Reaction* reaction, Reaction* current_reaction) { return 0; }
 	// BW1W120 00417200 BW1M119 01138f30
-	virtual uint8_t ReactToTownCelebrationPriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToTownCelebrationPriority(Reaction* reaction, Reaction* current_reaction) { return 0; }
 	// BW1W120 005f15d0 BW1M119 01390550
 	virtual uint8_t FleeFromPredatorPriority(Reaction* reaction, Reaction* current_reaction);
 	// BW1W120 00417210 BW1M119 01138f90
-	virtual uint8_t ReactToVillagerInHandPriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToVillagerInHandPriority(Reaction* reaction, Reaction* current_reaction) { return 0; }
 	// BW1W120 00417220 BW1M119 01138ff0
-	virtual uint8_t ReactToBurningObjectInHandPriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToBurningObjectInHandPriority(Reaction* reaction, Reaction* current_reaction) { return 0; }
 	// BW1W120 00417230 BW1M119 01139050
-	virtual uint8_t ReactToMagicShieldStruckPriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToMagicShieldStruckPriority(Reaction* reaction, Reaction* current_reaction) { return 0; }
 	// BW1W120 00417240 BW1M119 011390b0
-	virtual uint8_t ReactToMagicShieldDestroyedPriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToMagicShieldDestroyedPriority(Reaction* reaction, Reaction* current_reaction) { return 0; }
 	// BW1W120 00417250 BW1M119 01139110
-	virtual uint8_t ReactToScaffoldPriority(Reaction* param_1, Reaction* param_2);
+	virtual uint8_t ReactToScaffoldPriority(Reaction* reaction, Reaction* current_reaction) { return 0; }
 	// BW1W120 005f18c0 BW1M119 0138f9d0
 	virtual uint32_t StandardNumGameTurnsToReactFunction(GameThingWithPos* thing, uint32_t reaction, float distance);
 	// BW1W120 005f1920 BW1M119 01083750
@@ -606,15 +594,27 @@ public:
 	virtual uint32_t NumGameTurnsBeforeReactingToShieldAgainFunction(GameThingWithPos* thing, uint32_t reaction,
 	                                                                 float distance);
 	// BW1W120 00417260 BW1M119 01002690
-	virtual uint32_t IsPosValidForMapCellExistance(const MapCoords& param_1);
+	virtual uint32_t IsPosValidForMapCellExistance(const MapCoords& param_1) { return true; }
 	// BW1W120 005ec340 BW1M119 0138adf0
-	virtual void MoveByTeleport(const MapCoords& param_1);
+	virtual int MoveByTeleport(const MapCoords& pos);
 #ifdef VERSION_BW1WCI
-	// BW1WCI 0047e180 BW1M119 null
-	virtual bool32_t CreatureIsleVirtual0xb54(uint32_t param_1, uint32_t param_2) { return false; }
+	// BW1WCI 0047e180 BW1MCI119 01202cb0
+	virtual bool32_t IsStateEntryFunctionSameAs(unsigned long state, unsigned long other_state) const { return false; }
 #endif
 	// BW1W120 00417270 BW1M119 01139210
-	virtual bool32_t IsDead();
+	virtual bool32_t IsDead()
+	{
+		return StatusDying == true || action.GetState(LIVING_ACTION_INDEX_TOP) == VILLAGER_STATE_DEAD ||
+		       IsFunctional() != true;
+	}
+	// BW1W120 004172a0 BW1M119 011392e0
+	virtual bool32_t CanBePickedUp() { return !(Flags & GAME_THING_WITH_POS_FLAG_CANNOT_BE_PICKED_UP); }
+	// BW1W120 004172b0 BW1M119 01139320
+	virtual bool32_t CanBeCrushed() { return true; }
+	// BW1W120 004172c0 BW1M119 01139360
+	virtual bool32_t IsStompable() { return !IsDead(); }
+	// BW1W120 004172d0 BW1M119 01006720
+	virtual bool32_t IsFunctional() { return IsAvailable() == true && GetLife() != 0.0f; }
 	// BW1W120 00473ed0 BW1M119 011ead00
 	virtual bool32_t IsChild() { return false; }
 	// BW1W120 005f2160 BW1M119 0138e660
@@ -622,17 +622,55 @@ public:
 	// BW1W120 005f2010 BW1M119 0138e9b0
 	virtual void GetFleeingPositionFromStationaryObject(MapCoords* pos, GameThingWithPos* object, float distance);
 	// BW1W120 004749e0 BW1M119 011385f0
-	virtual uint8_t GetFinalState() const;
+	virtual uint8_t GetFinalState() const { return 0; }
 	// BW1W120 005ef930 BW1M119 0138c3d0
 	virtual void RemoveFromDance(bool32_t is_worshipping);
 	// BW1W120 00417300 BW1M119 01139470
 	virtual void SetStateAfterFinishingDance() {}
 	// BW1W120 00417310 BW1M119 011394b0
-	virtual float CalculateLifeDesire();
+	virtual float CalculateLifeDesire() { return 0.0f; }
 	// BW1W120 00417320 BW1M119 01101a90
 	virtual DANCE_INFO DanceType() { return DANCE_INFO_WORSHIP; }
 	// BW1W120 005ee550 BW1M119 01386470
 	virtual bool32_t CanBeHealedByHealSpell();
+	// BW1W120 00417330 BW1M119 011394f0
+	virtual bool32_t IsSuitableForCreatureAction() { return true; }
+	// BW1W120 00417340 BW1M119 01139540
+	virtual bool32_t CanBeThrownByCreature(Creature* creature) { return false; }
+	// BW1W120 00417350 BW1M119 01139590
+	virtual bool32_t CanBeAttackedByCreature(Creature* creature)
+	{
+		return !IsDead() && info->CanCreatureAttackMe && reinterpret_cast<Object*>(creature) != this;
+	}
+	// BW1W120 00417390 BW1M119 01139670
+	virtual bool32_t CanBePlayedWithByCreature(Creature* creature) { return !IsDead() && info->CanCreaturePlayWithMe; }
+	// BW1W120 004173c0 BW1M119 01139720
+	virtual bool32_t IsAnimate() { return true; }
+	// BW1W120 004173d0 BW1M119 01139750
+	virtual bool32_t CanBeFrighteningToCreature(Creature* creature) { return false; }
+	// BW1W120 004173e0 BW1M119 011397a0
+	virtual bool32_t CanBeInspectedByCreature(Creature* creature)
+	{
+		return !IsDead() && Object::CanBeInspectedByCreature(creature);
+	}
+	// BW1W120 00417410 BW1M119 01139860
+	virtual bool32_t CanBePoodUponByCreature(Creature* creature) { return false; }
+	// BW1W120 00417420 BW1M119 011398b0
+	virtual bool32_t CanBeDestroyedByStoning(Creature* creature) { return !IsDead(); }
+	// BW1W120 00417430 BW1M119 01139930
+	virtual bool32_t CanBeStompedOnByCreature(Creature* creature) { return !IsDead(); }
+	// BW1W120 00417440 BW1M119 011399b0
+	virtual bool32_t CanBeDancedWith(Creature* creature) { return !IsDead(); }
+	// BW1W120 00417450 BW1M119 01139a20
+	virtual bool32_t IsAggressive(Creature* creature) { return true; }
+	// BW1W120 00417460 BW1M119 01006820
+	virtual bool32_t IsLiving() { return true; }
+	// BW1W120 00417470 BW1M119 01139a60
+	virtual bool32_t IsNotLiving() { return false; }
+	// BW1W120 00417480 BW1M119 inlined
+	virtual void SetSpecularColor(unsigned long color) { SpecularColor = color; }
+	// BW1W120 00417490 BW1M119 01139ae0
+	virtual unsigned long GetSpecularColor() { return SpecularColor.GetColor(); }
 	// BW1W120 004174a0 BW1M119 0112aa80
 	virtual bool32_t MoveAllowedForChessGame(long x, long z) { return false; }
 	// BW1W120 004174b0 BW1M119 0112aac0
@@ -657,7 +695,7 @@ public:
 	// BW1W120 005ec810 BW1M119 0104e4c0
 	static void ProcessLiving();
 	// BW1W120 inlined BW1M119 010e8380
-	static bool FlockOrder(Living* a, Living* b);
+	static bool32_t FlockOrder(Living* a, Living* b) { return a->FlockRank <= b->FlockRank; }
 
 	// Constructors
 
@@ -670,6 +708,20 @@ public:
 
 	// BW1W120 005ec030 BW1M119 0138b700
 	void SetToZero();
+	// BW1W120 null BW1M119 01078020
+	void PopFromAgenda();
+	// BW1W120 null BW1M119 013864e0
+	bool32_t IsAtMovePathDestination();
+	// BW1W120 null BW1M119 01386620
+	bool32_t IsAtLeastAt(float distance);
+	// BW1W120 null BW1M119 01388a00
+	bool32_t RemoveFromFlock();
+	// BW1W120 null BW1M119 0138a4f0
+	bool32_t CanSee(Object* object);
+	// BW1W120 005ec600 BW1M119 0138a6c0
+	void SpinAround();
+	// BW1W120 005ef8d0 BW1M119 0138c530
+	void AddToDanceGroup(DanceGroup* group);
 	// BW1W120 0051af00 BW1M119 0104b000
 	void PreDrawScale(float scale);
 	// BW1W120 0051b220 BW1M119 0104cc50
@@ -681,15 +733,23 @@ public:
 	// BW1W120 005ec1d0 BW1M119 0138b420
 	bool32_t InvalidState();
 #ifdef VERSION_BW1WCI
-	// BW1WCI 006064d0 BW1M119 null
+	// BW1WCI 006064d0 BW1MCI119 013ac560
 	bool32_t ScriptPlayAnim();
+	// BW1WCI 00606470 BW1MCI119 013ac820
+	bool32_t IsScriptAnimationComplete();
 #endif
 	// BW1W120 005ec270 BW1M119 0104f900
 	int MoveToPos();
+	// BW1W120 005ec2a0 BW1M119 01052460
+	int MoveToPos3D();
 	// BW1W120 005ec2c0 BW1M119 0138af80
 	bool32_t MoveToObject();
+	// BW1W120 005ec240 BW1M119 0138b2b0
+	int SimpleMoveTo();
 	// BW1W120 005ec330 BW1M119 0138aed0
 	bool32_t Flying();
+	// BW1W120 005ec480 BW1M119 0138aaa0
+	void SetDowned();
 	// BW1W120 005ec520 BW1M119 0138a880
 	bool32_t LookAtObject(GameThingWithPos* object, unsigned long speed);
 	// BW1W120 005ec550 BW1M119 0138a720
@@ -709,7 +769,7 @@ public:
 	// BW1W120 005eca80 BW1M119 inlined
 	void SetTopStateToFinal();
 	// BW1W120 005ecac0 BW1M119 01093df0
-	void PlayAnimThenSetState(unsigned char param_1, unsigned long param_2);
+	void PlayAnimThenSetState(uint8_t state, unsigned long flags);
 	// BW1W120 005ecb10 BW1M119 010560e0
 	void SetStateAnim();
 	// BW1W120 005ecc20 BW1M119 0101bbd0
@@ -721,7 +781,7 @@ public:
 	// BW1W120 005ecf60 BW1M119 01067e30
 	MapCoords* GetDomainCentrePos();
 	// BW1W120 005ecf70 BW1M119 0104e920
-	bool IAmFlockLeader();
+	bool32_t IAmFlockLeader();
 	// BW1W120 005ecfa0 BW1M119 01067cc0
 	uint16_t GetDomainRadius();
 	// BW1W120 005ecfc0 BW1M119 0106f4d0
@@ -745,9 +805,9 @@ public:
 	// BW1W120 005ed010 BW1M119 01067d10
 	bool32_t PosWithinDomain(const MapCoords& coords, float radius_scale);
 	// BW1W120 005ef9c0 BW1M119 0138c340
-	bool CalculateDancePosition(const MapCoords& param_1, MapCoords* param_2);
+	void CalculateDancePosition(const MapCoords& centre, MapCoords* pos);
 	// BW1W120 005ef9f0 BW1M119 0138bec0
-	bool32_t PerformDance(const MapCoords& param_1, unsigned char param_2, unsigned long param_3);
+	bool32_t PerformDance(const MapCoords& centre, uint8_t state, unsigned long kind);
 	// BW1W120 005f1270 BW1M119 0104e360
 	void ProcessReaction();
 	// BW1W120 005f0fb0 BW1M119 013916d0

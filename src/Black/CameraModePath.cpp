@@ -13,13 +13,7 @@
 #include "PSysLightMaps.h"
 #include "Particle3DAnimWithCamera.h"
 
-#if defined(VERSION_BW1W100)
-#define CAMERA_MODE_PATH_FILE "C:\\dev\\black\\CameraModePath.cpp"
-#elif defined(VERSION_BW1W110)
-#define CAMERA_MODE_PATH_FILE "C:\\dev\\Black\\CameraModePath.cpp"
-#else
-#define CAMERA_MODE_PATH_FILE "C:\\dev\\MP\\Black\\CameraModePath.cpp"
-#endif
+static uint32_t UnusedStatic = 0;
 
 CameraModePath::CameraModePath(GCamera* camera, Particle3DAnimWithCamera* anim) : CameraMode(camera)
 {
@@ -88,10 +82,10 @@ void CameraModePath::ProcessKeyMovement(uint16_t key)
 
 	if (move != 0 || turn != 0)
 	{
-		new (CAMERA_MODE_PATH_FILE, 93) CameraModeNew3(camera);
+		NEW(93) CameraModeNew3(camera);
 	}
 	if (GGame::g_game->MyInterface()->HandState.hand_state == HAND_STATE_GRIP_LANDSCAPE)
 	{
-		new (CAMERA_MODE_PATH_FILE, 100) CameraModeNew3(camera);
+		NEW(100) CameraModeNew3(camera);
 	}
 }

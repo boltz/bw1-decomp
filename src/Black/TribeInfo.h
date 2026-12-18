@@ -17,7 +17,7 @@ class GTribeInfo : public GBaseInfo
 {
 public:
 	TRIBE_TYPE type; /* 0x10 */
-	uint32_t   field_0x14;
+	uint32_t   Value;
 	uint32_t   field_0x18;
 
 	// Override methods
@@ -31,6 +31,8 @@ public:
 
 	// BW1W120 0074c940 BW1M119 01161e10
 	static GTribeInfo* GetTribeFromText(const char* str);
+	// BW1W120 inlined BW1M119 inlined
+	TRIBE_TYPE GetTribeType() const { return (TRIBE_TYPE)(this - GetInfo()); }
 
 	// Non-virtual methods
 
@@ -52,7 +54,7 @@ public:
 
 	// TODO(#377): The original declared this class in Tribe.h.
 	INFO_DATA_BLOCK(type, field_0x18)
-	INFO_ROOT_LOADERS("Tribe.h", 14)
+	INFO_ROOT_LOADERS(14, "Tribe.h")
 };
 
 #endif /* BW1_DECOMP_TRIBE_INFO_INCLUDED_H */

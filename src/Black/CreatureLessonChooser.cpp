@@ -23,16 +23,6 @@
 #include "Packet.h"
 #include "Player.h"
 
-#if defined(VERSION_BW1W100) || defined(VERSION_BW1WCI)
-#define FILEPATH "C:\\dev\\black\\CreatureLessonChooser.cpp"
-#elif defined(VERSION_BW1W110)
-#define FILEPATH "C:\\dev\\Black\\CreatureLessonChooser.cpp"
-#elif defined(VERSION_BW1W130)
-#define FILEPATH "D:\\Work\\Games\\dd\\Black\\CreatureLessonChooser.cpp"
-#else
-#define FILEPATH "C:\\dev\\MP\\Black\\CreatureLessonChooser.cpp"
-#endif
-
 #define LESSON_CHOOSER_MARGIN           20
 #define LESSON_CHOOSER_LINE_HEIGHT      20
 #define LESSON_CHOOSER_ACTION_TEXT_Y    280
@@ -48,7 +38,7 @@
 #define LESSON_CHOOSER_FEEDBACK_SCALE   1000.0f
 
 #define ADD_LESSON_BUTTON(line, calculate_text, type)                                                                  \
-	LessonButtons[NumLessonButtons] = new (FILEPATH, line) EditorIconButton<CreatureLessonChooser>(                    \
+	LessonButtons[NumLessonButtons] = NEW(line) EditorIconButton<CreatureLessonChooser>(                               \
 		LHCoord(LESSON_CHOOSER_MARGIN, (NumLessonButtons + 2) * LESSON_CHOOSER_LINE_HEIGHT), calculate_text(), this,   \
 		&CreatureLessonChooser::CallbackLesson, type);                                                                 \
 	NumLessonButtons++
@@ -71,7 +61,8 @@ CreatureLessonChooser::~CreatureLessonChooser()
 	ReleaseIcons();
 	if (Mental != NULL)
 	{
-		GGame::g_game->SetPacket(PACKET_TYPE_CLOSE_LESSON_CHOOSER, Mental->creature.Get()->GetIndexOffset());
+		GGame::g_game->SetPacket(PACKET_TYPE_CLOSE_LESSON_CHOOSER,
+		                         (unsigned long)Mental->creature.Get()->GetIndexOffset());
 	}
 }
 
@@ -89,9 +80,9 @@ inline void CreatureLessonChooser::GetFeedbackText(char* text)
 
 void CreatureLessonChooser::InitialiseIcons()
 {
-	TitleText = new (FILEPATH, 33) EditorIconBool(LHCoord(LESSON_CHOOSER_MARGIN, LESSON_CHOOSER_LINE_HEIGHT), TextValue,
-	                                              "CHOOSE WHICH LESSON YOU WANT THE CREATURE TO LEARN",
-	                                              "CHOOSE WHICH LESSON YOU WANT THE CREATURE TO LEARN", 0);
+	TitleText = NEW(33) EditorIconBool(LHCoord(LESSON_CHOOSER_MARGIN, LESSON_CHOOSER_LINE_HEIGHT), TextValue,
+	                                   "CHOOSE WHICH LESSON YOU WANT THE CREATURE TO LEARN",
+	                                   "CHOOSE WHICH LESSON YOU WANT THE CREATURE TO LEARN", 0);
 	NumLessonButtons = 0;
 	ADD_LESSON_BUTTON(37, CalculateDesireLessonText, LESSON_TYPE_DESIRE);
 	CreatureContext* context = Mental->learning.GetSelectedContext();
@@ -105,26 +96,26 @@ void CreatureLessonChooser::InitialiseIcons()
 	}
 	ADD_LESSON_BUTTON(54, CalculateMethodLessonText, LESSON_TYPE_ACTION);
 	char* actionText = CalculateActionText();
-	ActionText = new (FILEPATH, 58) EditorIconBool(LHCoord(LESSON_CHOOSER_MARGIN, LESSON_CHOOSER_ACTION_TEXT_Y),
-	                                               TextValue, actionText, actionText, 0);
-	PreviousActionButton = new (FILEPATH, 59)
+	ActionText = NEW(58) EditorIconBool(LHCoord(LESSON_CHOOSER_MARGIN, LESSON_CHOOSER_ACTION_TEXT_Y), TextValue,
+	                                    actionText, actionText, 0);
+	PreviousActionButton = NEW(59)
 		EditorIconButton<CreatureLessonChooser>(LHCoord(LESSON_CHOOSER_MARGIN, LESSON_CHOOSER_ACTION_BUTTONS_Y),
 	                                            "Previous", this, &CreatureLessonChooser::CallbackPreviousAction);
-	NextActionButton = new (FILEPATH, 60)
+	NextActionButton = NEW(60)
 		EditorIconButton<CreatureLessonChooser>(LHCoord(LESSON_CHOOSER_NEXT_BUTTON_X, LESSON_CHOOSER_ACTION_BUTTONS_Y),
 	                                            "Next", this, &CreatureLessonChooser::CallbackNextAction);
-	FeedbackSlider = new (FILEPATH, 61) EditorIconSlider<float>(
+	FeedbackSlider = NEW(61) EditorIconSlider<float>(
 		LHRegion(LESSON_CHOOSER_MARGIN, LESSON_CHOOSER_SLIDER_Y, LESSON_CHOOSER_SLIDER_WIDTH,
 	             LESSON_CHOOSER_LINE_HEIGHT),
 		Feedback, LESSON_CHOOSER_MIN_FEEDBACK, LESSON_CHOOSER_MAX_FEEDBACK, LESSON_CHOOSER_FEEDBACK_STEP,
 		"Feedback: %.2f", EDITOR_ICON_FLAG_CONSTANT_TEXT, true, 1, &EditorIconBase::DefaultActiveColor,
 		&EditorIconBase::DefaultActiveColor, &EditorIconBase::DefaultHiliteColor, &EditorIconBase::DefaultTextColor);
-	OKButton = new (FILEPATH, 62)
+	OKButton = NEW(62)
 		EditorIconButton<CreatureLessonChooser>(LHCoord(LESSON_CHOOSER_OK_BUTTON_X, LESSON_CHOOSER_BOTTOM_ROW_Y), "OK",
 	                                            this, &CreatureLessonChooser::CallbackOK);
 	char* lessonText = Mental->learning.PreviousLesson.LessonTexts[0];
-	LessonText = new (FILEPATH, 66) EditorIconBool(LHCoord(LESSON_CHOOSER_MARGIN, LESSON_CHOOSER_BOTTOM_ROW_Y),
-	                                               TextValue, lessonText, lessonText, 0);
+	LessonText = NEW(66) EditorIconBool(LHCoord(LESSON_CHOOSER_MARGIN, LESSON_CHOOSER_BOTTOM_ROW_Y), TextValue,
+	                                    lessonText, lessonText, 0);
 }
 
 void CreatureLessonChooser::ReleaseIcons()
@@ -252,17 +243,19 @@ char* CreatureLessonChooser::CalculateActionText()
 	sprintf(text, "Feedback for Action: %s", CreatureInitialDesireInfo::GetInfo()[context.plan.CreatureDesire].Name);
 	if (context.plan.ActivityObject != NULL)
 	{
-		sprintf(text + strlen(text), " on %s", AttributeType::ValueNames[context.plan.ActivityObject->GetType()]);
+		sprintf(text + strlen(text), " on %s",
+		        Creature::CreatureBeliefTypeName[context.plan.ActivityObject->GetType()]);
 	}
 	sprintf(text + strlen(text), ": ");
 	sprintf(text + strlen(text), CreatureAgenda::ActionTable[context.plan.creature_action].Name);
 	if (context.plan.ObjectToActOn->Pointer != Mental->creature.Get())
 	{
-		sprintf(text + strlen(text), " on %s", AttributeType::ValueNames[context.plan.ObjectToActOn->GetType()]);
+		sprintf(text + strlen(text), " on %s", Creature::CreatureBeliefTypeName[context.plan.ObjectToActOn->GetType()]);
 	}
 	if (context.plan.ObjectToUse != NULL)
 	{
-		sprintf(text + strlen(text), " using %s", AttributeType::ValueNames[context.plan.ObjectToUse->GetType()]);
+		sprintf(text + strlen(text), " using %s",
+		        Creature::CreatureBeliefTypeName[context.plan.ObjectToUse->GetType()]);
 	}
 	return text;
 }
@@ -284,7 +277,7 @@ char* CreatureLessonChooser::CalculateActivityObjectLessonText()
 	GetFeedbackText(feedback);
 	CreatureContext* context = Mental->learning.GetSelectedContext();
 	sprintf(text, "%s %s on %s", feedback, CreatureInitialDesireInfo::GetInfo()[context->plan.CreatureDesire].Name,
-	        AttributeType::ValueNames[context->plan.ActivityObject->GetType()]);
+	        Creature::CreatureBeliefTypeName[context->plan.ActivityObject->GetType()]);
 	return text;
 }
 
@@ -295,7 +288,7 @@ char* CreatureLessonChooser::CalculateObjectToActOnLessonText()
 	GetFeedbackText(feedback);
 	CreatureContext* context = Mental->learning.GetSelectedContext();
 	sprintf(text, "%s choosing %s when having %s", feedback,
-	        AttributeType::ValueNames[context->plan.ObjectToActOn->GetType()],
+	        Creature::CreatureBeliefTypeName[context->plan.ObjectToActOn->GetType()],
 	        CreatureInitialDesireInfo::GetInfo()[context->plan.CreatureDesire].Name);
 	return text;
 }
@@ -319,7 +312,7 @@ char* CreatureLessonChooser::CalculateObjectToUseLessonText()
 	GetFeedbackText(feedback);
 	CreatureContext* context = Mental->learning.GetSelectedContext();
 	sprintf(text, "%s choosing %s when trying to %s", feedback,
-	        AttributeType::ValueNames[context->plan.ObjectToUse->GetType()],
+	        Creature::CreatureBeliefTypeName[context->plan.ObjectToUse->GetType()],
 	        CreatureAgenda::ActionTable[context->plan.creature_action].Name);
 	return text;
 }

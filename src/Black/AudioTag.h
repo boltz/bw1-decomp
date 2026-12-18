@@ -2,6 +2,7 @@
 #define BW1_DECOMP_AUDIO_TAG_INCLUDED_H
 
 #include <assert.h> /* For static_assert */
+#include <re_common.h>
 
 // Forward Declares
 
@@ -18,6 +19,7 @@ enum AUDIO_TAG_TARGET
 
 enum AUDIO_TAG_COMMAND
 {
+	AUDIO_TAG_COMMAND_NONE = 0,
 	AUDIO_TAG_COMMAND_ANIM = 1,
 	AUDIO_TAG_COMMAND_ANIM_START = 2,
 	AUDIO_TAG_COMMAND_ANIM_RELEASE = 3,
@@ -27,15 +29,26 @@ enum AUDIO_TAG_COMMAND
 	AUDIO_TAG_COMMAND_LOOK_RELEASE = 7,
 };
 
+enum AUDIO_TAG_LOOK
+{
+	AUDIO_TAG_LOOK_OTHER_GUY = 'O',
+	AUDIO_TAG_LOOK_AHEAD = 'C',
+	AUDIO_TAG_LOOK_POINT = 'P',
+	AUDIO_TAG_LOOK_MOUSE = 'M',
+	AUDIO_TAG_LOOK_MOUSE_ALIAS = 'H',
+	AUDIO_TAG_LOOK_AUTO = 'D',
+	AUDIO_TAG_LOOK_AUTO_ALIAS = 'N',
+};
+
 #define AUDIO_TAG_EMOTION_PERCENT 100.0f
 
 struct AudioTag
 {
-	float Time;
-	int   Target;
-	int   Command;
-	int   Index;
-	int   Value;
+	float             Time;
+	AUDIO_TAG_TARGET  Target;
+	AUDIO_TAG_COMMAND Command;
+	int               Index;
+	int               Value;
 
 	// BW1W120 00c5836c
 	static int ErrorCount;
@@ -47,8 +60,16 @@ struct AudioTag
 
 	// Non-virtual methods
 
+#if !defined(VERSION_BW1W100)
+	// BW1W120 0042a650 BW1M119 null
+	void ParseText(char* text);
+#endif
+
+	// BW1W120 0042a6d0 BW1M119 01188a40
+	char* Parse(char* text);
+
 	// BW1W120 0042acc0 BW1M119 011887a0
-	void ApplyToDude(HelpDude* dude, int param_2, int param_3);
+	void ApplyToDude(HelpDude* dude, bool32_t resolve_target, bool32_t start_animation);
 };
 static_assert(sizeof(AudioTag) == 0x14, "Data type is of wrong size");
 

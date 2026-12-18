@@ -1,9 +1,9 @@
+#include "CreatureAttitudeConstants.h"
 #include "GameTimeConstants.h"
+#include "ColourConstants.h"
 #include "Alignment.h"
 #include "AlignmentHistory.h"
-#include "AlignmentInfo.h"
 
-#include "ColourConstants.h"
 #include "ReactionFunction.h"
 
 #include <math.h>   /* For fabs */
@@ -35,17 +35,17 @@
 #include "TownInfo.h"
 #include "Tree.h"
 #include "Villager.h"
+#include "AlignmentInfo.h"
 
 #define ALIGNMENT_HISTORY_SLIDER_WIDTH 12
 #define ALIGNMENT_HISTORY_LINE_WIDTH   240
 #define ALIGNMENT_HISTORY_LINE_HEIGHT  14
 
-#if defined(VERSION_BW1W100)
-#define ALIGNMENT_FILE "C:\\dev\\black\\Alignment.cpp"
-#elif defined(VERSION_BW1W110)
-#define ALIGNMENT_FILE "C:\\dev\\Black\\Alignment.cpp"
-#else
-#define ALIGNMENT_FILE "C:\\dev\\MP\\Black\\Alignment.cpp"
+#ifdef VERSION_BW1WCI
+#define CREATURE_NEGATIVE_ALIGNMENT_CHANGE_SCALE 10.0f
+
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) + 8)
 #endif
 
 inline Object* CreatureBelief::GetObjectPointer()
@@ -62,6 +62,12 @@ void GAlignment::Process(GameThing* thing)
 {
 	CLAMP(ChangeThisTurn, -1.0f, 1.0f);
 	float change = ChangeThisTurn * thing->GetMaxAlignmentChangePerGameTurn();
+#ifdef VERSION_BW1WCI
+	if (thing->CastCreature() != NULL && change < 0.0f)
+	{
+		change *= CREATURE_NEGATIVE_ALIGNMENT_CHANGE_SCALE;
+	}
+#endif
 	CrudeUpdate(change);
 	ChangeThisTurn = 0.0f;
 }
@@ -96,7 +102,11 @@ void GAlignment::Update(Creature& creature)
 		if (desire == CREATURE_DESIRE_HUNGER && creature.mind->agenda.CurrentPlan.ObjectToActOn != NULL)
 		{
 			Object* object = creature.mind->agenda.CurrentPlan.ObjectToActOn->GetObjectPointer();
+#ifdef VERSION_BW1W100
+			if (object != NULL)
+#else
 			if (object != NULL && object->IsVillager(NULL))
+#endif
 			{
 				ALIGNMENT_TYPE type = object->info->GetAlignmentType();
 				if (type >= 0 && type < ALIGNMENT_TYPE_LAST)
@@ -120,9 +130,10 @@ void GAlignment::UpdateFromReaction(Reaction* reaction, float change)
 
 void GAlignment::ScriptUpdate(float change, GPlayer* player, unsigned long script)
 {
-	float updated = GetUpdatedChangeThisTurn(change * player->info->ScriptAlignmentScale);
-	CAlignmentHistory::History.Add(player, script, updated);
-	CrudeUpdate(updated);
+	const GPlayerInfo* info = player->info;
+	change = GetUpdatedChangeThisTurn(change * info->ScriptAlignmentScale);
+	CAlignmentHistory::History.Add(player, script, change);
+	CrudeUpdate(change);
 }
 
 void GAlignment::Update(GPlayer* player, Object* object, DEATH_REASON reason)
@@ -277,13 +288,14 @@ void CAlignmentHistory::DrawTotals()
 {
 	if (Slider == NULL)
 	{
-		Slider = new (ALIGNMENT_FILE, 270) EditorIconSlider<float>(
-			LHRegion(0, 0, ALIGNMENT_HISTORY_SLIDER_WIDTH, LHSys::GetScreen().Height()), ScrollPosition, 0.0f, 1.0f,
-			0.1f, NULL, 2, true, 1, &EditorIconBase::DefaultActiveColor, &EditorIconBase::DefaultActiveColor,
-			&EditorIconBase::DefaultHiliteColor, &EditorIconBase::DefaultTextColor);
+		Slider = NEW(270)
+			EditorIconSlider<float>(LHRegion(0, 0, ALIGNMENT_HISTORY_SLIDER_WIDTH, LHSys::GetScreen().Height()),
+		                            ScrollPosition, 0.0f, 1.0f, 0.1f, NULL, EDITOR_ICON_FLAG_CONSTANT_TEXT, true, 1,
+		                            &EditorIconBase::DefaultActiveColor, &EditorIconBase::DefaultActiveColor,
+		                            &EditorIconBase::DefaultHiliteColor, &EditorIconBase::DefaultTextColor);
 		for (unsigned long i = 0; i < _PLAYER_NAME_COUNT; i++)
 		{
-			StartAlignment[i] = GGame::g_game->GetPlayer(i)->alignment->GetValue();
+			StartAlignment[i] = GGame::g_game->GetPlayer(i)->GetAlignment()->GetValue();
 		}
 	}
 	if (ShowTotals)
@@ -298,15 +310,16 @@ void CAlignmentHistory::DrawTotals()
 		LH3DColor negative(0xff, 0x7d, 0x7d, 0xff);
 		char      text[512];
 
-		float current = GGame::g_game->GetPlayer(0)->alignment->GetValue();
+		float current = GGame::g_game->GetPlayer(0)->GetAlignment()->GetValue();
 		sprintf(text, "Current :%.08f", current);
-		EditorIconBase::DrawText(region, text, 0, current >= 0.0f ? &positive : &negative, NULL, EditorIconBase::Font);
+		EditorIconBase::DrawText(region, text, false, current >= 0.0f ? &positive : &negative, NULL,
+		                         EditorIconBase::Font);
 		int height = region.Height();
 		region.start.y += height;
 		region.end.y += height;
 
 		sprintf(text, "Change  :%.08f", current - StartAlignment[0]);
-		EditorIconBase::DrawText(region, text, 0, current - StartAlignment[0] >= 0.0f ? &positive : &negative, NULL,
+		EditorIconBase::DrawText(region, text, false, current - StartAlignment[0] >= 0.0f ? &positive : &negative, NULL,
 		                         EditorIconBase::Font);
 		height = region.Height();
 		region.start.y += height;
@@ -315,7 +328,7 @@ void CAlignmentHistory::DrawTotals()
 		for (int type = 0; type < CAlignmentHistoryNode::ALIGNMENT_HISTORY_TYPE_LAST; type++)
 		{
 			sprintf(text, formats[type], Totals[type], Counts[type]);
-			EditorIconBase::DrawText(region, text, 0, Totals[type] >= 0.0f ? &positive : &negative, NULL,
+			EditorIconBase::DrawText(region, text, false, Totals[type] >= 0.0f ? &positive : &negative, NULL,
 			                         EditorIconBase::Font);
 			height = region.Height();
 			region.start.y += height;
@@ -356,8 +369,7 @@ void CAlignmentHistory::Add(Town* town, TOWN_DESIRE_INFO info, float change)
 	AddTotal(town->GetPlayer(), CAlignmentHistoryNode::ALIGNMENT_HISTORY_TYPE_TOWN, change);
 	if (change != 0.0f && Recording)
 	{
-		CAlignmentHistoryNode* node =
-			new (ALIGNMENT_FILE, 356) CAlignmentHistoryNode(town->GetPlayer(), town, info, change);
+		CAlignmentHistoryNode* node = NEW(356) CAlignmentHistoryNode(town->GetPlayer(), town, info, change);
 		Nodes[town->GetPlayer()->GetPlayerNumber()].AddToLast(node);
 	}
 }
@@ -367,8 +379,7 @@ void CAlignmentHistory::Add(Object* object, EffectValues* values, EFFECT_TYPE ty
 	AddTotal(values->GetPlayer(), CAlignmentHistoryNode::ALIGNMENT_HISTORY_TYPE_EFFECT, change);
 	if (change != 0.0f && Recording)
 	{
-		CAlignmentHistoryNode* node =
-			new (ALIGNMENT_FILE, 367) CAlignmentHistoryNode(values->GetPlayer(), object, type, change);
+		CAlignmentHistoryNode* node = NEW(367) CAlignmentHistoryNode(values->GetPlayer(), object, type, change);
 		Nodes[values->GetPlayer()->GetPlayerNumber()].AddToLast(node);
 	}
 }
@@ -378,8 +389,7 @@ void CAlignmentHistory::Add(Reaction* reaction, float change)
 	AddTotal(reaction->GetPlayer(), CAlignmentHistoryNode::ALIGNMENT_HISTORY_TYPE_REACTION, change);
 	if (change != 0.0f && Recording)
 	{
-		CAlignmentHistoryNode* node =
-			new (ALIGNMENT_FILE, 378) CAlignmentHistoryNode(reaction->GetPlayer(), reaction, change);
+		CAlignmentHistoryNode* node = NEW(378) CAlignmentHistoryNode(reaction->GetPlayer(), reaction, change);
 		Nodes[reaction->GetPlayer()->GetPlayerNumber()].AddToLast(node);
 	}
 }
@@ -389,8 +399,7 @@ void CAlignmentHistory::Add(Creature* creature, float change)
 	AddTotal(creature->GetPlayer(), CAlignmentHistoryNode::ALIGNMENT_HISTORY_TYPE_CREATURE, change);
 	if (change != 0.0f && Recording)
 	{
-		CAlignmentHistoryNode* node =
-			new (ALIGNMENT_FILE, 389) CAlignmentHistoryNode(creature->GetPlayer(), creature, change);
+		CAlignmentHistoryNode* node = NEW(389) CAlignmentHistoryNode(creature->GetPlayer(), creature, change);
 		Nodes[creature->GetPlayer()->GetPlayerNumber()].AddToLast(node);
 	}
 }
@@ -400,7 +409,7 @@ void CAlignmentHistory::Add(GPlayer* player, Object* object, DEATH_REASON reason
 	AddTotal(player, CAlignmentHistoryNode::ALIGNMENT_HISTORY_TYPE_DEATH, change);
 	if (change != 0.0f && Recording)
 	{
-		CAlignmentHistoryNode* node = new (ALIGNMENT_FILE, 400) CAlignmentHistoryNode(player, object, reason, change);
+		CAlignmentHistoryNode* node = NEW(400) CAlignmentHistoryNode(player, object, reason, change);
 		Nodes[player->GetPlayerNumber()].AddToLast(node);
 	}
 }
@@ -410,7 +419,7 @@ void CAlignmentHistory::Add(GPlayer* player, unsigned long script, float change)
 	AddTotal(player, CAlignmentHistoryNode::ALIGNMENT_HISTORY_TYPE_SCRIPT, change);
 	if (change != 0.0f && Recording)
 	{
-		CAlignmentHistoryNode* node = new (ALIGNMENT_FILE, 411) CAlignmentHistoryNode(player, script, change);
+		CAlignmentHistoryNode* node = NEW(411) CAlignmentHistoryNode(player, script, change);
 		Nodes[player->GetPlayerNumber()].AddToLast(node);
 	}
 }
@@ -420,7 +429,7 @@ void CAlignmentHistory::Add(GPlayer* player, float change)
 	AddTotal(player, CAlignmentHistoryNode::ALIGNMENT_HISTORY_TYPE_UPDATE, change);
 	if (change != 0.0f && Recording)
 	{
-		CAlignmentHistoryNode* node = new (ALIGNMENT_FILE, 422) CAlignmentHistoryNode(player, change);
+		CAlignmentHistoryNode* node = NEW(422) CAlignmentHistoryNode(player, change);
 		Nodes[player->GetPlayerNumber()].AddToLast(node);
 	}
 }
@@ -430,7 +439,7 @@ void CAlignmentHistory::Add(GPlayer* player, Tree* tree, float change)
 	AddTotal(player, CAlignmentHistoryNode::ALIGNMENT_HISTORY_TYPE_TREE, change);
 	if (change != 0.0f && Recording)
 	{
-		CAlignmentHistoryNode* node = new (ALIGNMENT_FILE, 433) CAlignmentHistoryNode(player, tree, change);
+		CAlignmentHistoryNode* node = NEW(433) CAlignmentHistoryNode(player, tree, change);
 		Nodes[player->GetPlayerNumber()].AddToLast(node);
 	}
 }
@@ -440,7 +449,7 @@ void CAlignmentHistory::Add(GPlayer* player, Villager* villager, float change)
 	AddTotal(player, CAlignmentHistoryNode::ALIGNMENT_HISTORY_TYPE_VILLAGER, change);
 	if (change != 0.0f && Recording)
 	{
-		CAlignmentHistoryNode* node = new (ALIGNMENT_FILE, 444) CAlignmentHistoryNode(player, villager, change);
+		CAlignmentHistoryNode* node = NEW(444) CAlignmentHistoryNode(player, villager, change);
 		Nodes[player->GetPlayerNumber()].AddToLast(node);
 	}
 }
@@ -450,7 +459,7 @@ void CAlignmentHistory::Add(Abode* abode, RESOURCE_TYPE type, long amount, float
 	AddTotal(abode->GetPlayer(), CAlignmentHistoryNode::ALIGNMENT_HISTORY_TYPE_STORAGE, change);
 	if (change != 0.0f && Recording)
 	{
-		CAlignmentHistoryNode* node = new (ALIGNMENT_FILE, 455) CAlignmentHistoryNode(abode, type, amount, change);
+		CAlignmentHistoryNode* node = NEW(455) CAlignmentHistoryNode(abode, type, amount, change);
 		Nodes[abode->GetPlayer()->GetPlayerNumber()].AddToLast(node);
 	}
 }
@@ -724,5 +733,5 @@ void CAlignmentHistoryNode::Draw(int x, int y)
 		break;
 	}
 	LHRegion region(x, y, ALIGNMENT_HISTORY_LINE_WIDTH, ALIGNMENT_HISTORY_LINE_HEIGHT);
-	EditorIconBase::DrawText(region, text, 0, &color, NULL, EditorIconBase::Font);
+	EditorIconBase::DrawText(region, text, false, &color, NULL, EditorIconBase::Font);
 }

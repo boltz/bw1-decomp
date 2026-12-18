@@ -9,6 +9,11 @@
 #include "BaseInfo.h"    /* For class GBaseInfo */
 #include "InfoLoaders.h" /* For INFO_DATA_BLOCK */
 
+#ifdef VERSION_BW1WCI
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) + 3)
+#endif
+
 class GSpeedThreshold : public GBaseInfo
 {
 public:
@@ -36,7 +41,10 @@ public:
 
 	// TODO(#377): The original declared this class in Mobile.h.
 	INFO_DATA_BLOCK(WalkThreshold, RunThreshold)
-	INFO_ROOT_LOADERS("Mobile.h", 54)
+	INFO_ROOT_LOADERS(54, "Mobile.h")
 };
+
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) (line)
 
 #endif /* BW1_DECOMP_SPEED_THRESHOLD_INCLUDED_H */

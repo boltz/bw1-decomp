@@ -4,23 +4,32 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For int32_t, uint32_t, uint8_t */
 
-#include <Lionhead/LH3DLib/development/LH3DMeshIntersect.h> /* For struct TextureRef */
-#include <Lionhead/LH3DLib/development/LHPoint.h>           /* For struct LHPoint */
-#include <Lionhead/LH3DLib/development/Zoomer.h>            /* For struct Zoomer3d */
-#include <chlasm/SoundAction.h>                             /* For enum LHSoundAction */
-#include <re_common.h>                                      /* For bool32_t */
+#include <Lionhead/LH3DLib/development/MeshIntersect.h> /* For struct TextureRef */
+#include <Lionhead/LH3DLib/development/LHPoint.h>       /* For struct LHPoint */
+#include <Lionhead/LH3DLib/development/Zoomer.h>        /* For struct Zoomer3d */
+#include <chlasm/HitRegions.h>                          /* For enum FIGHT_CONTROL_AI */
+#include <chlasm/SoundAction.h>                         /* For enum LHSoundAction */
+#include <re_common.h>                                  /* For bool32_t */
 
 #include "Morphable.h" /* For struct Morphable */
+
+#ifdef VERSION_BW1WCI
+#include <Lionhead/LH3DLib/development/LH3DRender.h> /* For LH3DRender::g_frame */
+#include <Lionhead/LHLib/ver5.0/LHWin.h>             /* For NEW */
+#endif
 
 // Forward Declares
 
 class Archive;
 struct CameraExclusion;
+struct CollideBox;
+struct PhysOb;
 struct HandGlows;
 class LH_AudioBank;
 struct LH3DMesh;
 struct CAnim;
 class Creature;
+class LH3DCreature;
 class Living;
 struct LHMatrix;
 class Object;
@@ -51,6 +60,43 @@ struct LH3DCreatureDamage
 		NumCuts = 0;
 	}
 };
+
+#ifdef VERSION_BW1WCI
+struct CreatureSpeedCopies
+{
+	LH3DCreature* C3D;
+	int           NumBones;
+	LHMatrix*     Matrices;
+	int           CurrentFrame;
+	int           NumFrames;
+	int           MaxFrames;
+	bool32_t      Active;
+	int           LastFrame;
+
+	// BW1WCI inlined BW1MCI119 0128c420
+	CreatureSpeedCopies()
+	{
+		NumBones = 0;
+		Matrices = NULL;
+		CurrentFrame = 0;
+		C3D = NULL;
+		Active = true;
+		LastFrame = LH3DRender::g_frame;
+	}
+	// BW1WCI inlined BW1MCI119 0128c490
+	~CreatureSpeedCopies() { delete[] Matrices; }
+
+	// BW1WCI 0049a5b0 BW1MCI119 01207ff0
+	void AddDrawing();
+	// BW1WCI 0049a2c0 BW1MCI119 01208140
+	virtual void Draw();
+	// BW1WCI 0049a260 BW1MCI119 012085a0
+	void AddFrame();
+	// BW1WCI 0049a200 BW1MCI119 01208660
+	void SetC3D(LH3DCreature* c3d);
+};
+static_assert(sizeof(CreatureSpeedCopies) == 0x24, "CreatureSpeedCopies size is incorrect");
+#endif
 
 struct LH3DCreatureTattoo
 {
@@ -101,16 +147,92 @@ enum LH3D_CREATURE_STATE
 	LH3D_CREATURE_STATE_TURNING,           // 0x23 StartTurningAction, DoTheTurningBusiness
 	LH3D_CREATURE_STATE_DEAD,              // 0x24 IsActuallyDead
 	LH3D_CREATURE_STATE_CREATION,          // 0x25 LoadBinary; C_FIGHT_EXTRA_CREATION
+	LH3D_CREATURE_STATE_LAST
 };
 
+// BW1W120 009d06f4
+extern char PhysicalActionNames[LH3D_CREATURE_STATE_LAST][64];
+
+enum LH3D_CREATURE_EYE_STATE
+{
+	LH3D_CREATURE_EYE_STATE_FRIGHTENED = 0,
+	LH3D_CREATURE_EYE_STATE_CLOSED = 1,
+	LH3D_CREATURE_EYE_STATE_OPEN = 2,
+	LH3D_CREATURE_EYE_STATE_WIDE = 3,
+	LH3D_CREATURE_EYE_STATE_FORWARD = 4,
+};
+
+enum LH3D_CREATURE_DRAW_MODE
+{
+	LH3D_CREATURE_DRAW_MODE_NORMAL = 1,
+	LH3D_CREATURE_DRAW_MODE_BONES = 2,
+	LH3D_CREATURE_DRAW_MODE_BOX = 3,
+};
+
+#define LH3D_CREATURE_DEFAULT_BLINK_PERIOD       5000
 #define LH3D_CREATURE_RP_LOOK_POINT_REFRESH_TIME 2000
 #define LH3D_CREATURE_IDLE_ACTION_TIME           3000
 #define LH3D_CREATURE_IDLE_LOOK_TIME             6000
 #define LH3D_CREATURE_IDLE_PUZZLED_FACE_TIME     2000
+#define LH3D_CREATURE_FACIAL_ANIM_TIME           250
+
+#define LH3D_CREATURE_SEGMENT_NAME "Creature"
+
+#ifdef VERSION_BW1WCI
+#define LH3D_CREATURE_FILE_VERSION       23
+#define LH3D_CREATURE_SPEC_VERSION       28
+#define LH3D_CREATURE_SKIN_VERSION       4
+#define LH3D_CREATURE_NUM_TATTOOS        12
+#define LH3D_CREATURE_LEGACY_NUM_TATTOOS 8
+#else
+#define LH3D_CREATURE_FILE_VERSION 21
+#define LH3D_CREATURE_SPEC_VERSION 27
+#define LH3D_CREATURE_SKIN_VERSION 3
+#define LH3D_CREATURE_NUM_TATTOOS  8
+#endif
+
+#define LH3D_CREATURE_BLEND_EPSILON           0.0001f
+#define LH3D_CREATURE_NUM_FORCES              2
+#define LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS 12
+
+#define LH3D_CREATURE_RELEASE_VELOCITY_SAMPLE_TIME 100
+#define LH3D_CREATURE_RELEASE_VELOCITY_SCALE       10.0f
+#define LH3D_CREATURE_ATTACK_VELOCITY_SAMPLE_TIME  50
+#define LH3D_CREATURE_ATTACK_VELOCITY_SCALE        20.0f
+#define LH3D_CREATURE_THROW_SPEED_SCALE            0.707
+
+#define LH3D_CREATURE_FIGHT_QUEUE_SPELL     0x4000
+#define LH3D_CREATURE_FIGHT_QUEUE_SIDE_STEP 0x8000
+
+#define LH3D_CREATURE_MILLISECONDS_PER_SECOND 1000.0f
+#define LH3D_CREATURE_MAX_DRAW_WEIGHT         2.0
+#define LH3D_CREATURE_SLOPE_SCALE             0.6f
+#define LH3D_CREATURE_MAX_SLOPE               0.3f
+
+#define LH3D_CREATURE_PROPORTION_MAX_SIZE      2.0f
+#define LH3D_CREATURE_EYES_SCALE_BASE          1.1f
+#define LH3D_CREATURE_EYES_SCALE_PER_SIZE      0.1f
+#define LH3D_CREATURE_EYES_SCALE_PER_EVIL_GOOD 0.05f
+#define LH3D_CREATURE_HEAD_SCALE_BASE          1.8f
+#define LH3D_CREATURE_HEAD_SCALE_PER_SIZE      0.5f
+#define LH3D_CREATURE_FEET_SCALE_BASE          1.5f
+#define LH3D_CREATURE_FEET_SCALE_PER_SIZE      0.25f
+#define LH3D_CREATURE_GROW_SCALE_BASE          1.4f
+#define LH3D_CREATURE_GROW_SCALE_SIZE_DIVISOR  5.0f
+
+#define LH3D_CREATURE_FOOTSTEP_PUFF_COLOUR      0x40806040
+#define LH3D_CREATURE_FOOTSTEP_PUFF_SPREAD      100
+#define LH3D_CREATURE_FOOTSTEP_PUFF_SPEED_SCALE 0.05f
+#define LH3D_CREATURE_FOOTSTEP_PUFF_SIZE_SCALE  4.0f
 
 class LH3DCreature : public Morphable
 {
 public:
+	// BW1W120 009d06ec
+	static float FightSpeed;
+	// BW1W120 00c64204 BW1M119 null
+	static LH3DCreature* SparklingCreature;
+
 	Creature* creature;
 	float     CurrentSpeed;
 	float     RequiredSpeed;
@@ -120,14 +242,14 @@ public:
 	float     Acceleration;
 	float     BodyTurnAccel;
 	float     BodyTurnRate;
-	float     field_0x4858;
-	float     field_0x485c;
+	float     LookTurnRate;
+	float     BaseLookTurnRate;
 	float     LookHeadingRate;
 	float     LookRelativeHeading;
 	float     LookPitchRate;
 	float     LookRelativePitch;
-	LHPoint   Forces[2];
-	LHPoint   field_0x4888[2];
+	LHPoint   Forces[LH3D_CREATURE_NUM_FORCES];
+	LHPoint   ForceOffsets[LH3D_CREATURE_NUM_FORCES];
 	LHPoint   field_0x48a0;
 	bool      ForceApplied;
 	uint8_t   field_0x48ad[0x3];
@@ -148,9 +270,7 @@ public:
 	int       DiscardTime;
 	LHPoint   DiscardVelocity;
 	LHPoint   DiscardPosition;
-	int       field_0x4924;
-	uint8_t   field_0x4928[0x4];
-	float     field_0x492c;
+	LHPoint   PutDownPosition;
 	LHPoint   ThrowPosHigh;
 	LHPoint   ThrowPosFlat;
 	LHPoint   KissPositionA;
@@ -167,177 +287,185 @@ public:
 	int16_t   GameThrowingAngle;
 	uint8_t   field_0x4986[0x2];
 	float     field_0x4988;
-	float     field_0x498c;
-	float     field_0x4990;
+	float     BreathTime;
+	float     RequiredBreathTime;
 	int       MoveState;
 	int       ObjectActionStatus;
 #ifdef VERSION_BW1WCI
 	int BowlTime;
 #endif
-	int                 field_0x499c;
-	int                 CurrentAnim;
-	float               field_0x49a4;
-	float               field_0x49a8;
-	long                CurrentFacialAction;
-	long                RequestedFacialAction;
-	long                FacialActionTime;
-	long                FacialAnimTime;
-	LHPoint             PickUpFromHandPosition;
-	LHPoint             field_0x49c8[4];
-	LHPoint             field_0x49f8[4];
-	LHPoint             field_0x4a28;
-	int                 PickUpTime;
-	int                 field_0x4a38;
-	int                 field_0x4a3c;
-	int                 PutDownTime;
-	LHPoint             field_0x4a44[4];
-	LHPoint             PointPoint;
-	int                 field_0x4a80;
-	int                 DestroyTime;
-	int                 field_0x4a88;
-	int                 field_0x4a8c;
-	bool32_t            IsAnimationTimeModified;
-	TattooInfo*         field_0x4a94;
-	LHPoint             ArenaCentre;
-	float               ArenaRadius;
-	float               field_0x4aa8;
-	float               field_0x4aac;
-	float               field_0x4ab0;
-	int                 field_0x4ab4;
-	int                 field_0x4ab8;
-	int                 field_0x4abc;
-	int                 field_0x4ac0;
-	uint32_t            field_0x4ac4[12];
-	uint32_t            field_0x4af4[12];
-	bool                field_0x4b24;
-	uint8_t             field_0x4b25[0x3];
-	int                 field_0x4b28;
-	int                 field_0x4b2c;
-	int                 field_0x4b30;
-	long                field_0x4b34[12];
-	uint32_t            field_0x4b64[12];
-	int                 field_0x4b94[12];
-	MeshIntersect       field_0x4bc4[12];
-	LHPoint             field_0x4da4[12];
-	LHPoint             field_0x4e34[12];
-	LHPoint             field_0x4ec4[12];
-	DestructionBone     DestructionBones[12];
-	int                 field_0x5044;
-	LHPoint             field_0x5048[12];
-	int                 field_0x50d8[12];
-	int                 field_0x5108[12];
-	int                 field_0x5138[12];
-	LHPoint             field_0x5168;
-	void*               SafeBufferMemory0;
-	LHMatrix*           SafeBuffer0;
-	void*               SafeBufferMemory1;
-	LHMatrix*           SafeBuffer1;
-	LH3DCreatureDamage* Damage;
-	int                 field_0x5188;
-	int                 TurningCompleted;
-	int                 field_0x5190;
-	uint8_t             field_0x5194[0x4];
-	RPFollow*           RpFollow; /* 0x5198 */
-	int                 field_0x519c;
-	uint8_t             field_0x51a0[0x14];
-	int                 field_0x51b4;
-	long                HeadBone;
-	long                field_0x51bc;
-	long                BellyBone;
-	long                RightArmpit;
-	long                RightHand;
-	long                RightFoot;
-	long                field_0x51d0;
-	long                HeadGrowBone;
-	long                Anus;
-	int                 field_0x51dc;
-	int                 ImpactTime;
-	int                 field_0x51e4;
-	int                 field_0x51e8;
-	int                 field_0x51ec;
-	long*               MirrorBones;
-	LH3DMesh*           field_0x51f4;
-	int                 DanceAnimSpeeds[7];
-	int                 field_0x5214;
-	int                 field_0x5218;
-	int                 field_0x521c;
-	CAnim*              Anim0x5220;
-	float               field_0x5224;
-	float               field_0x5228;
-	int                 ReverseAnim;
-	int                 field_0x5230;
-	int                 field_0x5234;
-	int                 field_0x5238;
-	int                 field_0x523c;
-	float               EventualHeading;
-	int                 field_0x5244;
-	int                 field_0x5248;
-	int                 field_0x524c;
-	int                 field_0x5250;
-	int                 field_0x5254;
-	int                 field_0x5258;
-	int                 field_0x525c;
-	int                 field_0x5260;
-	int                 field_0x5264;
-	int                 field_0x5268;
-	bool32_t            InHandInteraction;
-	bool32_t            SafeBufferSelector;
-	bool32_t            BoundingSphereValid;
-	LHPoint             BoundingSphereCentre;
-	float               BoundingSphereRadius;
-	LH_AudioBank*       SoundBank;
-	LH3DCreature*       FightCreature;
-	int                 field_0x5290[5];
-	int                 FightMove;
-	MeshIntersect       BloodIntersections[8];
-	int                 field_0x53e8[8];
-	MeshIntersect       LipIntersect;
-	int                 field_0x5430;
-	MeshIntersect       VomIntersect;
-	int                 field_0x545c;
-	int                 field_0x5460;
-	float               field_0x5464;
-	int                 field_0x5468;
-	int                 field_0x546c;
-	int                 field_0x5470;
-	float               field_0x5474;
-	MeshIntersect       EyeIntersects[4];
-	int                 field_0x5518[4];
-	float               field_0x5528[4];
-	Zoomer3d            field_0x5538[2];
-	float               field_0x5658[3];
-	float               field_0x5664[3];
-	float               field_0x5670[3];
-	LH3DCreatureTattoo  TattooPositions[8];
-	int                 field_0x569c[8];
-	int                 field_0x56bc[8];
-	int                 field_0x56dc[8];
-	float               field_0x56fc[8];
-	int                 field_0x571c;
-	LHPoint             ThrowTarget;
-	float               ThrowGivenTime;
-	int                 field_0x5730;
-	int                 field_0x5734;
-	int                 field_0x5738;
-	int                 IdleActionTimer;
-	bool32_t            IdleActionDone;
-	int                 RPLookPointTimer;
-	LHPoint             RPLookPoint;
-	char                FileName[64];
-	int                 field_0x5794;
-	int                 field_0x5798;
-	int                 field_0x579c;
-	int                 field_0x57a0;
-	CollideBox*         Boite;
-	int                 field_0x57a8;
-	int                 field_0x57ac;
-	HandGlows*          Glows;
-	CameraExclusion*    CameraExclusionDome;
+	bool32_t                IsBear;
+	int                     CurrentAnim;
+	float                   field_0x49a4;
+	float                   field_0x49a8;
+	long                    CurrentFacialAction;
+	long                    RequestedFacialAction;
+	long                    FacialActionTime;
+	long                    FacialAnimTime;
+	LHPoint                 PickUpFromHandPosition;
+	LHPoint                 PickUpPositions[4];
+	LHPoint                 CatchPositions[4];
+	LHPoint                 KickPosition;
+	int                     PickUpTime;
+	int                     PickUpFromHandTime;
+	int                     CatchTime;
+	int                     PutDownTime;
+	LHPoint                 DestructionPositions[4];
+	LHPoint                 PointPoint;
+	int                     PointTime;
+	int                     DestroyTime;
+	int                     KissTime;
+	int                     KickTime;
+	bool32_t                IsAnimationTimeModified;
+	TattooInfo*             TattooOverride;
+	LHPoint                 ArenaCentre;
+	float                   ArenaRadius;
+	float                   FightHealth;
+	float                   FightStamina;
+	float                   field_0x4ab0;
+	int                     field_0x4ab4;
+	int                     field_0x4ab8;
+	int                     MaxFightQueueSize;
+	int                     FightQueueSize;
+	uint32_t                FightQueue[12];
+	uint32_t                FightQueueTimes[12];
+	bool                    field_0x4b24;
+	uint8_t                 field_0x4b25[0x3];
+	int                     field_0x4b28;
+	int                     field_0x4b2c;
+	int                     NumFightIntersections;
+	long                    FightIntersectionTypes[LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS];
+	uint32_t                FightIntersectionAges[LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS];
+	int                     FightIntersectionFrames[LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS];
+	MeshIntersect           FightIntersectionMeshes[LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS];
+	LHPoint                 FightIntersectionLocalPositions[LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS];
+	LHPoint                 FightIntersectionPositions[LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS];
+	LHPoint                 AttackPositions[12];
+	DestructionBone         DestructionBones[12];
+	int                     field_0x5044;
+	LHPoint                 AttackVelocities[12];
+	int                     AttackHitTimes[12];
+	int                     AttackBones[12];
+	int                     AttackCutTypes[12];
+	LHPoint                 field_0x5168;
+	LHMatrix*               PreviousBuffer;
+	LHMatrix*               SafeBuffer0;
+	LHMatrix*               WorkBuffer;
+	LHMatrix*               SafeBuffer1;
+	LH3DCreatureDamage*     Damage;
+	int                     field_0x5188;
+	int                     TurningCompleted;
+	int                     field_0x5190;
+	uint8_t                 field_0x5194[0x4];
+	RPFollow*               RpFollow; /* 0x5198 */
+	int                     field_0x519c;
+	uint8_t                 field_0x51a0[0x14];
+	int                     field_0x51b4;
+	long                    HeadBone;
+	long                    field_0x51bc;
+	long                    BellyBone;
+	long                    RightArmpit;
+	long                    RightHand;
+	long                    RightFoot;
+	long                    GrowBone;
+	long                    HeadGrowBone;
+	long                    Anus;
+	bool32_t                BuffersInitialised;
+	int                     ImpactTime;
+	int                     field_0x51e4;
+	LH3D_CREATURE_DRAW_MODE DrawMode;
+	bool32_t                InHand;
+	long*                   MirrorBones;
+	LH3DMesh*               field_0x51f4;
+	int                     DanceAnimSpeeds[7];
+	int                     field_0x5214;
+	bool32_t                SafeBufferLocked;
+	int                     field_0x521c;
+	CAnim*                  TurnAnim;
+	float                   Radius2D;
+	float                   BodyRadius;
+	int                     ReverseAnim;
+	bool32_t                UseLeftHand;
+	int                     field_0x5234;
+	int                     field_0x5238;
+	int                     field_0x523c;
+	float                   EventualHeading;
+	bool32_t                KickPositionValid;
+	bool32_t                CatchPositionsValid;
+	bool32_t                PickUpPositionsValid;
+	bool32_t                PickUpFromHandPositionValid;
+	bool32_t                DestructionPositionsValid;
+	bool32_t                ThrowPositionsValid;
+	bool32_t                KissPositionsValid;
+	bool32_t                RemovePositionsValid;
+	bool32_t                FightPositionsValid;
+	int                     field_0x5268;
+	bool32_t                InHandInteraction;
+	bool32_t                SafeBufferSelector;
+	bool32_t                BoundingSphereValid;
+	LHPoint                 BoundingSphereCentre;
+	float                   BoundingSphereRadius;
+	LH_AudioBank*           SoundBank;
+	LH3DCreature*           FightCreature;
+	int                     field_0x5290[5];
+	int                     FightMove;
+	MeshIntersect           BloodIntersections[8];
+	int                     field_0x53e8[8];
+	MeshIntersect           LipIntersect;
+	bool32_t                HasLipIntersect;
+	MeshIntersect           VomIntersect;
+	bool32_t                HasVomIntersect;
+	int                     EyeState;
+	float                   EyeLidLevel;
+	int                     BlinkTimer;
+	int                     BlinkPeriod;
+	int                     BlinkPhase;
+	float                   EyeScale;
+	MeshIntersect           EyeIntersects[4];
+	bool32_t                HasEyeIntersect[4];
+	float                   EyeNormalOffset[4];
+	Zoomer3d                field_0x5538[2];
+	float                   EyeLidWideAngle[3];
+	float                   EyeLidClosedAngle[3];
+	float                   EyeLidOpenAngle[3];
+	LH3DCreatureTattoo      TattooPositions[LH3D_CREATURE_NUM_TATTOOS];
+	int                     TattooSlotUsed[LH3D_CREATURE_NUM_TATTOOS];
+	int                     TattooFlip[LH3D_CREATURE_NUM_TATTOOS];
+	int                     TattooRotate[LH3D_CREATURE_NUM_TATTOOS];
+	float                   TattooScale[LH3D_CREATURE_NUM_TATTOOS];
+	int                     field_0x571c;
+	LHPoint                 ThrowTarget;
+	float                   ThrowGivenTime;
+	int                     field_0x5730;
+	int                     ConcurrentActionTime;
+	int                     ConcurrentAction;
+	int                     IdleActionTimer;
+	bool32_t                IdleActionDone;
+	int                     RPLookPointTimer;
+	LHPoint                 RPLookPoint;
+	char                    FileName[32];
+	char                    SoundBankName[32];
+	bool32_t                HandOrientation;
+	int                     field_0x5798;
+	FIGHT_CONTROL_AI        AutoFightStatus;
+	int                     field_0x57a0;
+#ifdef VERSION_BW1WCI
+	LHPoint BraceletPos;
+#endif
+	CollideBox*      Boite;
+	int              field_0x57a8;
+	PhysOb*          PhysicsOb;
+	HandGlows*       Glows;
+	CameraExclusion* CameraExclusionDome;
+#ifdef VERSION_BW1WCI
+	CreatureSpeedCopies* SpeedCopies;
+	uint8_t              ci_field_0x581c[0x10];
+#endif
 
 	// Override methods
 
 	// BW1W120 004803d0 BW1M119 01201a70
-	virtual void SetAnimTime(int time, int anim);
+	virtual void SetAnimTime(long anim, long time);
 	// BW1W120 004eac90 BW1M119 01278470
 	virtual uint32_t LoadBase(char* path);
 	// BW1W120 00480530 BW1M119 012018c0
@@ -353,7 +481,7 @@ public:
 	// BW1W120 0048e1c0 BW1M119 011eee90
 	virtual uint32_t AddForDrawing();
 	// BW1W120 004eb430 BW1M119 012776d0
-	virtual uint32_t LoadBinary(char* filename, int param_1);
+	virtual uint32_t LoadBinary(char* filename, bool32_t start_creation);
 	// BW1W120 004ed640 BW1M119 012751a0
 	virtual uint32_t SaveBinary(char* filename);
 
@@ -405,6 +533,10 @@ public:
 	void GetBoundingSphere(LHPoint& centre, float& radius);
 	// BW1W120 0047fa20 BW1M119 01202760
 	void SetRequiredSpeed(float speed);
+	// BW1W120 inlined BW1M119 inlined
+	float GetRequiredSpeed() { return RequiredSpeed; }
+	// BW1W120 inlined BW1M119 inlined
+	float GetBodyRadius() { return BodyRadius; }
 	// BW1W120 0047fa80 BW1M119 012026e0
 	float GetMass();
 	// BW1W120 0047fac0 BW1M119 01202510
@@ -529,6 +661,36 @@ public:
 	bool32_t StartKissing(LH3DCreature* other);
 	// BW1W120 004845f0 BW1M119 011fb9f0
 	bool32_t EndFighting();
+#ifdef VERSION_BW1WCI
+	// BW1WCI 0049a0e0 BW1MCI119 012088f0
+	void StartFadeOutAntiVisualShield();
+	// BW1WCI 0049a030 BW1MCI119 01208a30
+	void AddAntiVisualShield(bool32_t deflect);
+	// BW1WCI 0049a130 BW1MCI119 012087c0
+	void Talk(int sample, LH_AudioBank* bank);
+	// BW1WCI inlined BW1MCI119 inlined
+	void SetSpeedCopiesActive(bool32_t active)
+	{
+		if (active)
+		{
+			if (SpeedCopies == NULL)
+			{
+				SpeedCopies = NEW(1021) CreatureSpeedCopies;
+				SpeedCopies->SetC3D(this);
+			}
+			SpeedCopies->Active = true;
+		}
+		else if (SpeedCopies != NULL)
+		{
+			SpeedCopies->Active = false;
+			if (SpeedCopies->NumFrames == 0)
+			{
+				delete SpeedCopies;
+				SpeedCopies = NULL;
+			}
+		}
+	}
+#endif
 	// BW1W120 004846e0 BW1M119 011fb8d0
 	bool32_t StartFightAction(long action, float param_2);
 	// BW1W120 00484790 BW1M119 011fb6e0
@@ -620,9 +782,9 @@ public:
 	// BW1W120 0048a3d0 BW1M119 011f4070
 	void DecFightQueueSize();
 	// BW1W120 0048a420 BW1M119 011f3f60
-	void AddFightIntersection(long param_1, MeshIntersect& intersect);
+	void AddFightIntersection(long type, MeshIntersect& intersect);
 	// BW1W120 0048a490 BW1M119 011f3e80
-	void AddFightIntersection(LHPoint& param_1, LHPoint& param_2);
+	void AddFightIntersection(LHPoint& position, LHPoint& local_position);
 	// BW1W120 0048a580 BW1M119 011f3cb0
 	bool IsBlocking();
 	// BW1W120 0048a5e0 BW1M119 011f2b30
@@ -670,7 +832,8 @@ public:
 	// BW1W120 0048dab0 BW1M119 011ef5d0
 	void GetRelativePosition(LHPoint& pos, LHPoint* result);
 	// BW1W120 0048dc70 BW1M119 011ef3f0
-	void GetMultipliers(float* param_1, float* param_2, float* param_3, LHPoint& pos, long param_5, int param_6);
+	void GetMultipliers(float* back_blend, float* front_blend, float* depth_blend, LHPoint& pos, long state,
+	                    int mirror);
 	// BW1W120 0048dd70 BW1M119 011eefb0
 	void DrawFightSparkles();
 	// BW1W120 0048e260 BW1M119 011edf50
@@ -774,8 +937,16 @@ public:
 
 	// Defined in CreatureMorph.cpp
 
+	// BW1W120 004eadd0 BW1M119 null
+	bool32_t LoadSkin(char* name);
+	// BW1W120 004eb140 BW1M119 null
+	bool32_t SaveSkin(char* name);
+	// BW1W120 004ec0c0 BW1M119 01276f00
+	void ApplyYoungOldToBuffer(LHMatrix* buffer, float head_scale, float feet_scale, float grow_scale);
+	// BW1W120 004ec510 BW1M119 inlined
+	float GetExtraGrowScale();
 	// BW1W120 004ed250 BW1M119 01275c80
-	void AddFootstepPuffs(long param_1);
+	void AddFootstepPuffs(long count);
 	// BW1W120 004ee900 BW1M119 012741c0
 	void ValidateCatchPositions();
 	// BW1W120 004ee530 BW1M119 012745f0
@@ -815,15 +986,29 @@ public:
 	float GetEventualHeading() { return EventualHeading; }
 	// Defined (inline) in Creature3D.cpp, between GetVomPoint and FillHeldObjectMatrix.
 	// BW1W120 inlined BW1M119 011edc40
-	inline long GetLeftHand();
+	long GetLeftHand() { return GetMirrorBone(RightHand); }
 	// BW1W120 inlined BW1M119 011fc2f0
 	float GetStandardBreathTime() { return 5.0f / (1.0f / (float)sqrt(Size1)); }
+	// BW1W120 inlined BW1M119 011dd1a0
+	float GetFastBreathTime() { return 3.0f / (1.0f / (float)sqrt(Size1)); }
+	// BW1W120 inlined BW1M119 011dd250
+	float GetVeryFastBreathTime() { return 1.4f / (1.0f / (float)sqrt(Size1)); }
 	// BW1W120 inlined BW1M119 011ec4b0
 	inline float GetBreathTime();
 	// BW1W120 inlined BW1M119 inlined
-	float GetRequiredBreathTime() { return field_0x4990; }
+	float GetRequiredBreathTime() { return RequiredBreathTime; }
+	// BW1W120 inlined BW1M119 0128e640
+	long GetRightHand() { return RightHand; }
+	// BW1W120 inlined BW1M119 01341a10
+	long GetHeadBone() { return HeadBone; }
+	// BW1W120 inlined BW1M119 0136ff60
+	long GetHeadGrowBone() { return HeadGrowBone; }
+	// BW1W120 inlined BW1M119 014f6090
+	long GetBellyBone() { return BellyBone; }
 };
-#ifndef VERSION_BW1WCI
+#ifdef VERSION_BW1WCI
+static_assert(sizeof(LH3DCreature) == 0x582c, "LH3DCreature size is incorrect");
+#else
 static_assert(sizeof(LH3DCreature) == 0x57b8, "LH3DCreature size is incorrect");
 #endif
 

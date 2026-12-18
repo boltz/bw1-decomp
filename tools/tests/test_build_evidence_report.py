@@ -107,12 +107,17 @@ class ParallelReviewTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         early = yaml.load((root / ".github/workflows/automatic-review.yml").read_text(), Loader=yaml.BaseLoader)
         later = yaml.load((root / ".github/workflows/build-evidence-report.yml").read_text(), Loader=yaml.BaseLoader)
-        self.assertIn("pull_request_target", early["on"])
+        self.assertEqual(early["on"]["pull_request"]["types"], ["opened", "synchronize", "reopened", "ready_for_review"])
+        self.assertNotIn("pull_request_target", early["on"])
+        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", early["jobs"]["review"]["if"])
+        self.assertIn("!github.event.pull_request.draft", early["jobs"]["review"]["if"])
         self.assertNotIn("workflow_run", early["on"])
         self.assertEqual(later["on"]["workflow_run"]["workflows"], ["Build"])
-        for workflow in (early, later):
+        for workflow, ref in ((early, "refs/heads/${{ github.event.repository.default_branch }}"),
+                              (later, "${{ github.workflow_sha }}")):
             self.assertNotIn("needs", workflow["jobs"]["review"])
             checkout = workflow["jobs"]["review"]["steps"][0]
-            self.assertEqual(checkout["with"]["ref"], "${{ github.workflow_sha }}")
+            self.assertEqual(checkout["with"]["ref"], ref)
+            self.assertEqual(checkout["with"]["persist-credentials"], "false")
         self.assertFalse(any("binary evidence" in step.get("name", "").lower()
                              for step in early["jobs"]["review"]["steps"]))

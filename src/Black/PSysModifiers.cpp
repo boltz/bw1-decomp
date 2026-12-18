@@ -1,13 +1,12 @@
 #include <math.h> /* For log */
 
-#include <Lionhead/LH3DLib/development/LHPoint.h>
+#include "ParticleConstants.h"
 
-static const LHPoint ModifierZeroPoint(0.0f, 0.0f, 0.0f);
-static const float   OneOverMaxAlpha = 1.0f / 255.0f;
+static const float OneOverMaxAlpha = 1.0f / 255.0f;
 
 #include "GameTimeConstants.h"
 
-static float OneOverLogHalf = 1.0f / (float)log(0.5);
+#include "HalfLifeConstants.h"
 
 #include "PSysModifiers.h"
 
@@ -35,14 +34,6 @@ static float OneOverLogHalf = 1.0f / (float)log(0.5);
 #include "SpellEventInfo.h"  /* For struct SpellEventInfo */
 
 #include <windows.h> /* For max, min */
-
-#if defined(VERSION_BW1W100)
-#define PSYS_MODIFIERS_FILE "C:\\dev\\black\\PSysModifiers.cpp"
-#elif defined(VERSION_BW1W110)
-#define PSYS_MODIFIERS_FILE "C:\\dev\\Black\\PSysModifiers.cpp"
-#else
-#define PSYS_MODIFIERS_FILE "C:\\dev\\MP\\Black\\PSysModifiers.cpp"
-#endif
 
 float FloatProvider_ParentAtomScale::GetValueForCollection(AtomCollection* collection)
 {
@@ -202,11 +193,11 @@ bool CreateRule_GameObjectRef::ModifyAtomCollection(AtomCollection* collection) 
 			core->SetAlpha((uint8_t)Alpha);
 			if (DoShower)
 			{
-				core->Particle = new (PSYS_MODIFIERS_FILE, 233) RenderParticleGoldenShower(object);
+				core->Particle = NEW(233) RenderParticleGoldenShower(object);
 			}
 			else
 			{
-				core->Particle = new (PSYS_MODIFIERS_FILE, 237) RenderParticleGameObjectRef(object);
+				core->Particle = NEW(237) RenderParticleGameObjectRef(object);
 			}
 			collection->InitNewAtom(core, NextGroups);
 		}
@@ -503,7 +494,7 @@ bool CreateWithInitialDirection::ModifyAtomCollection(AtomCollection* collection
 		core->Velocity = atomDirection;
 		if (manager->NetUnsafeIsMyInterfaceCasting())
 		{
-			core->SetDrawOffset(new (PSYS_MODIFIERS_FILE, 660) DrawOffsetDecay(manager->GetNetUnsafePos() - startPos));
+			core->SetDrawOffset(NEW(660) DrawOffsetDecay(manager->GetNetUnsafePos() - startPos));
 		}
 		core->StartSound(sound);
 	}
@@ -787,7 +778,7 @@ void UR_FollowCastPosn::ModifyAtomCore(AtomCore* core) const
 		core->Collection->InterpolateDrawPos = false;
 		if (core->Offset == NULL)
 		{
-			core->SetDrawOffset(new (PSYS_MODIFIERS_FILE, 1020) DrawOffsetLT);
+			core->SetDrawOffset(NEW(1020) DrawOffsetLT);
 		}
 		if (core->Offset)
 		{
@@ -883,7 +874,7 @@ bool UR_HandSprinkle::ModifyAtomCollection(AtomCollection* collection) const
 		{
 			if (core->Offset == NULL)
 			{
-				core->SetDrawOffset(new (PSYS_MODIFIERS_FILE, 1130) DrawOffsetLT());
+				core->SetDrawOffset(NEW(1130) DrawOffsetLT());
 			}
 			if (core->Offset)
 			{
@@ -1181,7 +1172,7 @@ bool LightningForkFlicker::ModifyAtomCollection(AtomCollection* collection) cons
 	if (collection->Manager->GetAge() > data->NextFlickerTime)
 	{
 		long index = PSysManager::PSysRand(LIGHTNING_FORK_FLICKER_NUM_ALPHAS);
-		index = index > 0 ? min(index, LIGHTNING_FORK_FLICKER_NUM_ALPHAS - 1) : 0;
+		index = CLAMPED(index, 0, LIGHTNING_FORK_FLICKER_NUM_ALPHAS - 1);
 		uint8_t alpha = LightningForkFlickerAlphas[index];
 		data->NextFlickerTime = collection->Manager->GetAge() + PSysManager::PSysFloatRand(1.0f) / FlickerFreq;
 		for (GJDoubleLinkList<AtomCore>::Iterator it(collection->Atoms); !it.IsFinished(); it++)
@@ -2096,12 +2087,12 @@ void UR_Trail::UpdateTrail(AtomCollection* collection, CollectionData* data) con
 				core->SetAlpha(
 					(uint8_t)boundf(0.0f, maxAlpha * core->GetAlpha() * t * OneOverMaxAlpha, PSYS_MAX_ALPHA));
 			}
-			uint32_t specular = parent->Specular.GetColor();
+			uint32_t specular = parent->Specular;
 			uint8_t  brightness = (uint8_t)(t * PSYS_MAX_ALPHA);
-			*(uint32_t*)&core->Specular = ((((specular >> 24) * brightness) >> 8) << 24) |
-			                              (((((specular >> 16) & 0xff) * brightness) >> 8) << 16) |
-			                              (((((specular >> 8) & 0xff) * brightness) >> 8) << 8) |
-			                              (((specular & 0xff) * brightness) >> 8);
+			core->Specular = ((((specular >> 24) * brightness) >> 8) << 24) |
+			                 (((((specular >> 16) & 0xff) * brightness) >> 8) << 16) |
+			                 (((((specular >> 8) & 0xff) * brightness) >> 8) << 8) |
+			                 (((specular & 0xff) * brightness) >> 8);
 			index++;
 		}
 	}
@@ -2822,7 +2813,7 @@ bool EmitterRuleLightningSprite::ModifyAtomCollection(AtomCollection* collection
 		AtomCore* parent = collection->ParentAtom;
 		if (parent)
 		{
-			parent->Specular = colour;
+			parent->Specular = colour.GetColor();
 		}
 	}
 	return true;
@@ -2982,7 +2973,7 @@ bool UR_WillowWisp::ModifyAtomCollection(AtomCollection* collection) const
 			core->LocalPos = pos;
 			if (doDrawOffsets)
 			{
-				core->SetDrawOffset(new (PSYS_MODIFIERS_FILE, 3823) DrawOffsetDecay(manager->GetNetUnsafePos() - pos));
+				core->SetDrawOffset(NEW(3823) DrawOffsetDecay(manager->GetNetUnsafePos() - pos));
 			}
 			if (RandomiseInitOrientation)
 			{
@@ -2996,7 +2987,7 @@ bool UR_WillowWisp::ModifyAtomCollection(AtomCollection* collection) const
 			{
 				core->BaseScale *= parent->GetCombinedScale();
 			}
-			core->Flag0 = DrawOnFirstUpdate != false;
+			core->DrawOnFirstUpdate = DrawOnFirstUpdate != false;
 			core->StartSound(SoundEmission);
 		}
 	}

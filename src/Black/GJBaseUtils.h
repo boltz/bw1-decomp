@@ -31,6 +31,8 @@ public:
 		void DeAllocate(T* data, long count) { delete[] (char*)data; }
 		// BW1W120 00564900
 		void Construct(T* destination, const T& value) { new (destination) T(value); }
+		// BW1W120 0067d420
+		void Construct(T* destination) { new (destination) T; }
 	};
 
 	// Instantiations: BW1M119 01002fb0 (GTPointer<GameThing>), 01002f64 (LHPoint).
@@ -47,6 +49,22 @@ public:
 	// BW1W120 00564920
 	void Grow(long capacity);
 
+	// BW1W120 inlined BW1M119 013fa190
+	void SetSize(long size);
+	// BW1W120 0067d0e0 BW1M119 013fa2d0
+	void IncSizeTo(long size);
+	// BW1W120 0067d180 BW1M119 01002ee0
+	void DecSizeTo(long size);
+	// BW1W120 inlined BW1M119 013fa200
+	T* GetMemBuffer();
+	// BW1W120 inlined BW1M119 01486c90
+	long Find(const T& item, long start_index);
+	// BW1W120 inlined BW1M119 01487470
+	void RemoveAt(long index);
+	// Instantiations: BW1M119 014865c0 (long), 01486d30 (LHPoint).
+	// BW1W120 inlined
+	void FillWith(const T& value);
+
 	// BW1W120 inlined BW1M119 010348b0
 	long GetSize() const;
 	// BW1W120 inlined BW1M119 0101ced0
@@ -60,9 +78,11 @@ public:
 	long      GrowthIncrement;
 	Allocator MemoryAllocator;
 
+	// BW1W120 0069a250 BW1M119 inlined
+	GJVector& operator=(const GJVector& other);
+
 private:
 	GJVector(const GJVector&);
-	GJVector& operator=(const GJVector&);
 };
 
 // A fixed-size heap array. Unlike GJVector it constructs its entries with new[] and has no spare
@@ -154,6 +174,10 @@ public:
 	void InsertIntoList(T* item);
 	// BW1W120 inlined BW1M119 01014c70
 	void RemoveFromList(T* item);
+	// BW1W120 inlined BW1M119 01487040
+	T* FindUsingAddress(const T* item) const;
+	// BW1W120 inlined BW1M119 0148e800
+	void DeleteFromList(T* item);
 	// BW1W120 inlined BW1M119 01054460
 	T* Head() { return First; }
 	// BW1W120 inlined BW1M119 0108c1c0
@@ -172,9 +196,14 @@ public:
 	// BW1W120 inlined BW1M119 01342690
 	const T& GetValue() { return Value; }
 	// BW1W120 inlined BW1M119 013426e0
-	void Init(const T& value, float time_constant);
-	// BW1W120 inlined BW1M119 013427a0
-	void Update(float time, const T& value);
+	void Init(const T& value, float response)
+	{
+		Value = value;
+		TimeConstant = -10.0f * (float)log(1.0f - response);
+		Initialised = true;
+	}
+	// BW1W120 005b36f0 BW1M119 013425e0
+	void Update(float time, const T& value) { Value += (value - Value) * (1.0f - expf(-TimeConstant * time)); }
 
 	T     Value;
 	float TimeConstant;

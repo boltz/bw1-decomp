@@ -10,10 +10,17 @@
 #include "MobileWallHugInfo.h" /* For struct GMobileWallHugInfo */
 #include "InfoLoaders.h"       /* For INFO_DATA_BLOCK */
 
+#define AGE_TO_SCALE_ENTRIES 20
+
+struct AgeToScale
+{
+	float values[AGE_TO_SCALE_ENTRIES];
+};
+
 class GLivingInfo : public GMobileWallHugInfo
 {
 public:
-	uint32_t field_0x120;
+	uint32_t LivingType;
 	uint8_t  move_to_state;
 	float    life;
 	float    Strength;
@@ -28,8 +35,8 @@ public:
 	uint32_t MaxFlockingValue;
 
 	// TODO(#377): The original declared this class in Living.h.
-	INFO_DATA_BLOCK(field_0x120, MaxFlockingValue)
-	INFO_DERIVED_LOADERS(GMobileWallHugInfo, "Living.h", 197)
+	INFO_DATA_BLOCK(LivingType, MaxFlockingValue)
+	INFO_DERIVED_LOADERS(197, "Living.h", GMobileWallHugInfo)
 };
 
 #endif /* BW1_DECOMP_LIVING_INFO_INCLUDED_H */

@@ -6,8 +6,7 @@
 
 #include <chlasm/Enum.h> /* For enum PARTICLE_TYPE */
 
-#include "GameThing.h" /* For struct GameThingVftable */
-#include "PSysBase.h"  /* For struct PSysBase */
+#include "PSysBase.h" /* For struct PSysBase */
 
 // Forward Declares
 
@@ -22,7 +21,8 @@ class PSysInterface : public PSysBase
 public:
 	enum NET_GAME_TYPE
 	{
-		NET_GAME_TYPE_0 = 0x0,
+		NET_GAME_TYPE_LOCAL = 0x0,
+		NET_GAME_TYPE_GAME = 0x1,
 	};
 
 	// Override methods
@@ -33,11 +33,11 @@ public:
 	virtual ~PSysInterface() {}
 
 	// BW1W120 purecall BW1M119 purecall
-	virtual void Process(const PSysProcessInfo& info) = 0;
+	virtual uint32_t Process(const PSysProcessInfo& info) = 0;
 	// BW1W120 purecall BW1M119 purecall
-	virtual uint32_t Process(const PSysProcessInfo& info, unsigned long param_2) = 0;
+	virtual uint32_t Process(const PSysProcessInfo& info, unsigned long elapsed_milliseconds) = 0;
 	// BW1W120 purecall BW1M119 purecall
-	virtual void Draw(bool param_1) = 0;
+	virtual void Draw(bool draw_flag) = 0;
 	// BW1W120 purecall BW1M119 purecall
 	virtual void Draw(float interpolation, bool draw_flag) = 0;
 	// BW1W120 purecall BW1M119 purecall
@@ -64,8 +64,17 @@ public:
 	// Static methods
 
 	// BW1W120 0068e910 BW1M119 010052d0
-	static PSysInterface* Create(Spell* spell, PARTICLE_TYPE particle_type, const LHPoint& param_3,
-	                             const LHPoint& param_4, float param_5, NET_GAME_TYPE game_type);
+	static PSysInterface* Create(Spell* spell, PARTICLE_TYPE particle_type, const LHPoint& position,
+	                             const LHPoint& velocity, float strength, NET_GAME_TYPE game_type);
+
+	// BW1W120 00d4ebe4 BW1M119 01b4294c
+	static uint32_t PSysCheckSum;
+
+	enum PROCESS_RESULT
+	{
+		PROCESS_CONTINUE = 1,
+		PROCESS_FINISHED = 5,
+	};
 };
 
 #endif /* BW1_DECOMP_P_SYS_INTERFACE_INCLUDED_H */

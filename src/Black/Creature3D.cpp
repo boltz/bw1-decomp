@@ -9,7 +9,8 @@
 #include <Lionhead/LHLib/ver5.0/LHWin.h>                    /* For operator new(size_t, const char*, uint32_t) */
 #include <chlasm/CreatureSpec.h>                            /* For CREATURE_ANIMATIONS */
 #include <Lionhead/LH3DLib/development/Blob.h>              /* For DrawASparkle */
-#include <Lionhead/LH3DLib/development/Fish.h>              /* For FishRush */
+#include <Lionhead/LH3DLib/development/CollideBox.h>        /* For struct CollideBox */
+#include <LHALL/Released/Headers/LH3DDivers.h>              /* For FishRush */
 #include <Lionhead/LH3DLib/development/LH3DComplexObject.h> /* For LH3DComplexObject */
 #include <Lionhead/LH3DLib/development/LH3DMath.h>          /* For angle_correct, heading_from_direction_vector */
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>          /* For LH3DMesh */
@@ -19,9 +20,9 @@
 #include <Lionhead/LH3DLib/development/LH3DTech.h>          /* For LH3DTech::g_camera */
 #include <Lionhead/LH3DLib/development/LH3DVertex.h>        /* For LH3DVertex */
 #include <Lionhead/LH3DLib/development/LH3DWetFeet.h>       /* For LH3DWetFeet */
-#include <Lionhead/LHLib/ver5.0/RPFollow.h>                 /* For RPFollow */
-#include <Lionhead/LHLib/ver5.0/RPlan.h>                    /* For RPlan */
-#include <Lionhead/LHLib/ver5.0/Route.h>                    /* For Route */
+#include <Lionhead/LH3DLib/development/RPFollow.h>          /* For RPFollow */
+#include <Lionhead/LH3DLib/development/RPlan.h>             /* For RPlan */
+#include <Lionhead/LH3DLib/development/Route.h>             /* For Route */
 #include <Lionhead/LHLog/ver4.0/LHDebugStack.h>             /* For GetCurrentStackString */
 
 #include "ColourConstants.h"        /* For White */
@@ -73,6 +74,8 @@
 #include "TownCentre.h"
 #include "Utils.h"
 #include "ViscousLiquid.h"
+#include "PileFood.h"
+#include "MobileObject.h"
 
 // Size of a route-planner square in world units.
 const float RouteSquareSize = 80.0f;
@@ -99,15 +102,7 @@ inline float GCamera::GetDistance(const LHPoint& point)
 	return pos.GetDistance(point);
 }
 
-#if defined(VERSION_BW1W100)
-#define CREATURE_3D_FILE "C:\\dev\\black\\Creature3D.cpp"
-#elif defined(VERSION_BW1W110)
-#define CREATURE_3D_FILE "C:\\dev\\Black\\Creature3D.cpp"
-#else
-#define CREATURE_3D_FILE "C:\\dev\\MP\\Black\\Creature3D.cpp"
-#endif
-
-float global_fight_speed = 1.1f;
+float LH3DCreature::FightSpeed = 1.1f;
 
 static int     NumObjectsEncountered;
 static Object* ObjectsEncountered[16];
@@ -116,9 +111,9 @@ float LH3DCreature::GetFightMul()
 {
 	if (CurrentAnim >= 0x89 && CurrentAnim <= 0x8c)
 	{
-		return global_fight_speed * 0.9f;
+		return FightSpeed * 0.9f;
 	}
-	return global_fight_speed * 0.6f;
+	return FightSpeed * 0.6f;
 }
 
 void LH3DCreature::FollowerCallbackFunction(int creature, int event)
@@ -127,10 +122,10 @@ void LH3DCreature::FollowerCallbackFunction(int creature, int event)
 	{
 		switch (event)
 		{
-		case 0:
+		case RPFOLLOW_EVENT_FAILED:
 			((Creature*)creature)->CantFindRoute();
 			break;
-		case 3:
+		case RPFOLLOW_EVENT_NO_ROUTE:
 			((Creature*)creature)->CantFindRoute();
 			break;
 		}
@@ -180,7 +175,7 @@ float LH3DCreature::GetStopDist()
 	}
 	if (field_0x5190 == 5)
 	{
-		LHPoint* offset = (LHPoint*)((uint8_t*)Anim0x5220 + 0x10);
+		LHPoint* offset = (LHPoint*)((uint8_t*)TurnAnim + 0x10);
 		return Size2 * offset->GetNorme() - RpFollow->DistanceAlongNode;
 	}
 	return 0.0f;
@@ -191,7 +186,7 @@ void LH3DCreature::PrepareAnims(float param_1, float param_2)
 	switch (field_0x5190)
 	{
 	case 0: {
-		float   heading = RpFollow->field_0x64040;
+		float   heading = RpFollow->Heading;
 		LHPoint dest(sin(heading) * param_2, 0.0f, -cos(heading) * param_2);
 		dest.Add(position);
 		field_0x5190 = GetStartState(position, dest);
@@ -225,11 +220,10 @@ void AddToVectorOfMovingLiving(Living* living, float time, LHPoint* pos)
 	}
 }
 
-static LH3DColor     BruiseColours[3];
-static LH3DColor     BloodColours[3];
-static LH3DCreature* SparklingCreature;
-// Never written in this TU; when set, SetLookPoint ignores the INTERACTING guard.
-static bool32_t AlwaysSetLookPoint;
+static LH3DColor BruiseColours[3];
+static LH3DColor BloodColours[3];
+LH3DCreature*    LH3DCreature::SparklingCreature;
+bool32_t         AlwaysSetLookPoint;
 // fabricated name. Set when AddFightIntersection(long, MeshIntersect&) records a hit, cleared by
 // ValidateLastFightIntersection and ReceivedFightImpact3d. Interface.cpp and InterfaceAction.cpp write it too, so the
 // original has external linkage.
@@ -242,7 +236,7 @@ LH3DCreature::LH3DCreature(LH3DCreature& other, const LHPoint& pos, void* param_
 {
 	CameraExclusionDome = NULL;
 	creature = NULL;
-	RpFollow = new (CREATURE_3D_FILE, 465) RPFollow;
+	RpFollow = NEW(465) RPFollow;
 	field_0x571c = 0x10;
 	RpFollow->Init((int)creature, FollowerCallbackFunction, FollowerCallbackPrepareAnims, FollowerCallbackGetStopDist,
 	               field_0x571c);
@@ -252,21 +246,21 @@ LH3DCreature::LH3DCreature(LH3DCreature& other, const LHPoint& pos, void* param_
 	{
 		((uint32_t*)DynamicShadow->GetShadowInfo())[15] = 0;
 	}
-	Damage = new (CREATURE_3D_FILE, 474) LH3DCreatureDamage;
+	Damage = NEW(474) LH3DCreatureDamage;
 	*Damage = *other.Damage;
-	Anim0x5220 = NULL;
+	TurnAnim = NULL;
 	SoundBank = NULL;
 	BoundingSphereValid = false;
 	field_0x57a0 = 1;
 	strcpy(FileName, other.FileName);
-	LoadBinary(FileName, 0);
+	LoadBinary(FileName, false);
 	SetSize(other.Size1);
 	float value = other.GetThinFat();
-	ThinFat = value > -1.0f ? (value < 1.0f ? value : 1.0f) : -1.0f;
+	ThinFat = value > -1.0f ? (min(value, 1.0f)) : -1.0f;
 	value = other.GetWeakStrong();
-	WeakStrong = value > -1.0f ? (value < 1.0f ? value : 1.0f) : -1.0f;
+	WeakStrong = value > -1.0f ? (min(value, 1.0f)) : -1.0f;
 	value = other.GetEvilGood();
-	EvilGood = value > -1.0f ? (value < 1.0f ? value : 1.0f) : -1.0f;
+	EvilGood = value > -1.0f ? (min(value, 1.0f)) : -1.0f;
 	creature = NULL;
 }
 
@@ -274,7 +268,7 @@ LH3DCreature::LH3DCreature(Creature* creature, const LHPoint& pos, void* param_3
 {
 	CameraExclusionDome = NULL;
 	this->creature = creature;
-	RpFollow = new (CREATURE_3D_FILE, 502) RPFollow;
+	RpFollow = NEW(502) RPFollow;
 	field_0x571c = 0x10;
 	RpFollow->Init((int)creature, FollowerCallbackFunction, FollowerCallbackPrepareAnims, FollowerCallbackGetStopDist,
 	               field_0x571c);
@@ -284,8 +278,8 @@ LH3DCreature::LH3DCreature(Creature* creature, const LHPoint& pos, void* param_3
 	{
 		((uint32_t*)DynamicShadow->GetShadowInfo())[15] = 0;
 	}
-	Damage = new (CREATURE_3D_FILE, 511) LH3DCreatureDamage;
-	Anim0x5220 = NULL;
+	Damage = NEW(511) LH3DCreatureDamage;
+	TurnAnim = NULL;
 	SoundBank = NULL;
 	BoundingSphereValid = false;
 	field_0x57a0 = 0;
@@ -303,13 +297,13 @@ void LH3DCreature::GetBoundingSphere(LHPoint& centre, float& radius)
 		BoundingSphereCentre.SetNull();
 		LHMatrix* matrices = GetSafeBuffer();
 		int       i;
-		for (i = 0; i < field_0x47b8; i++)
+		for (i = 0; i < NumBoneMatrices; i++)
 		{
 			BoundingSphereCentre.Add(matrices[i].GetPos());
 		}
-		BoundingSphereCentre *= 1.0f / field_0x47b8;
+		BoundingSphereCentre *= 1.0f / NumBoneMatrices;
 		BoundingSphereRadius = 0.0f;
-		for (i = 0; i < field_0x47b8; i++)
+		for (i = 0; i < NumBoneMatrices; i++)
 		{
 			float distance = matrices[i].GetPos().GetDistance(BoundingSphereCentre);
 			if (distance > BoundingSphereRadius)
@@ -325,8 +319,8 @@ void LH3DCreature::GetBoundingSphere(LHPoint& centre, float& radius)
 
 void LH3DCreature::SetRequiredSpeed(float speed)
 {
-	RequiredSpeed = speed > 0.0f ? (speed < 1.0f ? speed : 1.0f) : 0.0f;
-	RpFollow->field_0x6403c = RequiredSpeed * RunSpeed * 1.1f;
+	RequiredSpeed = speed > 0.0f ? (min(speed, 1.0f)) : 0.0f;
+	RpFollow->MaxSpeed = RequiredSpeed * RunSpeed * 1.1f;
 }
 
 float LH3DCreature::GetMass()
@@ -394,7 +388,7 @@ void LH3DCreature::Init(LHPoint& pos, void* param_2)
 	IsAnimationTimeModified = false;
 	field_0x49a8 = 0.5f;
 	field_0x49a4 = 0.0f;
-	field_0x4a94 = 0;
+	TattooOverride = 0;
 	SparklingCreature = NULL;
 	MorphInit(pos, 0, param_2);
 	SetPos(pos);
@@ -412,20 +406,20 @@ void LH3DCreature::Init(LHPoint& pos, void* param_2)
 	LookPitchRate = 0;
 	LookRelativePitch = 0.0f;
 	field_0x4ab8 = (int)Const_8cf0a8;
-	field_0x4abc = 12;
-	field_0x4b30 = 0;
-	field_0x4ac0 = 0;
+	MaxFightQueueSize = 12;
+	NumFightIntersections = 0;
+	FightQueueSize = 0;
 	field_0x5188 = 0;
-	field_0x499c = 0;
+	IsBear = false;
 	MoveState = 0;
-	field_0x579c = 0;
+	AutoFightStatus = FIGHT_CONTROL_AI_NEVER;
 	field_0x5044 = 0;
-	field_0x5430 = 0;
-	field_0x545c = 0;
-	field_0x5464 = 0.0f;
+	HasLipIntersect = false;
+	HasVomIntersect = false;
+	EyeLidLevel = 0.0f;
 	field_0x4ab0 = 0.0f;
 	field_0x4ab4 = 0;
-	field_0x8c = 1.0f;
+	MeshSize = 1.0f;
 	SetSize(1.0f);
 	SetRequiredSpeed(0.6f);
 	field_0x51bc = 0;
@@ -435,16 +429,16 @@ void LH3DCreature::Init(LHPoint& pos, void* param_2)
 	RightFoot = 0;
 	RightHand = 0;
 	RightArmpit = 0;
-	field_0x51d0 = -1;
+	GrowBone = -1;
 	HeadGrowBone = -1;
-	field_0x5474 = 1.0f;
-	SafeBufferMemory0 = NULL;
+	EyeScale = 1.0f;
+	PreviousBuffer = NULL;
 	SafeBuffer0 = NULL;
-	SafeBufferMemory1 = NULL;
+	WorkBuffer = NULL;
 	SafeBuffer1 = NULL;
 	field_0x5190 = 0;
 	ReverseAnim = 0;
-	field_0x5230 = 0;
+	UseLeftHand = false;
 	field_0x5234 = 0;
 	field_0x5238 = 0;
 	field_0x523c = 0;
@@ -459,7 +453,7 @@ void LH3DCreature::Init(LHPoint& pos, void* param_2)
 	for (i = 0; i < 2; i++)
 	{
 		Forces[i].SetNull();
-		field_0x4888[i].SetNull();
+		ForceOffsets[i].SetNull();
 	}
 	ForceApplied = false;
 	LeashForce = 0.0f;
@@ -468,35 +462,35 @@ void LH3DCreature::Init(LHPoint& pos, void* param_2)
 	ThrowPosFlat.SetNull();
 	KissPositionA.SetNull();
 	KissPositionB.SetNull();
-	field_0x51dc = 0;
+	BuffersInitialised = false;
 	PutDownTime = 0;
 	ThrowTime = 0;
 	DestroyTime = 0;
 	PickUpTime = 0;
 	DiscardTime = 0;
 	EatTime = 0;
-	field_0x4a38 = 0;
-	field_0x4a3c = 0;
-	field_0x4a8c = 0;
-	field_0x4a80 = 0;
-	field_0x4a88 = 0;
+	PickUpFromHandTime = 0;
+	CatchTime = 0;
+	KickTime = 0;
+	PointTime = 0;
+	KissTime = 0;
 	TurningCompleted = 0;
-	field_0x51e8 = 1;
+	DrawMode = LH3D_CREATURE_DRAW_MODE_NORMAL;
 	for (i = 0; i < 7; i++)
 	{
 		DanceAnimSpeeds[i] = 1;
 	}
 	field_0x5214 = 0;
-	field_0x5218 = 0;
+	SafeBufferLocked = false;
 	RequiredHeading = 0.0f;
 	DiscardVelocity.SetNull();
 	DiscardPosition.SetNull();
 	for (i = 0; i < 12; i++)
 	{
-		field_0x4ec4[i].SetNull();
-		field_0x50d8[i] = 0;
-		field_0x5108[i] = 0;
-		field_0x5138[i] = 0;
+		AttackPositions[i].SetNull();
+		AttackHitTimes[i] = 0;
+		AttackBones[i] = 0;
+		AttackCutTypes[i] = 0;
 	}
 	ThrowYR = 0.0f;
 	ThrowYL = 0.0f;
@@ -509,33 +503,33 @@ void LH3DCreature::Init(LHPoint& pos, void* param_2)
 	CurrentAnim = 0;
 	for (i = 0; i < 4; i++)
 	{
-		field_0x5518[i] = 0;
-		field_0x5528[i] = 0;
+		HasEyeIntersect[i] = false;
+		EyeNormalOffset[i] = 0;
 		if (i < 2)
 		{
 			field_0x5538[i].SetPosition(LHPoint(0.0f, 0.0f, 1.0f));
 		}
 		if (i < 3)
 		{
-			field_0x5658[i] = 0;
-			field_0x5664[i] = 0;
-			field_0x5670[i] = 0;
+			EyeLidWideAngle[i] = 0;
+			EyeLidClosedAngle[i] = 0;
+			EyeLidOpenAngle[i] = 0;
 		}
 	}
 	for (i = 0; i < 8; i++)
 	{
-		field_0x569c[i] = 0;
-		field_0x56fc[i] = 0.5f;
-		field_0x56bc[i] = 0;
-		field_0x56dc[i] = 0;
+		TattooSlotUsed[i] = 0;
+		TattooScale[i] = 0.5f;
+		TattooFlip[i] = 0;
+		TattooRotate[i] = 0;
 	}
-	field_0x5460 = 2;
+	EyeState = LH3D_CREATURE_EYE_STATE_OPEN;
 	Boite = NULL;
 	field_0x57a8 = 0;
-	field_0x57ac = 0;
-	field_0x5468 = 1000;
-	field_0x546c = 5000;
-	field_0x5470 = 0;
+	PhysicsOb = NULL;
+	BlinkTimer = 1000;
+	BlinkPeriod = 5000;
+	BlinkPhase = 0;
 	field_0x5168.SetNull();
 	ImpactTime = 0;
 	field_0x51b4 = 0;
@@ -560,18 +554,18 @@ void LH3DCreature::Init(LHPoint& pos, void* param_2)
 	field_0x5798 = 0;
 	field_0x5268 = 0;
 	field_0x5730 = 0;
-	field_0x5738 = 0;
-	field_0x5734 = 0;
-	field_0x485c = 47.12389f;
+	ConcurrentAction = 0;
+	ConcurrentActionTime = 0;
+	BaseLookTurnRate = PI_F * 15.0f;
 	ResetMorphAnims();
-	field_0x51ec = 0;
+	InHand = false;
 	RPLookPointTimer = 0;
 	IdleActionDone = false;
 	IdleActionTimer = 0;
 	RPLookPoint.SetNull();
-	field_0x5794 = 1;
-	field_0x4aac = 1.0f;
-	field_0x4aa8 = 1.0f;
+	HandOrientation = true;
+	FightStamina = 1.0f;
+	FightHealth = 1.0f;
 }
 
 LH3DCreature::~LH3DCreature()
@@ -581,17 +575,17 @@ LH3DCreature::~LH3DCreature()
 		CameraExclusion::Remove(CameraExclusionDome);
 		CameraExclusionDome = NULL;
 	}
-	if (SafeBufferMemory0)
+	if (PreviousBuffer)
 	{
-		delete SafeBufferMemory0;
+		delete PreviousBuffer;
 	}
 	if (SafeBuffer0)
 	{
 		delete SafeBuffer0;
 	}
-	if (SafeBufferMemory1)
+	if (WorkBuffer)
 	{
-		delete SafeBufferMemory1;
+		delete WorkBuffer;
 	}
 	if (SafeBuffer1)
 	{
@@ -610,7 +604,7 @@ LH3DCreature::~LH3DCreature()
 		delete Boite;
 	}
 	delete Damage;
-	if (file.opened)
+	if (file.OpenFlag)
 	{
 		file.CloseSegment();
 		file.Close();
@@ -620,7 +614,7 @@ LH3DCreature::~LH3DCreature()
 		GGlobal::Global.audio->BankRelease(SoundBank);
 	}
 	delete RpFollow;
-	delete Anim0x5220;
+	delete TurnAnim;
 	if (Glows)
 	{
 		Glows->Release();
@@ -629,7 +623,7 @@ LH3DCreature::~LH3DCreature()
 
 void LH3DCreature::ReduceFightHealth(float amount)
 {
-	field_0x4aa8 -= amount;
+	FightHealth -= amount;
 }
 
 void LH3DCreature::StartUnknownAction6A()
@@ -639,7 +633,7 @@ void LH3DCreature::StartUnknownAction6A()
 	StateSet(0x1e);
 }
 
-void LH3DCreature::SetAnimTime(int anim, int time)
+void LH3DCreature::SetAnimTime(long anim, long time)
 {
 	int i;
 	switch (anim)
@@ -691,16 +685,16 @@ void LH3DCreature::SetSize(float size)
 	float half = size * 0.5f;
 	float a = 1.6f - half * 0.85f;
 	float b = half * 1.75f + 0.25f;
-	Size1 = size > 0.05f ? (size < 4.0f ? size : 4.0f) : 0.05f;
-	Size2 = GetStandingHeight() / field_0x8c;
+	Size1 = size > 0.05f ? (min(size, 4.0f)) : 0.05f;
+	Size2 = GetStandingHeight() / MeshSize;
 	WalkSpeed = b * 8.0f;
 	RunSpeed = b * 20.0f;
 	CurrentSpeed = min(RunSpeed, CurrentSpeed);
 	Acceleration = 12.0f;
-	field_0x4858 = a * field_0x485c;
+	LookTurnRate = a * BaseLookTurnRate;
 	BodyTurnAccel = a * 3.1415927f;
-	field_0x498c = field_0x4990 = 5.0f / (1.0f / (float)sqrt(Size1));
-	field_0x5228 = Size2 * field_0x5224;
+	BreathTime = RequiredBreathTime = 5.0f / (1.0f / (float)sqrt(Size1));
+	BodyRadius = Size2 * Radius2D;
 	if (creature && creature->GetPlayer())
 	{
 		for (GInterfaceStatus* status = creature->GetPlayer()->GetNextInterfaceStatus(NULL); status;
@@ -731,7 +725,7 @@ void LH3DCreature::DisconnectFromGame(long param_1)
 	{
 		StartIndividualAction(param_1);
 	}
-	memcpy(SafeBuffer1, SafeBuffer0, field_0x47b8 * sizeof(LHMatrix));
+	memcpy(SafeBuffer1, SafeBuffer0, NumBoneMatrices * sizeof(LHMatrix));
 }
 
 void LH3DCreature::ReconnectToGame()
@@ -820,9 +814,9 @@ float LH3DCreature::GetNavRadius()
 {
 	if (creature && !creature->Trapped)
 	{
-		return creature->physical->Size / Size1 * field_0x5228;
+		return creature->physical->Size / Size1 * BodyRadius;
 	}
-	return field_0x5228;
+	return BodyRadius;
 }
 
 bool32_t LH3DCreature::IsPhysicsObject(Object* object)
@@ -837,7 +831,7 @@ bool32_t LH3DCreature::StartCatching(Object* object)
 	{
 		return false;
 	}
-	if (field_0x51ec || IsPerformingBodyAction())
+	if (InHand || IsPerformingBodyAction())
 	{
 		return false;
 	}
@@ -882,7 +876,7 @@ bool32_t LH3DCreature::StartKickingAction(Object* object)
 
 void LH3DCreature::SetField5218(long value)
 {
-	field_0x5218 = value;
+	SafeBufferLocked = value;
 }
 
 bool32_t LH3DCreature::StartFacialAction(long action, long time)
@@ -998,7 +992,7 @@ bool32_t LH3DCreature::StartPickUpFromHandAction(Object* object)
 	}
 	ActionObject = object;
 	CycleTime[0] = 0;
-	ReverseAnim = field_0x5794 == 0;
+	ReverseAnim = HandOrientation == false;
 	StateSet(0xf);
 	return true;
 }
@@ -1094,7 +1088,7 @@ long LH3DCreature::FindMirrorBone(long bone)
 	LHPoint   pos(matrices[bone]._41, matrices[bone]._42, matrices[bone]._43);
 	long      mirror = -1;
 	float     best = 100.0f;
-	for (long i = 0; i < field_0x47b8; i++)
+	for (long i = 0; i < NumBoneMatrices; i++)
 	{
 		LHPoint mirrored(-matrices[i]._41, matrices[i]._42, matrices[i]._43);
 		float   distance = mirrored.GetDistance(pos);
@@ -1148,7 +1142,7 @@ void LH3DCreature::AddEvilGoodSparkles()
 			float         y = (int)(GRand::LocalRand(101) - 50) * 0.02f;
 			float         z = (int)(GRand::LocalRand(101) - 50) * 0.02f;
 			float         scale = GetStandingHeight() * 0.05f;
-			LHMatrix*     matrix = &SafeBuffer0[GRand::LocalRand(field_0x47b8)];
+			LHMatrix*     matrix = &SafeBuffer0[GRand::LocalRand(NumBoneMatrices)];
 			LHPoint       pos(matrix->_41 + x * scale, matrix->_42 + y * scale, matrix->_43 + z * scale);
 			unsigned long alpha = (unsigned long)(EvilGood * 32.0f) << 24;
 			switch (GRand::LocalRand(6))
@@ -1191,7 +1185,7 @@ void LH3DCreature::AddEvilGoodSparkles()
 			float     y = (int)(GRand::LocalRand(101) - 50) * 0.02f;
 			float     z = (int)(GRand::LocalRand(101) - 50) * 0.02f;
 			float     scale = GetStandingHeight() * 0.05f;
-			LHMatrix* matrix = &SafeBuffer0[GRand::LocalRand(field_0x47b8)];
+			LHMatrix* matrix = &SafeBuffer0[GRand::LocalRand(NumBoneMatrices)];
 			LHPoint   pos(matrix->_41 + x * scale, matrix->_42 + y * scale, matrix->_43 + z * scale);
 			switch (GRand::LocalRand(6))
 			{
@@ -1393,7 +1387,7 @@ bool32_t DoesPosIntersectAnyVertices(const LHPoint& pos, float radius, Object* o
 	for (int i = 0; i < numSubmeshes; i++)
 	{
 		LH3DSubMesh* submesh = mesh->submeshes[i];
-		if (submesh->flags_ & 0x20000000)
+		if (submesh->Lod & LH3D_MESH_LOD_NEAR)
 		{
 			// TODO: NumPrimitives is compared signed (jl here, cmpw on Mac); its uint32_t declaration is probably wrong.
 			for (int j = 0; j < (int)submesh->NumPrimitives; j++)
@@ -1437,13 +1431,13 @@ void LH3DCreature::UpdateTime(int time)
 	{
 		AnimTimeInc *= 2;
 	}
-	if (LastFightIntersectionPending && field_0x4b30)
+	if (LastFightIntersectionPending && NumFightIntersections)
 	{
-		long last = field_0x4b30 - 1;
-		field_0x4b64[last] += IntTimeInc;
-		if (field_0x4b64[last] > 1200)
+		long last = NumFightIntersections - 1;
+		FightIntersectionAges[last] += IntTimeInc;
+		if (FightIntersectionAges[last] > 1200)
 		{
-			field_0x4b64[last] = 1200;
+			FightIntersectionAges[last] = 1200;
 		}
 	}
 	if (FightCreature && creature && creature == GGame::g_game->MyPlayer()->GetCreature())
@@ -1451,16 +1445,19 @@ void LH3DCreature::UpdateTime(int time)
 		LHMatrix rotation;
 		rotation.SetRotationY(Heading);
 		rotation.SetTranslateOnly(position);
-		for (int i = 0; i < field_0x4b30; i++)
+		for (int i = 0; i < NumFightIntersections; i++)
 		{
-			if (field_0x4b34[i] == 2)
+			if (FightIntersectionTypes[i] == 2)
 			{
 				// Written out: LHMatrix::operator* leaves a `+ 0.0` for the known-zero _21/_23 entries and copies through
 				// a temporary, which the target does not do.
-				LHPoint& p = field_0x4da4[i];
-				field_0x4e34[i].x = p.z * rotation.m[6] + p.y * rotation.m[3] + p.x * rotation.m[0] + rotation.m[9];
-				field_0x4e34[i].y = p.z * rotation.m[7] + p.y * rotation.m[4] + p.x * rotation.m[1] + rotation.m[10];
-				field_0x4e34[i].z = p.z * rotation.m[8] + p.y * rotation.m[5] + p.x * rotation.m[2] + rotation.m[11];
+				LHPoint& p = FightIntersectionLocalPositions[i];
+				FightIntersectionPositions[i].x =
+					p.z * rotation.m[6] + p.y * rotation.m[3] + p.x * rotation.m[0] + rotation.m[9];
+				FightIntersectionPositions[i].y =
+					p.z * rotation.m[7] + p.y * rotation.m[4] + p.x * rotation.m[1] + rotation.m[10];
+				FightIntersectionPositions[i].z =
+					p.z * rotation.m[8] + p.y * rotation.m[5] + p.x * rotation.m[2] + rotation.m[11];
 			}
 		}
 	}
@@ -1469,22 +1466,22 @@ void LH3DCreature::UpdateTime(int time)
 	field_0x5268 = 0;
 	AddEvilGoodSparkles();
 	UpdateBlood();
-	field_0x5468 -= IntTimeInc;
-	if (field_0x5468 <= 0)
+	BlinkTimer -= IntTimeInc;
+	if (BlinkTimer <= 0)
 	{
-		switch (field_0x5470)
+		switch (BlinkPhase)
 		{
 		case 0:
-			field_0x5470 = 1;
-			field_0x5468 = 200;
+			BlinkPhase = 1;
+			BlinkTimer = 200;
 			break;
 		case 1:
-			field_0x5470 = 2;
-			field_0x5468 = 200;
+			BlinkPhase = 2;
+			BlinkTimer = 200;
 			break;
 		case 2:
-			field_0x5470 = 0;
-			field_0x5468 = GRand::LocalRand(field_0x546c) + (field_0x546c >> 1);
+			BlinkPhase = 0;
+			BlinkTimer = GRand::LocalRand(BlinkPeriod) + (BlinkPeriod >> 1);
 			break;
 		}
 	}
@@ -1533,7 +1530,7 @@ void LH3DCreature::UpdateTime(int time)
 			for (int j = 0; j < 10; j++)
 			{
 				LHPoint force = field_0x48a0;
-				force.Add(field_0x4888[i] * stiffness);
+				force.Add(ForceOffsets[i] * stiffness);
 				float lengthSq = Forces[i].GetNormeSq();
 				if (lengthSq > 36.0f)
 				{
@@ -1541,9 +1538,9 @@ void LH3DCreature::UpdateTime(int time)
 				}
 				force -= Forces[i] * damping;
 				Forces[i].Add(force * accel);
-				field_0x4888[i].Add(Forces[i] * dt);
+				ForceOffsets[i].Add(Forces[i] * dt);
 			}
-			if (field_0x4888[i].GetNorme() > 0.05f || Forces[i].GetNorme() > 0.05f)
+			if (ForceOffsets[i].GetNorme() > 0.05f || Forces[i].GetNorme() > 0.05f)
 			{
 				settled = false;
 			}
@@ -1553,16 +1550,16 @@ void LH3DCreature::UpdateTime(int time)
 			ForceApplied = false;
 		}
 	}
-	if (field_0x47bc)
+	if (Inactive)
 	{
 		UpdateBuffers();
 		return;
 	}
 	PlayQueuedSoundEffects();
 	OperateFace();
-	if (field_0x5738)
+	if (ConcurrentAction)
 	{
-		CAnim* anim = GetAnim(field_0x5738, 0);
+		CAnim* anim = GetAnim(ConcurrentAction, 0);
 		long   delta = AnimTimeInc;
 		if (field_0x5730)
 		{
@@ -1570,19 +1567,19 @@ void LH3DCreature::UpdateTime(int time)
 		}
 		bool finished;
 		// TODO: CAnim's first field is a signed duration (see UpdateLook), hence the cast.
-		if (field_0x5734 + delta >= (long)anim->Duration)
+		if (ConcurrentActionTime + delta >= (long)anim->Duration)
 		{
 			finished = true;
-			delta = anim->Duration - field_0x5734;
+			delta = anim->Duration - ConcurrentActionTime;
 		}
 		else
 		{
 			finished = false;
 		}
-		field_0x5734 = AdvanceCyclic(field_0x5738, field_0x5734, delta);
+		ConcurrentActionTime = AdvanceCyclic(ConcurrentAction, ConcurrentActionTime, delta);
 		if (finished)
 		{
-			field_0x5738 = 0;
+			ConcurrentAction = 0;
 		}
 	}
 	for (int i = 0; i < 4; i++)
@@ -1648,8 +1645,7 @@ void LH3DCreature::UpdateTime(int time)
 								{
 									if (!abode->DestructionMesh)
 									{
-										abode->DestructionMesh =
-											new (CREATURE_3D_FILE, 2149) FragMesh(abode->Game3dObject);
+										abode->DestructionMesh = NEW(2149) FragMesh(abode->Game3dObject);
 									}
 									float speed = diff.Normalise() * 10.0f;
 									// TODO: The Mac builds the impulse straight from diff; this copy-then-scale form is the one
@@ -1695,11 +1691,11 @@ void LH3DCreature::UpdateTime(int time)
 	if (HeldObject && HeldObject->IsCreature())
 	{
 		Creature* held = HeldObject->CastCreature();
-		long      bone = field_0x5230 ? GetMirrorBone(RightHand) : RightHand;
+		long      bone = UseLeftHand ? GetMirrorBone(RightHand) : RightHand;
 		LH3DAnim::GetGraspPoint(GetSafeBuffer(), meshes[CurrentMesh], held->GetCreature3D()->position, bone);
 		held->GetCreature3D()->UpdateBuffers();
 	}
-	if (field_0x57ac)
+	if (PhysicsOb != NULL)
 	{
 		PhysicsObject* physics = PhysicsObject::SearchForPhysicsObject(creature);
 		if (physics)
@@ -1714,12 +1710,12 @@ void LH3DCreature::UpdateTime(int time)
 	if (CameraExclusionDome)
 	{
 		CameraExclusion::Adjust(CameraExclusionDome, *(LHPoint*)&DynamicShadow->matrix._41,
-		                        field_0x5228 * CameraExclusionScale, CameraExclusionScale * GetStandingHeight());
+		                        BodyRadius * CameraExclusionScale, CameraExclusionScale * GetStandingHeight());
 	}
 	else
 	{
 		CameraExclusionDome =
-			CameraExclusion::CreateDome(3, *(LHPoint*)&DynamicShadow->matrix._41, field_0x5228 * CameraExclusionScale,
+			CameraExclusion::CreateDome(3, *(LHPoint*)&DynamicShadow->matrix._41, BodyRadius * CameraExclusionScale,
 		                                CameraExclusionScale * GetStandingHeight());
 		if (CameraExclusionDome)
 		{
@@ -1732,9 +1728,9 @@ void LH3DCreature::SetLookPoint(LHPoint* point)
 {
 	if (GGlobal::Global.debug.LogCreatures && (!creature || !(creature->Flags & GAME_THING_WITH_POS_FLAG_INTERACTING)))
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "SetLookPoint x:%20.20f, y:%20.20f, z:%20.20f\n", point->x, point->y,
+		fprintf(GGame::g_game->CreatureLogFile, "SetLookPoint x:%20.20f, y:%20.20f, z:%20.20f\n", point->x, point->y,
 		        point->z);
-		fprintf(GGame::g_game->field_0x2502d0, "STACK: %s\n", GetCurrentStackString());
+		fprintf(GGame::g_game->CreatureLogFile, "STACK: %s\n", GetCurrentStackString());
 	}
 	if (AlwaysSetLookPoint || !creature || !(creature->Flags & GAME_THING_WITH_POS_FLAG_INTERACTING))
 	{
@@ -1780,16 +1776,16 @@ void LH3DCreature::UpdateLook()
 		if (fabs(dir.x) > 0.0001f && fabs(dir.z) > 0.0001f)
 		{
 			float heading = Heading;
-			if (Anim0x5220)
+			if (TurnAnim)
 			{
-				heading += angle_correct(RequiredHeading - Heading) * CycleTime[0] / (long)Anim0x5220->Duration;
+				heading += angle_correct(RequiredHeading - Heading) * CycleTime[0] / (long)TurnAnim->Duration;
 			}
 			yaw = angle_correct(heading_from_direction_vector(dir) - heading);
 		}
 		pitch = asin(dir.y);
 	}
-	RotateSmoothly(&LookRelativeHeading, yaw, &LookHeadingRate, field_0x4858, FloatTimeInc, 3.1415927f);
-	RotateSmoothly(&LookRelativePitch, pitch, &LookPitchRate, field_0x4858, FloatTimeInc, 1.5707964f);
+	RotateSmoothly(&LookRelativeHeading, yaw, &LookHeadingRate, LookTurnRate, FloatTimeInc, PI_F);
+	RotateSmoothly(&LookRelativePitch, pitch, &LookPitchRate, LookTurnRate, FloatTimeInc, HALF_PI_F);
 }
 
 bool32_t LH3DCreature::IsStandingStill()
@@ -1843,10 +1839,10 @@ void LH3DCreature::ResetLook()
 	field_0x519c = 0;
 	Point2D pos(position.x, position.z);
 	RpFollow->SetPos(pos, GetNavRadius());
-	if (Anim0x5220)
+	if (TurnAnim)
 	{
-		delete Anim0x5220;
-		Anim0x5220 = NULL;
+		delete TurnAnim;
+		TurnAnim = NULL;
 	}
 	field_0x523c = 0;
 	StateSet(LH3D_CREATURE_STATE_STANDING);
@@ -1865,20 +1861,20 @@ void LH3DCreature::PlayASoundEffect(long param_1, long param_2, bool param_3)
 		float distance = GGame::g_game->GetCamera()->GetDistance(position);
 		long  size = (long)((2.0f - Size1) * 1.5f + 1.0f);
 		long  sound[5];
-		sound[0] = size > 1 ? (size < 3 ? size : 3) : 1;
+		sound[0] = size > 1 ? (min(size, 3)) : 1;
 		long alignment = (long)((1.0f - EvilGood) * 1.5f + 1.0f);
-		sound[1] = alignment > 1 ? (alignment < 3 ? alignment : 3) : 1;
+		sound[1] = alignment > 1 ? (min(alignment, 3)) : 1;
 		sound[2] = field_0x4830;
 		sound[3] = GSoundMap::GetSurfaceType(coords);
 		sound[4] = param_1;
 		LH_AudioBank* bank =
 			param_3 ? GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_CREATURE_GENERIC] : SoundBank;
-		if (param_3 || GGame::g_game->script->field_0x84 || creature == GGame::g_game->MyPlayer()->GetCreature())
+		if (param_3 || GGame::g_game->script->PlayCreatureSounds ||
+		    creature == GGame::g_game->MyPlayer()->GetCreature())
 		{
-			// TODO: SamplePlayAnimEffect returns the LH_SampleInfo* of the started sample.
-			LH_SampleInfo* sample = (LH_SampleInfo*)GGlobal::Global.audio->SamplePlayAnimEffect(
-				(void*)field_0x4, distance, sound, param_2, bank, 1, 0.0f, 0.0f);
-			if (sample && !field_0x4)
+			LH_SampleInfo* sample =
+				GGlobal::Global.audio->SamplePlayAnimEffect(Owner, distance, sound, param_2, bank, 1, 0.0f, 0.0f);
+			if (sample && Owner == NULL)
 			{
 				GGlobal::Global.audio->SampleSet3DPosition(sample, position.x, position.y, position.z, false);
 			}
@@ -1939,7 +1935,7 @@ void LH3DCreature::PlayASoundEffect(long param_1, long param_2, bool param_3)
 			LH3DWetFeet::Add(&footPos, yAngle + 3.1415927f, Size1 * 4.0f, type, left);
 			if (footPos.y < 1.0f)
 			{
-				FishRush::g_b_er_valid = 1;
+				FishRush::g_b_er_valid = true;
 				FishRush::g_emergency = footPos;
 			}
 		}
@@ -2011,27 +2007,27 @@ bool32_t LH3DCreature::ValidPosGivenRadiusToEncloseSquare(const LHPoint* pos, fl
 {
 	int x = (int)(pos->x * 0.1f);
 	int z = (int)(pos->z * 0.1f);
-	if (x < 0 || x >= 512 || z < 0 || z >= 512)
+	if (x < 0 || x >= LAND_MAP_SIZE || z < 0 || z >= LAND_MAP_SIZE)
 	{
 		return false;
 	}
-	int type = LandAvoid[z][x];
-	if (type != 0 && type != 6)
+	int type = LandAvoid[z * LAND_MAP_SIZE + x].Type;
+	if (type != LAND_AVOID_TYPE_CLEAR && type != LAND_AVOID_TYPE_WATER)
 	{
 		return false;
 	}
 	for (int j = -1; j < 2; j++)
 	{
 		int cellZ = z + j;
-		if (cellZ >= 0 && cellZ < 512)
+		if (cellZ >= 0 && cellZ < LAND_MAP_SIZE)
 		{
 			for (int i = -1; i < 2; i++)
 			{
 				int cellX = x + i;
-				if (cellX >= 0 && cellX < 512)
+				if (cellX >= 0 && cellX < LAND_MAP_SIZE)
 				{
-					type = LandAvoid[cellZ][cellX];
-					if (type != 0 && type != 6)
+					type = LandAvoid[cellZ * LAND_MAP_SIZE + cellX].Type;
+					if (type != LAND_AVOID_TYPE_CLEAR && type != LAND_AVOID_TYPE_WATER)
 					{
 						float dx = cellX * 10.0f + 5.0f - pos->x;
 						float dz = cellZ * 10.0f + 5.0f - pos->z;
@@ -2133,18 +2129,18 @@ long LH3DCreature::GetStartState(LHPoint& param_1, LHPoint& param_2)
 	}
 	if (angle < 1.5707964f)
 	{
-		Anim0x5220 = new (CREATURE_3D_FILE, 2799) CAnim(anim0, frame, anim1, frame, angle / 1.5707964f);
+		TurnAnim = NEW(2799) CAnim(anim0, frame, anim1, frame, angle / 1.5707964f);
 	}
 	else
 	{
-		Anim0x5220 = new (CREATURE_3D_FILE, 2805) CAnim(anim1, frame, anim2, frame, (angle - 1.5707964f) / 1.5707964f);
+		TurnAnim = NEW(2805) CAnim(anim1, frame, anim2, frame, (angle - 1.5707964f) / 1.5707964f);
 	}
-	long    frames = Anim0x5220->FrameCount - 1;
+	long    frames = TurnAnim->FrameCount - 1;
 	float   scale = 1.0f / frames;
 	float   angle2 = angle_correct(RequiredHeading - Heading);
 	LHPoint direction(sin(angle2), 0.0f, -cos(angle2));
-	LHPoint step = Anim0x5220->Movement * scale;
-	Anim0x5220->Duration = (long)(1000.0f * (Size2 * step.DotProduct(direction) / WalkSpeed * frames));
+	LHPoint step = TurnAnim->Movement * scale;
+	TurnAnim->Duration = (long)(1000.0f * (Size2 * step.DotProduct(direction) / WalkSpeed * frames));
 	return 5;
 }
 
@@ -2179,7 +2175,7 @@ bool32_t LH3DCreature::StartMovingToPoint(const LHPoint& pos, float param_2, flo
 	{
 		return 0;
 	}
-	if (field_0x51ec)
+	if (InHand)
 	{
 		return 1;
 	}
@@ -2229,14 +2225,14 @@ bool32_t LH3DCreature::StartMovingToPoint(const LHPoint& pos, float param_2, flo
 	if (creature)
 	{
 		GLandscape::ConvertLandscapePointToMapCoord(dest, creature->DestPos);
-		creature->field_0x1118 = 1;
+		creature->Moving = true;
 	}
 	return 4;
 }
 
 bool32_t LH3DCreature::StopMoving()
 {
-	field_0x4990 = GetStandardBreathTime();
+	RequiredBreathTime = GetStandardBreathTime();
 	if (MoveState == LH3D_CREATURE_STATE_MOVING)
 	{
 		RpFollow->StopMoving();
@@ -2268,16 +2264,16 @@ bool32_t LH3DCreature::IsMoving() const
 
 bool32_t LH3DCreature::StartStaticAction(long action)
 {
-	long random = creature ? GRand::GameRand(2, CREATURE_3D_FILE, 2993) : GRand::LocalRand(2);
+	long random = creature ? GAME_RAND(2993, 2) : GRand::LocalRand(2);
 	return StartStaticAction(action, IsAnimationTimeModified ? 0 : random);
 }
 
 bool32_t LH3DCreature::StartConcurrentAction(long action)
 {
-	if (field_0x5738 == 0 && GetAnim(action, 0))
+	if (ConcurrentAction == 0 && GetAnim(action, 0))
 	{
-		field_0x5738 = action;
-		field_0x5734 = 0;
+		ConcurrentAction = action;
+		ConcurrentActionTime = 0;
 		return true;
 	}
 	return false;
@@ -2302,16 +2298,16 @@ bool32_t LH3DCreature::StartFighting(LH3DCreature* other, LHPoint& pos, float pa
 	{
 		return false;
 	}
-	if (field_0x51ec)
+	if (InHand)
 	{
 		return false;
 	}
 	ValidateFightPositions();
 	InitialiseDestructionBones();
 	FightCreature = other;
-	field_0x4ac0 = 0;
+	FightQueueSize = 0;
 	field_0x4b24 = 0;
-	field_0x4b30 = 0;
+	NumFightIntersections = 0;
 	if (FightCreature)
 	{
 		TurningCompleted = 0;
@@ -2370,7 +2366,7 @@ bool32_t LH3DCreature::EndFighting()
 		}
 		if (creature)
 		{
-			creature->SetLife(creature->GetLife() - (1.0f - field_0x4aa8) * FightLifeLossScale);
+			creature->SetLife(creature->GetLife() - (1.0f - FightHealth) * FightLifeLossScale);
 		}
 		field_0x5238 = 1;
 		return true;
@@ -2499,7 +2495,7 @@ bool32_t LH3DCreature::PointAt(LHPoint* pos, bool param_2)
 		TurningCompleted = 1;
 		if (HeldObject)
 		{
-			ReverseAnim = field_0x5230 == 0;
+			ReverseAnim = UseLeftHand == false;
 		}
 		else
 		{
@@ -2538,9 +2534,8 @@ void LH3DCreature::StopPointing()
 
 bool32_t LH3DCreature::StartIndividualAction(long action)
 {
-	return StartIndividualAction(
-		action,
-		HeldObject ? field_0x5230 == 0 : (creature ? GRand::GameRand(2, CREATURE_3D_FILE, 3338) : GRand::LocalRand(2)));
+	return StartIndividualAction(action, HeldObject ? UseLeftHand == false
+	                                                : (creature ? GAME_RAND(3338, 2) : GRand::LocalRand(2)));
 }
 
 bool32_t LH3DCreature::StartIndividualAction(long action, int param_2)
@@ -2557,7 +2552,7 @@ bool32_t LH3DCreature::StartIndividualAction(long action, int param_2)
 
 bool32_t LH3DCreature::ForceIndividualAction(long action)
 {
-	return ForceIndividualAction(action, creature ? GRand::GameRand(2, CREATURE_3D_FILE, 3361) : GRand::LocalRand(2));
+	return ForceIndividualAction(action, creature ? GAME_RAND(3361, 2) : GRand::LocalRand(2));
 }
 
 bool32_t LH3DCreature::ForceIndividualAction(long action, int param_2)
@@ -2586,13 +2581,13 @@ bool32_t LH3DCreature::StartObjectKeepAction(long action)
 	}
 	CurrentAnim = action;
 	StateSet(LH3D_CREATURE_STATE_OBJECT_KEEP);
-	ReverseAnim = field_0x5230;
+	ReverseAnim = UseLeftHand;
 	return true;
 }
 
 bool32_t LH3DCreature::StartDeathAction(long action)
 {
-	return StartDeathAction(action, creature ? GRand::GameRand(2, CREATURE_3D_FILE, 3403) : GRand::LocalRand(2));
+	return StartDeathAction(action, creature ? GAME_RAND(3403, 2) : GRand::LocalRand(2));
 }
 
 bool32_t LH3DCreature::StartDeathAction(long action, int param_2)
@@ -2604,10 +2599,10 @@ bool32_t LH3DCreature::StartDeathAction(long action, int param_2)
 	Point2D pos(position.x, position.z);
 	RpFollow->SetPos(pos, GetNavRadius());
 	field_0x5190 = 0;
-	if (Anim0x5220)
+	if (TurnAnim)
 	{
-		delete Anim0x5220;
-		Anim0x5220 = NULL;
+		delete TurnAnim;
+		TurnAnim = NULL;
 	}
 	CurrentAnim = action;
 	ReverseAnim = param_2;
@@ -2646,7 +2641,7 @@ bool32_t LH3DCreature::StartObjectRemoveAction(long action)
 	}
 	CurrentAnim = action;
 	StateSet(LH3D_CREATURE_STATE_OBJECT_REMOVE);
-	ReverseAnim = field_0x5230;
+	ReverseAnim = UseLeftHand;
 	return true;
 }
 
@@ -2687,7 +2682,7 @@ void LH3DCreature::StateSet(long state)
 	case LH3D_CREATURE_STATE_DO_DANCE:
 		do
 		{
-			CurrentAnim = GRand::GameRand(7, CREATURE_3D_FILE, 3516) + C_DANCE_A;
+			CurrentAnim = GAME_RAND(3516, 7) + C_DANCE_A;
 		} while (!GetAnim(CurrentAnim, 0));
 		CycleTime[0] = 0;
 		break;
@@ -2745,7 +2740,7 @@ void LH3DCreature::StateSet(long state)
 	case LH3D_CREATURE_STATE_FINISH_STATIC:
 		if (CurrentAnim == C_STATIC_SLEEP)
 		{
-			field_0x5460 = 2;
+			EyeState = LH3D_CREATURE_EYE_STATE_OPEN;
 			InitialiseDestructionBones();
 			StartDestruction();
 		}
@@ -2759,7 +2754,7 @@ void LH3DCreature::StateSet(long state)
 	case LH3D_CREATURE_STATE_DO_STATIC:
 		if (CurrentAnim == C_STATIC_SLEEP)
 		{
-			field_0x5460 = 1;
+			EyeState = LH3D_CREATURE_EYE_STATE_CLOSED;
 			ClearField5044();
 		}
 		CycleTime[0] = 0;
@@ -2780,7 +2775,7 @@ void LH3DCreature::StateSet(long state)
 		CycleTime[0] = 0;
 		break;
 	case LH3D_CREATURE_STATE_RESURRECT:
-		field_0x5460 = 2;
+		EyeState = LH3D_CREATURE_EYE_STATE_OPEN;
 		CycleTime[0] = 0;
 		break;
 	case LH3D_CREATURE_STATE_FIGHT_MAIN:
@@ -2792,7 +2787,7 @@ void LH3DCreature::StateSet(long state)
 		CycleTime[0] = 0;
 		break;
 	case LH3D_CREATURE_STATE_CATCH_ACTION:
-		field_0x5230 = ReverseAnim;
+		UseLeftHand = ReverseAnim;
 		ObjectActionStatus = 1;
 		CycleTime[0] = 0;
 		break;
@@ -2806,7 +2801,7 @@ void LH3DCreature::StateSet(long state)
 		break;
 	case LH3D_CREATURE_STATE_DEAD:
 		ClearField5044();
-		field_0x5460 = 1;
+		EyeState = LH3D_CREATURE_EYE_STATE_CLOSED;
 		break;
 	}
 }
@@ -2866,11 +2861,11 @@ void LH3DCreature::StateSwitch()
 					}
 					if (GMagicEffectInfo::GetInfo()[field_0x4b28].field_0xf0)
 					{
-						creature->CastSpellOnObject((MAGIC_TYPE)field_0x4b28, FightCreature->creature, 2.0f, 0);
+						creature->CastSpellOnObject((MAGIC_TYPE)field_0x4b28, FightCreature->creature, 2.0f, false);
 					}
 					else if (GMagicEffectInfo::GetInfo()[field_0x4b28].field_0xf4)
 					{
-						creature->CastSpellOnObject((MAGIC_TYPE)field_0x4b28, creature, 2.0f, 0);
+						creature->CastSpellOnObject((MAGIC_TYPE)field_0x4b28, creature, 2.0f, false);
 					}
 				}
 				field_0x4b2c = 0;
@@ -2885,7 +2880,7 @@ void LH3DCreature::StateSwitch()
 			AdvanceSimple(CurrentAnim + 1, CycleTime[0], (long)(GetFightMul() * IntTimeInc));
 			CurrentAnim = 0;
 			StateSet(LH3D_CREATURE_STATE_FIGHT_MAIN);
-			if (field_0x579c != 2)
+			if (AutoFightStatus != FIGHT_CONTROL_AI_FULL_ON)
 			{
 				CheckFightQueue();
 			}
@@ -2989,7 +2984,7 @@ void LH3DCreature::StateSwitch()
 		{
 			do
 			{
-				CurrentAnim = GRand::GameRand(5, CREATURE_3D_FILE, 3863) + C_DANCE_A;
+				CurrentAnim = GAME_RAND(3863, 5) + C_DANCE_A;
 			} while (!GetAnim(CurrentAnim, 0));
 			long newDuration = GetAnim(CurrentAnim, 0)->Duration;
 			CycleTime[0] -= duration;
@@ -3013,7 +3008,7 @@ void LH3DCreature::StateSwitch()
 			AdvanceSimple(C_FIGHT_END_BLOCK, CycleTime[0], (long)(GetFightMul() * IntTimeInc));
 			CurrentAnim = 0;
 			StateSet(LH3D_CREATURE_STATE_FIGHT_MAIN);
-			if (field_0x579c != 2)
+			if (AutoFightStatus != FIGHT_CONTROL_AI_FULL_ON)
 			{
 				CheckFightQueue();
 			}
@@ -3087,7 +3082,7 @@ void LH3DCreature::StateSwitch()
 		{
 			AdvanceSimple(CurrentAnim, CycleTime[0], (long)(GetFightMul() * IntTimeInc));
 			StateSet(LH3D_CREATURE_STATE_FIGHT_MAIN);
-			if (field_0x579c != 2)
+			if (AutoFightStatus != FIGHT_CONTROL_AI_FULL_ON)
 			{
 				CheckFightQueue();
 			}
@@ -3178,10 +3173,10 @@ void LH3DCreature::StateSwitch()
 		{
 			Heading = RequiredHeading;
 			StateSet(LH3D_CREATURE_STATE_STANDING);
-			if (Anim0x5220)
+			if (TurnAnim)
 			{
-				delete Anim0x5220;
-				Anim0x5220 = NULL;
+				delete TurnAnim;
+				TurnAnim = NULL;
 			}
 		}
 		break;
@@ -3210,11 +3205,11 @@ float LH3DCreature::CalculateMaximumActionRange(long action)
 	{
 	case LH3D_CREATURE_STATE_PICKING_UP:
 		ValidatePickUpPositions();
-		positions = field_0x49c8;
+		positions = PickUpPositions;
 		break;
 	case LH3D_CREATURE_STATE_DESTRUCTION:
 		ValidateDestructionPositions();
-		positions = field_0x4a44;
+		positions = DestructionPositions;
 		break;
 	}
 	for (int i = 0; i < 4; i++)
@@ -3232,11 +3227,11 @@ float LH3DCreature::CalculateAverageActionRange(long action)
 	{
 	case LH3D_CREATURE_STATE_PICKING_UP:
 		ValidatePickUpPositions();
-		positions = field_0x49c8;
+		positions = PickUpPositions;
 		break;
 	case LH3D_CREATURE_STATE_DESTRUCTION:
 		ValidateDestructionPositions();
-		positions = field_0x4a44;
+		positions = DestructionPositions;
 		break;
 	}
 	float range = 0.0f;
@@ -3295,7 +3290,7 @@ bool32_t LH3DCreature::IsInRangeImmediately(LHPoint& pos, long action, float* he
 	// faces the chosen centre towards the target.
 	LHPoint centre;
 	centre.SetNull();
-	LHPoint* positions = action == LH3D_CREATURE_STATE_PICKING_UP ? field_0x49c8 : field_0x4a44;
+	LHPoint* positions = action == LH3D_CREATURE_STATE_PICKING_UP ? PickUpPositions : DestructionPositions;
 	LHPoint  scaled[4];
 	for (int i = 0; i < 4; i++)
 	{
@@ -3314,7 +3309,7 @@ bool32_t LH3DCreature::IsInRangeImmediately(LHPoint& pos, long action, float* he
 	GetMultipliers(&backBlend, &frontBlend, &depthBlend, relative, action, mirror);
 	if (action == LH3D_CREATURE_STATE_PICKING_UP)
 	{
-		field_0x5230 = mirror;
+		UseLeftHand = mirror;
 	}
 	else
 	{
@@ -3368,7 +3363,7 @@ void LH3DCreature::BeCut(LHPoint& pos, LHPoint& direction, long type, long sub_t
 void LH3DCreature::DrawTestTattoo(long slot)
 {
 	Morphable::MorphTexture();
-	if (field_0x569c[slot])
+	if (TattooSlotUsed[slot])
 	{
 		TattooInfo info;
 		info.Red = 0xff;
@@ -3380,7 +3375,7 @@ void LH3DCreature::DrawTestTattoo(long slot)
 		static unsigned char* testImage = NULL;
 		if (!testImage)
 		{
-			testImage = new (CREATURE_3D_FILE, 4373) unsigned char[0x1550];
+			testImage = NEW(4373) unsigned char[0x1550];
 			memset(testImage, 0xff, 0x1550);
 			long offset = 0;
 			for (long level = 0; level < 5; level++)
@@ -3403,9 +3398,9 @@ void LH3DCreature::DrawTestTattoo(long slot)
 			}
 		}
 		// TODO: LH3DMesh::skins is an array of texture pointers (LH3DTexture**); drop the cast once it is.
-		GTattoo::Draw(field_0x56bc[slot], field_0x56dc[slot],
+		GTattoo::Draw(TattooFlip[slot], TattooRotate[slot],
 		              ((LH3DTexture**)meshes[CurrentMesh]->skins)[TattooPositions[slot].Skin], TattooPositions[slot].X,
-		              TattooPositions[slot].Y, field_0x56fc[slot], 1, &info, 0, testImage);
+		              TattooPositions[slot].Y, TattooScale[slot], 1, &info, 0, testImage);
 	}
 }
 
@@ -3461,7 +3456,7 @@ bool32_t LH3DCreature::CheckKeepInArenaRule()
 	{
 		LHPoint toCentre = ArenaCentre - position;
 		float   distance = toCentre.GetNorme();
-		float   radius = field_0x5228;
+		float   radius = BodyRadius;
 		if (distance > radius)
 		{
 			// Step back towards the centre, in whichever of the four step directions points at it most.
@@ -3498,7 +3493,7 @@ bool32_t LH3DCreature::CheckKeepInArenaRule()
 
 void LH3DCreature::StateAction()
 {
-	field_0x4988 += FloatTimeInc / field_0x498c;
+	field_0x4988 += FloatTimeInc / BreathTime;
 	field_0x4988 -= (long)field_0x4988;
 	switch (MoveState)
 	{
@@ -3520,12 +3515,12 @@ void LH3DCreature::StateAction()
 		CycleTime[0] = AdvanceCyclic(CurrentAnim - 1, CycleTime[0], (long)(GetFightMul() * IntTimeInc));
 		break;
 	case LH3D_CREATURE_STATE_BLOCK:
-		if (field_0x579c == 1)
+		if (AutoFightStatus == FIGHT_CONTROL_AI_NOT_FOR_A_FEW_SECONDS)
 		{
 			field_0x4ab8 -= IntTimeInc;
 			if (field_0x4ab8 < 0)
 			{
-				field_0x579c = 2;
+				AutoFightStatus = FIGHT_CONTROL_AI_FULL_ON;
 			}
 		}
 		CycleAnim[0] = GetAnim(C_FIGHT_BLOCK, 0);
@@ -3537,11 +3532,11 @@ void LH3DCreature::StateAction()
 			Heading = angle_correct(heading);
 			if (!CheckKeepInArenaRule())
 			{
-				if (field_0x579c != 2)
+				if (AutoFightStatus != FIGHT_CONTROL_AI_FULL_ON)
 				{
 					CheckFightQueue();
 				}
-				else if (GRand::GameRand(8, CREATURE_3D_FILE, 4568) == 1)
+				else if (GAME_RAND(4568, 8) == 1)
 				{
 					StateSet(LH3D_CREATURE_STATE_FINISH_BLOCK);
 				}
@@ -3599,7 +3594,7 @@ void LH3DCreature::StateAction()
 		}
 		break;
 	case LH3D_CREATURE_STATE_BLOCK_RECOIL: {
-		if (field_0x579c == 1)
+		if (AutoFightStatus == FIGHT_CONTROL_AI_NOT_FOR_A_FEW_SECONDS)
 		{
 			field_0x4ab8 -= IntTimeInc;
 		}
@@ -3628,70 +3623,58 @@ void LH3DCreature::StateAction()
 		// the beat detected on the sound card's line input. The line input's beat counter runs at the detected tempo
 		// (120 bpm without a recent beat) and the dance's beat counter is pulled towards it; the animation is then
 		// advanced so that its own beat catches up with the dance beat.
-		// TODO: CreatureDanceLineInput::field_0x3510/0x3514/0x3518 are floats (line-input beat, dance beat, tempo);
-		// drop the casts once its header types them. The first half may be an inline CreatureDanceLineInput method
-		// (it works on a local copy of the pointer, the second half reloads GGame::CreatureDanceLineIn each time).
 		CreatureDanceLineInput* lineIn = GGame::CreatureDanceLineIn;
 		if (lineIn && anim)
 		{
 			float dt = FloatTimeInc;
 			long  tempo;
-			if (lineIn->Analysis.field_0x34e4 > lineIn->Analysis.Threshold &&
-			    GetTickCount() - lineIn->Analysis.LastDetectionTick < 4000 && lineIn->Analysis.field_0x3028 < 50.0f)
+			if (lineIn->Analysis.PeakStrength > lineIn->Analysis.Threshold &&
+			    GetTickCount() - lineIn->Analysis.LastDetectionTick < LINE_INPUT_DETECTION_TIMEOUT &&
+			    lineIn->Analysis.Gain < LINE_INPUT_MAX_USABLE_GAIN)
 			{
 				tempo = lineIn->Analysis.Tempo;
 			}
 			else
 			{
-				tempo = 120;
+				tempo = LINE_INPUT_DEFAULT_TEMPO;
 			}
-			*(float*)&lineIn->field_0x3518 = tempo;
-			if (lineIn->Analysis.field_0x302c)
+			lineIn->BeatsPerMinute = tempo;
+			if (lineIn->Analysis.BeatSyncCount)
 			{
-				lineIn->Analysis.field_0x302c = 0;
-				*(float*)&lineIn->field_0x3510 = (long)(*(float*)&lineIn->field_0x3510 + 0.5f);
+				lineIn->Analysis.BeatSyncCount = 0;
+				lineIn->LineBeat = (long)(lineIn->LineBeat + 0.5f);
 			}
-			float beats = *(float*)&lineIn->field_0x3518 * dt / 60.0f;
-			*(float*)&lineIn->field_0x3510 += beats;
-			*(float*)&lineIn->field_0x3514 += beats;
-			float drift = *(float*)&lineIn->field_0x3510 - *(float*)&lineIn->field_0x3514;
+			float beats = lineIn->BeatsPerMinute * dt / LINE_INPUT_SECONDS_PER_MINUTE;
+			lineIn->LineBeat += beats;
+			lineIn->DanceBeat += beats;
+			float drift = lineIn->LineBeat - lineIn->DanceBeat;
 			if (fabs(drift) > 0.5)
 			{
-				*(float*)&lineIn->field_0x3514 +=
-					(long)(*(float*)&lineIn->field_0x3510 + 0.5f) - (long)(*(float*)&lineIn->field_0x3514 + 0.5f);
+				lineIn->DanceBeat += (long)(lineIn->LineBeat + 0.5f) - (long)(lineIn->DanceBeat + 0.5f);
 			}
 			float pull = dt * 10.0f;
-			pull = pull > -1.0f ? min(pull, 1.0f) : -1.0f;
-			*(float*)&lineIn->field_0x3514 += pull * drift;
+			pull = CLAMPED(pull, -1.0f, 1.0f);
+			lineIn->DanceBeat += pull * drift;
 			// The animation's own tempo, folded into 81..162 bpm.
 			float animTempo = 60000.0f / (long)anim->Duration;
-			if (animTempo < 0.1f)
-			{
-				animTempo = 0.1f;
-			}
-			else if (animTempo > 10000.0f)
-			{
-				animTempo = 10000.0f;
-			}
-			while (animTempo < 81.0f)
+			CLAMP(animTempo, 0.1f, 10000.0f);
+			while (animTempo < LINE_INPUT_MIN_TEMPO)
 			{
 				animTempo *= 2.0f;
 			}
-			while (animTempo >= 163.0f)
+			while (animTempo >= LINE_INPUT_MAX_TEMPO)
 			{
 				animTempo *= 0.5f;
 			}
 			float animBeat = CycleTime[0] * animTempo / 60000.0f;
-			if (fabs(animBeat - *(float*)&GGame::CreatureDanceLineIn->field_0x3514) > 0.5)
+			if (fabs(animBeat - GGame::CreatureDanceLineIn->DanceBeat) > 0.5)
 			{
 				// More than half a beat out: jump both counters to the animation's whole beat.
 				long beat = (long)(animBeat + 0.5f);
-				*(float*)&GGame::CreatureDanceLineIn->field_0x3514 +=
-					beat - (long)(*(float*)&GGame::CreatureDanceLineIn->field_0x3514 + 0.5f);
-				*(float*)&GGame::CreatureDanceLineIn->field_0x3510 +=
-					beat - (long)(*(float*)&GGame::CreatureDanceLineIn->field_0x3510 + 0.5f);
+				GGame::CreatureDanceLineIn->DanceBeat += beat - (long)(GGame::CreatureDanceLineIn->DanceBeat + 0.5f);
+				GGame::CreatureDanceLineIn->LineBeat += beat - (long)(GGame::CreatureDanceLineIn->LineBeat + 0.5f);
 			}
-			inc = (long)((*(float*)&GGame::CreatureDanceLineIn->field_0x3514 - animBeat) * 60000.0f / animTempo);
+			inc = (long)((GGame::CreatureDanceLineIn->DanceBeat - animBeat) * 60000.0f / animTempo);
 			if (inc > 0)
 			{
 				inc = min(inc, IntTimeInc * 5);
@@ -3706,12 +3689,12 @@ void LH3DCreature::StateAction()
 		break;
 	}
 	case LH3D_CREATURE_STATE_FIGHT_MAIN:
-		if (field_0x579c == 1)
+		if (AutoFightStatus == FIGHT_CONTROL_AI_NOT_FOR_A_FEW_SECONDS)
 		{
 			field_0x4ab8 -= IntTimeInc;
 			if (field_0x4ab8 < 0)
 			{
-				field_0x579c = 2;
+				AutoFightStatus = FIGHT_CONTROL_AI_FULL_ON;
 			}
 		}
 		DoFightMainAction();
@@ -3750,7 +3733,7 @@ void LH3DCreature::StateAction()
 		break;
 	}
 	case LH3D_CREATURE_STATE_FIGHT:
-		if (field_0x579c == 1)
+		if (AutoFightStatus == FIGHT_CONTROL_AI_NOT_FOR_A_FEW_SECONDS)
 		{
 			field_0x4ab8 -= IntTimeInc;
 		}
@@ -3800,7 +3783,7 @@ void LH3DCreature::StateAction()
 	}
 	if (!creature || !(creature->Flags & GAME_THING_WITH_POS_FLAG_INTERACTING))
 	{
-		LogCurrentBufferMatrixes(SafeBuffer0, field_0x47b8, MoveState);
+		LogCurrentBufferMatrixes(SafeBuffer0, NumBoneMatrices, MoveState);
 	}
 }
 
@@ -3828,9 +3811,8 @@ void LH3DCreature::DoStaticAction()
 					float   half = size * 0.5f;
 					for (int i = 0; i < 15; i++)
 					{
-						LHPoint spread(GRand::GameFloatRand(size, CREATURE_3D_FILE, 4850) - half,
-						               GRand::GameFloatRand(size, CREATURE_3D_FILE, 4850) - half,
-						               GRand::GameFloatRand(size, CREATURE_3D_FILE, 4850) - half);
+						LHPoint spread(GAME_FLOAT_RAND(4850, size) - half, GAME_FLOAT_RAND(4850, size) - half,
+						               GAME_FLOAT_RAND(4850, size) - half);
 						LHPoint pos = offset + spread;
 						AddLiquidParticle(position, pos, 0x40808080, Size1 * 4.0f, 4);
 					}
@@ -3852,7 +3834,7 @@ void LH3DCreature::DoStaticAction()
 				GLandscape::ConvertLandscapePointToMapCoord(anus, coords);
 				MobileObject* poo =
 					MobileObject::Create(coords, &GMobileObjectInfo::GetInfo()[MOBILE_OBJECT_INFO_LUMP_OF_POO], NULL,
-				                         (GRand::GameFloatRand(6.2831855f, CREATURE_3D_FILE, 4870)), Size1 * 1.5f);
+				                         (GAME_FLOAT_RAND(4870, 6.2831855f)), Size1 * 1.5f);
 				poo->Pos.altitude = anus.y - GetAltitude(anus);
 				float   angle = Heading + 3.1415927f;
 				LHPoint velocity(5.0f * (float)sin(angle), 0.0f, 5.0f * -(float)cos(angle));
@@ -3913,11 +3895,11 @@ void LH3DCreature::DoPickupFromHandAction()
 	CycleWeight[0] = 1.0f;
 	long lastTime = CycleTime[0];
 	// The animation time at which the object is taken out of the hand.
-	long takeTime = field_0x4a38;
+	long takeTime = PickUpFromHandTime;
 	CycleTime[0] = AdvanceCyclic(C_PICKUP_FROM_HAND, lastTime, AnimTimeInc);
 	if (lastTime <= takeTime && CycleTime[0] > takeTime)
 	{
-		field_0x5230 = ReverseAnim;
+		UseLeftHand = ReverseAnim;
 		if (!ActionObject)
 		{
 			StateSet(LH3D_CREATURE_STATE_STANDING);
@@ -3928,10 +3910,9 @@ void LH3DCreature::DoPickupFromHandAction()
 			DropHeldObject(ActionObject);
 			if (creature)
 			{
-				// TODO: the giving player's interface status; typed as uint32_t in CreatureSubActionAgenda (0xc44).
-				GInterfaceStatus* status = (GInterfaceStatus*)creature->mind->agenda.SubActionAgenda.field_0xc44;
+				GInterfaceStatus* status = creature->mind->agenda.SubActionAgenda.HandStatus;
 				creature->physical->ObjectCarried = HeldObject;
-				uint32_t result = creature->InterfaceGiveObject(status, HeldObject);
+				GAME_RETURNS result = creature->InterfaceGiveObject(status, HeldObject);
 				status->GetInterface()->ApplyChangesToHand(result, HeldObject, NULL);
 				if (GGame::g_game->MyInterfaceStatus() == status)
 				{
@@ -3988,16 +3969,16 @@ void LH3DCreature::DoPointAction(bool param_1)
 	{
 		float heading = heading_from_direction_vector(offset);
 		angle = angle_correct(Heading - heading);
-		angle = angle > -0.5235988f ? (angle < 0.5235988f ? angle : 0.5235988f) : -0.5235988f;
+		angle = angle > -0.5235988f ? (min(angle, 0.5235988f)) : -0.5235988f;
 		pitch = offset.y / distance;
-		pitch = pitch > -0.5f ? (pitch < 0.5f ? pitch : 0.5f) : -0.5f;
+		pitch = pitch > -0.5f ? (min(pitch, 0.5f)) : -0.5f;
 	}
 	// Point with the hand that is free, or else towards the side the point is on.
 	if (justTurned)
 	{
 		if (HeldObject)
 		{
-			ReverseAnim = field_0x5230 == 0;
+			ReverseAnim = UseLeftHand == false;
 		}
 		else
 		{
@@ -4024,7 +4005,7 @@ void LH3DCreature::DoPointAction(bool param_1)
 	{
 		advance = true;
 	}
-	if (advance || CycleTime[0] < field_0x4a80)
+	if (advance || CycleTime[0] < PointTime)
 	{
 		CycleTime[0] = AdvanceCyclic(C_POINT_LO_LEFT, CycleTime[0], AnimTimeInc);
 	}
@@ -4039,23 +4020,22 @@ void LH3DCreature::DoCatchAction()
 	if (ActionObject)
 	{
 		PhysicsObject* physics = PhysicsObject::SearchForPhysicsObject(ActionObject);
-		// TODO: field_0x49f8 holds the catch hand positions set by ValidateCatchPositions.
-		float lowY = field_0x49f8[1].y * Size2 + position.y;
-		float highY = field_0x49f8[3].y * Size2 + position.y;
+		float          lowY = CatchPositions[1].y * Size2 + position.y;
+		float          highY = CatchPositions[3].y * Size2 + position.y;
 		if (physics)
 		{
 			const LHPoint& objectPos = physics->Physics.Matrix.GetPos();
 			field_0x5168.z = (objectPos.y - lowY) / (highY - lowY);
 			float   angle = Heading - 1.5707964f;
 			LHPoint right((float)sin(angle), 0.0f, -(float)cos(angle));
-			float   rightX = -field_0x49f8[3].x * Size2;
+			float   rightX = -CatchPositions[3].x * Size2;
 			LHPoint offset(objectPos.x - position.x, objectPos.y - position.y, objectPos.z - position.z);
 			float   side = right * offset;
 			if (ReverseAnim)
 			{
 				side = -side;
 			}
-			float leftX = -field_0x49f8[2].x * Size2;
+			float leftX = -CatchPositions[2].x * Size2;
 			field_0x5168.x = field_0x5168.y = (side - leftX) / (rightX - leftX);
 		}
 		else
@@ -4105,7 +4085,7 @@ void LH3DCreature::DoCatchAction()
 		CycleTime[0] = max(0, CycleTime[0] - AnimTimeInc);
 	}
 	CycleTime[1] = CycleTime[2] = CycleTime[3] = CycleTime[0];
-	if (ObjectActionStatus != 3 && ObjectActionStatus != 2 && CycleTime[0] >= field_0x4a3c)
+	if (ObjectActionStatus != 3 && ObjectActionStatus != 2 && CycleTime[0] >= CatchTime)
 	{
 		LookPoint.SetNull();
 		if (clamped)
@@ -4210,7 +4190,7 @@ void LH3DCreature::DoCatchMain()
 	}
 	float   angle = Heading - 1.5707964f;
 	LHPoint right((float)sin(angle), 0.0f, -(float)cos(angle));
-	float   reach = -((field_0x49f8[3].x - field_0x49f8[2].x) * 1.2f + field_0x49f8[2].x) * Size2;
+	float   reach = -((CatchPositions[3].x - CatchPositions[2].x) * 1.2f + CatchPositions[2].x) * Size2;
 	LHPoint sideOffset(objectPos.x - position.x, objectPos.y - position.y, objectPos.z - position.z);
 	float   side = right * sideOffset;
 	if ((float)fabs(side) > reach)
@@ -4250,7 +4230,7 @@ void LH3DCreature::DoCatchMain()
 	}
 	// In reach: catch when the object arrives at about the time the catch animation needs.
 	float   half = Size1 * 0.5f;
-	float   catchTime = field_0x4a3c / ((1.6f - half * 0.85f) * 1000.0f);
+	float   catchTime = CatchTime / ((1.6f - half * 0.85f) * 1000.0f);
 	LHPoint velocity(-physics->Physics.Velocity.x, 0.0f, -physics->Physics.Velocity.z);
 	float   arrivalTime = distance / (velocity * forward);
 	if (arrivalTime < catchTime + 0.1f)
@@ -4278,13 +4258,13 @@ void LH3DCreature::DoKickingAction()
 	CycleAnim[0] = GetAnim(C_DESTROY_KICK_LOW, 0);
 	CycleWeight[0] = 1.0f;
 	long previousTime = CycleTime[0];
-	long kickTime = field_0x4a8c;
+	long kickTime = KickTime;
 	CycleTime[0] = CycleTime[1] = AdvanceCyclic(C_DESTROY_KICK_LOW, CycleTime[0], AnimTimeInc);
 	if (ActionObject && previousTime <= kickTime && CycleTime[0] > kickTime)
 	{
 		LHMatrix matrix;
 		GetPositionMatrix(&matrix);
-		LHPoint kickPos = field_0x4a28;
+		LHPoint kickPos = KickPosition;
 		matrix.TransformPoint(kickPos);
 		LHPoint kickDir(0.0f, 1.0f, -1.0f);
 		matrix.TransformVector(kickDir);
@@ -4376,13 +4356,13 @@ void LH3DCreature::DoKickingAction()
 				{
 					if (!abode->DestructionMesh)
 					{
-						abode->DestructionMesh = new (CREATURE_3D_FILE, 5452) FragMesh(abode->Game3dObject);
+						abode->DestructionMesh = NEW(5452) FragMesh(abode->Game3dObject);
 					}
 					LHPoint velocity = kickDir * 2.0f;
 					kickPos = position + (kickPos - position) * 0.5f;
-					float randomAngle = (GRand::GameRand(11, CREATURE_3D_FILE, 5459) - 5) / 10.0f;
-					float randomHeight1 = GRand::GameRand(100, CREATURE_3D_FILE, 5460) / 100.0f;
-					float randomHeight2 = GRand::GameRand(100, CREATURE_3D_FILE, 5461) / 100.0f;
+					float randomAngle = (GAME_RAND(5459, 11) - 5) / 10.0f;
+					float randomHeight1 = GAME_RAND(5460, 100) / 100.0f;
+					float randomHeight2 = GAME_RAND(5461, 100) / 100.0f;
 					float altitude = LH3DIsland::GetAltitude(LH3DMapCoords(kickPos.x, kickPos.z));
 					if (kickPos.y < altitude)
 					{
@@ -4471,7 +4451,7 @@ void LH3DCreature::DoKissingAction()
 	CycleAnim[1] = GetAnim(C_MISC_KISS_LO, 0);
 	CycleWeight[1] = 1.0f - KissFraction;
 	long previousTime = CycleTime[0];
-	long kissTime = field_0x4a88;
+	long kissTime = KissTime;
 	CycleTime[0] = CycleTime[1] = AdvanceCyclic(C_MISC_KISS_HI, CycleTime[0], IntTimeInc);
 	if (previousTime <= kissTime && CycleTime[0] > kissTime)
 	{
@@ -4513,7 +4493,7 @@ void LH3DCreature::DoFightMainAction()
 		if (!CheckKeepInArenaRule())
 		{
 			DoFightPullApart();
-			if (field_0x579c == 2)
+			if (AutoFightStatus == FIGHT_CONTROL_AI_FULL_ON)
 			{
 				bool attack = false;
 				bool step = false;
@@ -4545,7 +4525,7 @@ void LH3DCreature::DoFightMainAction()
 						chance = 1;
 						break;
 					}
-					if (!GRand::GameRand(chance, CREATURE_3D_FILE, 5638))
+					if (!GAME_RAND(5638, chance))
 					{
 						attack = true;
 					}
@@ -4557,11 +4537,11 @@ void LH3DCreature::DoFightMainAction()
 					if (FightCreature->CurrentAnim >= C_FIGHT_ATTACK_HIGH &&
 					    FightCreature->CurrentAnim <= C_FIGHT_ATTACK_SPECIAL2)
 					{
-						if (style == 2 && GRand::GameRand(5, CREATURE_3D_FILE, 5650))
+						if (style == 2 && GAME_RAND(5650, 5))
 						{
 							attack = true;
 						}
-						else if (!GRand::GameRand(4, CREATURE_3D_FILE, 5657))
+						else if (!GAME_RAND(5657, 4))
 						{
 							block = true;
 						}
@@ -4572,13 +4552,13 @@ void LH3DCreature::DoFightMainAction()
 					}
 					else if (FightCreature->CurrentAnim == C_FIGHT_STEP_FORWARD)
 					{
-						if (style == 2 && GRand::GameRand(5, CREATURE_3D_FILE, 5665))
+						if (style == 2 && GAME_RAND(5665, 5))
 						{
 							attack = true;
 						}
 						else
 						{
-							switch (GRand::GameRand(4, CREATURE_3D_FILE, 5672))
+							switch (GAME_RAND(5672, 4))
 							{
 							case 0:
 								block = true;
@@ -4601,13 +4581,13 @@ void LH3DCreature::DoFightMainAction()
 				case LH3D_CREATURE_STATE_START_BLOCK:
 				case LH3D_CREATURE_STATE_BLOCK:
 				case LH3D_CREATURE_STATE_FINISH_BLOCK:
-					if (style == 2 && GRand::GameRand(5, CREATURE_3D_FILE, 5699))
+					if (style == 2 && GAME_RAND(5699, 5))
 					{
 						attack = true;
 					}
-					else if (GRand::GameRand(10, CREATURE_3D_FILE, 5703) == 1)
+					else if (GAME_RAND(5703, 10) == 1)
 					{
-						switch (GRand::GameRand(2, CREATURE_3D_FILE, 5705))
+						switch (GAME_RAND(5705, 2))
 						{
 						case 0:
 							step = true;
@@ -4624,7 +4604,7 @@ void LH3DCreature::DoFightMainAction()
 				}
 				if (attack)
 				{
-					AttemptAttack(GRand::GameRand(3, CREATURE_3D_FILE, 5725), field_0x49a8);
+					AttemptAttack(GAME_RAND(5725, 3), field_0x49a8);
 				}
 				if (block)
 				{
@@ -4632,7 +4612,7 @@ void LH3DCreature::DoFightMainAction()
 				}
 				if (step)
 				{
-					switch (GRand::GameRand(3, CREATURE_3D_FILE, 5735))
+					switch (GAME_RAND(5735, 3))
 					{
 					case 0:
 						StartFightAction(C_FIGHT_STEP_LEFT, 0.0f);
@@ -4666,12 +4646,12 @@ void LH3DCreature::CheckFightQueue()
 			return;
 		}
 	}
-	if (field_0x4ac0 == 0)
+	if (FightQueueSize == 0)
 	{
 		return;
 	}
 	field_0x4ab8 = (int)Const_8cf0ac;
-	unsigned long action = field_0x4ac4[0];
+	unsigned long action = FightQueue[0];
 	if (MoveState == LH3D_CREATURE_STATE_BLOCK)
 	{
 		if (action == 3)
@@ -4679,12 +4659,12 @@ void LH3DCreature::CheckFightQueue()
 			ShuntFightQueue();
 			StateSet(LH3D_CREATURE_STATE_FINISH_BLOCK);
 		}
-		else if (field_0x4ac0 != 0)
+		else if (FightQueueSize != 0)
 		{
 			StateSet(LH3D_CREATURE_STATE_FINISH_BLOCK);
 		}
 	}
-	else if (MoveState == LH3D_CREATURE_STATE_FIGHT_MAIN && field_0x4ac0 != 0)
+	else if (MoveState == LH3D_CREATURE_STATE_FIGHT_MAIN && FightQueueSize != 0)
 	{
 		if (action & 0x8000)
 		{
@@ -4696,9 +4676,9 @@ void LH3DCreature::CheckFightQueue()
 			ShuntFightQueue();
 			if (creature)
 			{
-				creature->mind->learning.field_0x1522c *= 0.98f;
-				creature->mind->learning.field_0x1522c -= 0.02f;
-				CLAMP(creature->mind->learning.field_0x1522c, -1.0f, 1.0f);
+				creature->mind->learning.FightStyle *= 0.98f;
+				creature->mind->learning.FightStyle -= 0.02f;
+				CLAMP(creature->mind->learning.FightStyle, -1.0f, 1.0f);
 			}
 		}
 		else if (action & 0x4000)
@@ -4721,18 +4701,18 @@ void LH3DCreature::CheckFightQueue()
 					GGame::g_game->help_profile->Trigger(HELP_EVENT_TYPE_36);
 					if (creature)
 					{
-						creature->mind->learning.field_0x1522c *= 0.98f;
-						creature->mind->learning.field_0x1522c -= 0.02f;
-						CLAMP(creature->mind->learning.field_0x1522c, -1.0f, 1.0f);
+						creature->mind->learning.FightStyle *= 0.98f;
+						creature->mind->learning.FightStyle -= 0.02f;
+						CLAMP(creature->mind->learning.FightStyle, -1.0f, 1.0f);
 					}
 				}
 				else
 				{
 					if (creature)
 					{
-						creature->mind->learning.field_0x1522c *= 0.98f;
-						creature->mind->learning.field_0x1522c += 0.02f;
-						CLAMP(creature->mind->learning.field_0x1522c, -1.0f, 1.0f);
+						creature->mind->learning.FightStyle *= 0.98f;
+						creature->mind->learning.FightStyle += 0.02f;
+						CLAMP(creature->mind->learning.FightStyle, -1.0f, 1.0f);
 					}
 					GGame::g_game->help_profile->Trigger(HELP_EVENT_TYPE_37);
 				}
@@ -4741,9 +4721,9 @@ void LH3DCreature::CheckFightQueue()
 			{
 				AttemptAttack(action, 0.0f);
 			}
-			else if (field_0x4af4[0] != -1)
+			else if (FightQueueTimes[0] != -1)
 			{
-				AttemptAttack(action, 0.5 + field_0x4af4[0] / 1200.0f);
+				AttemptAttack(action, 0.5 + FightQueueTimes[0] / 1200.0f);
 			}
 		}
 	}
@@ -4751,75 +4731,75 @@ void LH3DCreature::CheckFightQueue()
 
 void LH3DCreature::ShuntFightQueue()
 {
-	if (field_0x579c == 2)
+	if (AutoFightStatus == FIGHT_CONTROL_AI_FULL_ON)
 	{
 		return;
 	}
-	field_0x4ac0--;
+	FightQueueSize--;
 	int i;
-	for (i = 0; i < field_0x4ac0; i++)
+	for (i = 0; i < FightQueueSize; i++)
 	{
-		field_0x4ac4[i] = field_0x4ac4[i + 1];
-		field_0x4af4[i] = field_0x4af4[i + 1];
+		FightQueue[i] = FightQueue[i + 1];
+		FightQueueTimes[i] = FightQueueTimes[i + 1];
 	}
-	if (field_0x4b30 > 0)
+	if (NumFightIntersections > 0)
 	{
-		field_0x4b30--;
-		for (i = 0; i < field_0x4b30; i++)
+		NumFightIntersections--;
+		for (i = 0; i < NumFightIntersections; i++)
 		{
-			field_0x4b34[i] = field_0x4b34[i + 1];
-			field_0x4b64[i] = field_0x4b64[i + 1];
-			field_0x4b94[i] = field_0x4b94[i + 1];
-			field_0x4bc4[i] = field_0x4bc4[i + 1];
-			field_0x4da4[i] = field_0x4da4[i + 1];
-			field_0x4e34[i] = field_0x4e34[i + 1];
+			FightIntersectionTypes[i] = FightIntersectionTypes[i + 1];
+			FightIntersectionAges[i] = FightIntersectionAges[i + 1];
+			FightIntersectionFrames[i] = FightIntersectionFrames[i + 1];
+			FightIntersectionMeshes[i] = FightIntersectionMeshes[i + 1];
+			FightIntersectionLocalPositions[i] = FightIntersectionLocalPositions[i + 1];
+			FightIntersectionPositions[i] = FightIntersectionPositions[i + 1];
 		}
 	}
 }
 
 void LH3DCreature::AddToFightQueue(unsigned long action, bool param_2)
 {
-	if (field_0x579c == 2)
+	if (AutoFightStatus == FIGHT_CONTROL_AI_FULL_ON)
 	{
-		field_0x579c = 1;
+		AutoFightStatus = FIGHT_CONTROL_AI_NOT_FOR_A_FEW_SECONDS;
 	}
 	field_0x4ab8 = (int)Const_8cf0ac;
 	if (param_2)
 	{
-		field_0x4ac0 = 0;
-		if (field_0x4b30 > 1)
+		FightQueueSize = 0;
+		if (NumFightIntersections > 1)
 		{
-			field_0x4bc4[0] = field_0x4bc4[field_0x4b30 - 1];
-			field_0x4b34[0] = field_0x4b34[field_0x4b30 - 1];
-			field_0x4da4[0] = field_0x4da4[field_0x4b30 - 1];
-			field_0x4e34[0] = field_0x4e34[field_0x4b30 - 1];
-			field_0x4b64[0] = field_0x4b64[field_0x4b30 - 1];
-			field_0x4b30 = 1;
+			FightIntersectionMeshes[0] = FightIntersectionMeshes[NumFightIntersections - 1];
+			FightIntersectionTypes[0] = FightIntersectionTypes[NumFightIntersections - 1];
+			FightIntersectionLocalPositions[0] = FightIntersectionLocalPositions[NumFightIntersections - 1];
+			FightIntersectionPositions[0] = FightIntersectionPositions[NumFightIntersections - 1];
+			FightIntersectionAges[0] = FightIntersectionAges[NumFightIntersections - 1];
+			NumFightIntersections = 1;
 		}
-		field_0x4ac4[field_0x4ac0] = action;
-		field_0x4af4[field_0x4ac0] = -1;
-		field_0x4ac0++;
+		FightQueue[FightQueueSize] = action;
+		FightQueueTimes[FightQueueSize] = -1;
+		FightQueueSize++;
 	}
 	else
 	{
-		if (field_0x4ac0 == field_0x4abc)
+		if (FightQueueSize == MaxFightQueueSize)
 		{
 			field_0x4b24 = false;
 			return;
 		}
-		field_0x4ac4[field_0x4ac0] = action;
-		field_0x4af4[field_0x4ac0] = -1;
-		field_0x4ac0++;
+		FightQueue[FightQueueSize] = action;
+		FightQueueTimes[FightQueueSize] = -1;
+		FightQueueSize++;
 	}
 	if (action == 4 || action & 0x4000)
 	{
 		field_0x4b24 = false;
-		field_0x4af4[field_0x4ac0 - 1] = 1200;
+		FightQueueTimes[FightQueueSize - 1] = 1200;
 	}
 	else if (action == 3 || action & 0x8000)
 	{
 		field_0x4b24 = false;
-		field_0x4af4[field_0x4ac0 - 1] = 0;
+		FightQueueTimes[FightQueueSize - 1] = 0;
 	}
 	else
 	{
@@ -4941,8 +4921,8 @@ void LH3DCreature::AttemptAttack(long action, float param_2)
 		long anim = i + C_FIGHT_ATTACK_HIGH;
 		if (anim != C_FIGHT_ATTACK_SPECIAL && GetAnim(anim, 0))
 		{
-			LHPoint attackPos = matrix * LHPoint(0.0f, field_0x4ec4[i].y, field_0x4ec4[i].z);
-			float   height = Size2 * field_0x4ec4[i].y;
+			LHPoint attackPos = matrix * LHPoint(0.0f, AttackPositions[i].y, AttackPositions[i].z);
+			float   height = Size2 * AttackPositions[i].y;
 			if (height <= headHeight)
 			{
 				distances[i] = 1000.0f;
@@ -5051,42 +5031,42 @@ bool LH3DCreature::ReturnTrue()
 void LH3DCreature::IncFightQueueSize()
 {
 	char text[64];
-	field_0x4abc = min(12, field_0x4abc + 1);
-	sprintf(text, "Fight Queue %d", field_0x4abc);
+	MaxFightQueueSize = min(12, MaxFightQueueSize + 1);
+	sprintf(text, "Fight Queue %d", MaxFightQueueSize);
 	GGlobal::Global.AddPlayerTextMessage(-1, text);
 }
 
 void LH3DCreature::DecFightQueueSize()
 {
 	char text[64];
-	field_0x4abc = max(1, field_0x4abc - 1);
-	sprintf(text, "Fight Queue %d", field_0x4abc);
+	MaxFightQueueSize = max(1, MaxFightQueueSize - 1);
+	sprintf(text, "Fight Queue %d", MaxFightQueueSize);
 	GGlobal::Global.AddPlayerTextMessage(-1, text);
 }
 
-void LH3DCreature::AddFightIntersection(long param_1, MeshIntersect& intersect)
+void LH3DCreature::AddFightIntersection(long type, MeshIntersect& intersect)
 {
-	if (field_0x4b30 < 12)
+	if (NumFightIntersections < LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS)
 	{
-		field_0x4bc4[field_0x4b30] = intersect;
-		field_0x4b34[field_0x4b30] = param_1;
-		field_0x4b64[field_0x4b30] = 0;
-		field_0x4b94[field_0x4b30] = 0;
+		FightIntersectionMeshes[NumFightIntersections] = intersect;
+		FightIntersectionTypes[NumFightIntersections] = type;
+		FightIntersectionAges[NumFightIntersections] = 0;
+		FightIntersectionFrames[NumFightIntersections] = 0;
 		LastFightIntersectionPending = true;
-		field_0x4b30++;
+		NumFightIntersections++;
 	}
 }
 
-void LH3DCreature::AddFightIntersection(LHPoint& param_1, LHPoint& param_2)
+void LH3DCreature::AddFightIntersection(LHPoint& position, LHPoint& local_position)
 {
-	if (field_0x4b30 < 12)
+	if (NumFightIntersections < LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS)
 	{
-		field_0x4e34[field_0x4b30] = param_1;
-		field_0x4da4[field_0x4b30] = param_2;
-		field_0x4b34[field_0x4b30] = 2;
-		field_0x4b64[field_0x4b30] = 0;
-		field_0x4b94[field_0x4b30] = 0;
-		field_0x4b30++;
+		FightIntersectionPositions[NumFightIntersections] = position;
+		FightIntersectionLocalPositions[NumFightIntersections] = local_position;
+		FightIntersectionTypes[NumFightIntersections] = 2;
+		FightIntersectionAges[NumFightIntersections] = 0;
+		FightIntersectionFrames[NumFightIntersections] = 0;
+		NumFightIntersections++;
 	}
 }
 
@@ -5094,9 +5074,9 @@ void LH3DCreature::DoNothing(long param_1) {}
 
 void LH3DCreature::ValidateFightEvent(unsigned long time)
 {
-	if (field_0x4b24 && field_0x4ac0)
+	if (field_0x4b24 && FightQueueSize)
 	{
-		field_0x4af4[field_0x4ac0 - 1] = min(1200, time);
+		FightQueueTimes[FightQueueSize - 1] = min(1200, time);
 		field_0x4b24 = false;
 	}
 }
@@ -5153,7 +5133,7 @@ void LH3DCreature::DoFightActionAction()
 			long     tolerance = (long)(AnimTimeInc * 0.6f);
 			LHMatrix positionMatrix;
 			GetPositionMatrix(&positionMatrix);
-			LHMatrix* bone = &SafeBuffer1[field_0x5108[index]];
+			LHMatrix* bone = &SafeBuffer1[AttackBones[index]];
 			long      time = oldTime;
 			CycleAnim[0]->FillBuffer(SafeBuffer1, GetMesh(), BaseMatrices, InverseBaseMatrices, oldTime, frame, NULL,
 			                         true);
@@ -5166,7 +5146,7 @@ void LH3DCreature::DoFightActionAction()
 			for (int i = 0; i < 30; i++)
 			{
 				time += step;
-				if (time < field_0x50d8[index] - tolerance || time > field_0x50d8[index] + tolerance)
+				if (time < AttackHitTimes[index] - tolerance || time > AttackHitTimes[index] + tolerance)
 				{
 					continue;
 				}
@@ -5212,19 +5192,19 @@ void LH3DCreature::DoFightActionAction()
 			}
 			if (!noHit)
 			{
-				float   damage = field_0x4ec4[index].y * Size2 / FightCreature->GetHeadHeight();
+				float   damage = AttackPositions[index].y * Size2 / FightCreature->GetHeadHeight();
 				LHPoint cutDir = hitDir * 5.0f * 30.0f;
 				long    cutType = 0;
-				long    cutSize = GRand::GameRand(8, CREATURE_3D_FILE, 6523);
-				if (GRand::GameRand(2, CREATURE_3D_FILE, 6527))
+				long    cutSize = GAME_RAND(6523, 8);
+				if (GAME_RAND(6527, 2))
 				{
-					switch (field_0x5138[index])
+					switch (AttackCutTypes[index])
 					{
 					case 0:
 						cutType = 1;
 						break;
 					case 1:
-						switch (GRand::GameRand(3, CREATURE_3D_FILE, 6540))
+						switch (GAME_RAND(6540, 3))
 						{
 						case 0:
 							cutType = 3;
@@ -5266,7 +5246,7 @@ void LH3DCreature::DoFightActionAction()
 				}
 				float strength = (WeakStrong + 3.0f) / (FightCreature->WeakStrong + 3.0f) *
 				                 (Size1 / FightCreature->Size1) * field_0x49a4;
-				strength = strength > 0.04f ? (strength < 2.0f ? strength : 2.0f) : 0.04f;
+				strength = strength > 0.04f ? (min(strength, 2.0f)) : 0.04f;
 				if (CurrentAnim == C_FIGHT_ATTACK_SPECIAL)
 				{
 					strength *= 2.0f;
@@ -5298,7 +5278,7 @@ void LH3DCreature::DoFightActionAction()
 					loss *= BlockedHitLossScale;
 				}
 				// Pick the _R/_L/_T/_B variant of the recoil from the direction the attack comes from.
-				LHPoint& hitAngle = field_0x5048[index];
+				LHPoint& hitAngle = AttackVelocities[index];
 				if (sqrt(hitAngle.x * hitAngle.x + hitAngle.y * hitAngle.y) > -hitAngle.z)
 				{
 					if (hitAngle.x >= (float)fabs(hitAngle.y))
@@ -5338,7 +5318,7 @@ void LH3DCreature::DoFightActionAction()
 					{
 						FightCreature->creature->DestroySpell();
 					}
-					if (FightCreature->field_0x4aa8 <= 0.0f)
+					if (FightCreature->FightHealth <= 0.0f)
 					{
 						Creature* loser = FightCreature->creature;
 						if (loser)
@@ -5433,7 +5413,7 @@ float LH3DCreature::GetForwardExtent()
 	LHPoint   forward(sin(heading), 0.0f, -cos(heading));
 	float     extent = 0.0f;
 	LHMatrix* matrix = GetSafeBuffer();
-	for (int i = 0; i < field_0x47b8; i++)
+	for (int i = 0; i < NumBoneMatrices; i++)
 	{
 		const LHPoint& pos = matrix->GetPos();
 		LHPoint        offset(pos.x - position.x, pos.y - position.y, pos.z - position.z);
@@ -5449,13 +5429,13 @@ void LH3DCreature::ReceivedFightImpact3d(long param_1, float param_2, Creature* 
 	{
 		creature->ReceivedFightImpact(param_1, param_2 * 0.5f, attacker);
 	}
-	if (field_0x4b24 && field_0x4ac0)
+	if (field_0x4b24 && FightQueueSize)
 	{
-		field_0x4ac0--;
+		FightQueueSize--;
 		field_0x4b24 = false;
-		if (creature == GGame::g_game->players[GGame::g_game->PlayerIndex].creature.Get() && field_0x4b30)
+		if (creature == GGame::g_game->players[GGame::g_game->PlayerIndex].creature.Get() && NumFightIntersections)
 		{
-			field_0x4b30--;
+			NumFightIntersections--;
 			LastFightIntersectionPending = false;
 		}
 	}
@@ -5506,11 +5486,11 @@ bool32_t LH3DCreature::InitialiseTurning(float heading)
 	// Blend between the 0/90 or 90/180 degree spins.
 	if (diff < HALF_PI_F)
 	{
-		Anim0x5220 = new (CREATURE_3D_FILE, 6898) CAnim(anim0, frame, anim1, frame, diff / HALF_PI_F);
+		TurnAnim = NEW(6898) CAnim(anim0, frame, anim1, frame, diff / HALF_PI_F);
 	}
 	else
 	{
-		Anim0x5220 = new (CREATURE_3D_FILE, 6904) CAnim(anim1, frame, anim2, frame, (diff - HALF_PI_F) / HALF_PI_F);
+		TurnAnim = NEW(6904) CAnim(anim1, frame, anim2, frame, (diff - HALF_PI_F) / HALF_PI_F);
 	}
 	return true;
 }
@@ -5518,9 +5498,9 @@ bool32_t LH3DCreature::InitialiseTurning(float heading)
 bool32_t LH3DCreature::DoTheTurningBusiness()
 {
 	CycleWeight[0] = 1.0f;
-	if (Anim0x5220)
+	if (TurnAnim)
 	{
-		CycleAnim[0] = Anim0x5220;
+		CycleAnim[0] = TurnAnim;
 		CAnim* anim = GetAnim(C_MOVE_R_SPIN_90, 0);
 		long   oldTime = (long)anim->Duration * CycleTime[0] / (long)CycleAnim[0]->Duration;
 		CycleTime[0] += AnimTimeInc;
@@ -5539,8 +5519,8 @@ bool32_t LH3DCreature::DoTheTurningBusiness()
 		CycleAnim[0] = GetAnim(C_MOVE_STAND, 0);
 		CycleTime[0] = 0;
 		Heading = RequiredHeading;
-		delete Anim0x5220;
-		Anim0x5220 = NULL;
+		delete TurnAnim;
+		TurnAnim = NULL;
 		return true;
 	}
 	return false;
@@ -5554,7 +5534,7 @@ void LH3DCreature::AttemptToKeepOnFlatLand()
 	}
 	int     count = 0;
 	LHPoint sum(0.0f, 0.0f, 0.0f);
-	for (int i = 0; i < field_0x47b8; i++)
+	for (int i = 0; i < NumBoneMatrices; i++)
 	{
 		const LHPoint* pos = &SafeBuffer0[i].GetPos();
 		if (!IsDestinationValid(pos))
@@ -5576,7 +5556,7 @@ void LH3DCreature::AttemptToKeepOnFlatLand()
 	{
 		return;
 	}
-	sum.SetSize(count * GetStandingHeight() / field_0x47b8 * 0.5f);
+	sum.SetSize(count * GetStandingHeight() / NumBoneMatrices * 0.5f);
 	LHPoint newPos = position + sum;
 	if (IsDestinationValid(&newPos))
 	{
@@ -5604,7 +5584,7 @@ void LH3DCreature::DoBlendedAction()
 		CycleAnim[1] = GetAnim(C_PICKUP_BACK_RIGHT, 0);
 		CycleAnim[2] = GetAnim(C_PICKUP_FRONT_LEFT, 0);
 		anim = C_PICKUP_FRONT_RIGHT;
-		ReverseAnim = field_0x5230;
+		ReverseAnim = UseLeftHand;
 	}
 	else
 	{
@@ -5727,7 +5707,7 @@ void LH3DCreature::DoBlendedAction()
 		Abode* abode = dynamic_cast<Abode*>(ActionObject);
 		if (!abode->DestructionMesh)
 		{
-			abode->DestructionMesh = new (CREATURE_3D_FILE, 7164) FragMesh(abode->Game3dObject);
+			abode->DestructionMesh = NEW(7164) FragMesh(abode->Game3dObject);
 		}
 		LHPoint pos = abode->Pos.GetLHPoint();
 		LHPoint direction(0.0f, -1.0f, 0.0f);
@@ -5814,7 +5794,7 @@ void LH3DCreature::GetThrowPosition(float heading, float slope, LHPoint* result)
 	float   high = ThrowYH / ThrowZH;
 	float   t = (slope - flat) / (high - flat);
 	LHPoint pos = ThrowPosHigh * t + ThrowPosFlat * (1.0f - t);
-	if (field_0x5230)
+	if (UseLeftHand)
 	{
 		pos.x = -pos.x;
 	}
@@ -5853,7 +5833,7 @@ void LH3DCreature::DoDiscardAction()
 				LHMatrix rotation;
 				rotation.SetRotationY(Heading);
 				velocity.Set(DiscardVelocity * 0.6f);
-				if (field_0x5230)
+				if (UseLeftHand)
 				{
 					velocity.x = -velocity.x;
 				}
@@ -5864,7 +5844,7 @@ void LH3DCreature::DoDiscardAction()
 			{
 				velocity.Set(0.0f, 0.0f, 0.0f);
 			}
-			long    hand = field_0x5230 ? GetMirrorBone(RightHand) : RightHand;
+			long    hand = UseLeftHand ? GetMirrorBone(RightHand) : RightHand;
 			LHPoint handPos;
 			LH3DAnim::GetGraspPoint(SafeBuffer0, meshes[CurrentMesh], handPos, hand);
 			GLandscape::ConvertLandscapePointToMapCoord(handPos, HeldObject->Pos);
@@ -5883,7 +5863,7 @@ void LH3DCreature::DoDiscardAction()
 				HeldObject->Pos.altitude = handPos.y - altitude;
 				UpdateHeldObjects3Angles();
 				GPlayer* player = creature ? creature->GetPlayer() : NULL;
-				LogCurrentBufferMatrixes(SafeBuffer0, field_0x47b8, MoveState);
+				LogCurrentBufferMatrixes(SafeBuffer0, NumBoneMatrices, MoveState);
 				FillHeldObjectMatrix(SafeBuffer0);
 				if (player)
 				{
@@ -5898,8 +5878,7 @@ void LH3DCreature::DoDiscardAction()
 				}
 				if (creature)
 				{
-					// TODO: Creature::field_0x11c8 is the Object* the creature last dropped (GScript::GetObjectDropped).
-					creature->field_0x11c8 = (uint32_t)HeldObject;
+					creature->LastDroppedObject = HeldObject;
 				}
 			}
 		}
@@ -5910,7 +5889,7 @@ void LH3DCreature::DoDiscardAction()
 
 void LH3DCreature::UpdateHeldObjects3Angles()
 {
-	LHMatrix matrix = SafeBuffer0[field_0x5230 ? GetLeftHand() : RightHand];
+	LHMatrix matrix = SafeBuffer0[UseLeftHand ? GetLeftHand() : RightHand];
 	matrix.NormaliseMatrixOnly();
 	float scale = HeldObject->GetScale();
 	// Scaled column by column (the translation row too).
@@ -5932,7 +5911,7 @@ void LH3DCreature::UpdateHeldObjects3Angles()
 	temp = *(LHPoint*)&matrix._31;
 	*(LHPoint*)&matrix._31 = *(LHPoint*)&matrix._21;
 	*(LHPoint*)&matrix._21 = temp;
-	if (field_0x5230)
+	if (UseLeftHand)
 	{
 		matrix._21 = -matrix._21;
 		matrix._22 = -matrix._22;
@@ -6001,7 +5980,7 @@ void LH3DCreature::FillAverageHandPos(LHPoint& pos)
 
 void LH3DCreature::ThrowPreCalc()
 {
-	ReverseAnim = field_0x5230;
+	ReverseAnim = UseLeftHand;
 	TurningCompleted = 1;
 	CycleTime[0] = 0;
 	float   heading = heading_from_direction_vector(ThrowTarget - position);
@@ -6050,7 +6029,7 @@ void LH3DCreature::DoThrowingAction()
 	                                            (timeFromRelease / 400.0f) * (AnimTimeInc - throwStep) + throwStep);
 	if (HeldObject && CycleTime[0] >= ThrowTime)
 	{
-		long    hand = field_0x5230 ? GetMirrorBone(RightHand) : RightHand;
+		long    hand = UseLeftHand ? GetMirrorBone(RightHand) : RightHand;
 		LHPoint handPos;
 		LH3DAnim::GetGraspPoint(SafeBuffer0, meshes[CurrentMesh], handPos, hand);
 		GLandscape::ConvertLandscapePointToMapCoord(handPos, HeldObject->Pos);
@@ -6064,12 +6043,11 @@ void LH3DCreature::DoThrowingAction()
 		PhysicsObject*    physics = HeldObject->InitialisePhysics(velocity, spin, creature, true, status).Physics;
 		if (physics)
 		{
-			physics->Physics.Inertia = 0.0f;
+			physics->Physics.WindResist = 0.0f;
 		}
 		if (creature)
 		{
-			// TODO: Creature::field_0x11c8 is the Object* the creature last dropped (GScript::GetObjectDropped).
-			creature->field_0x11c8 = (uint32_t)HeldObject;
+			creature->LastDroppedObject = HeldObject;
 		}
 		ReleaseHeldObject();
 		// TODO: CreatureMentalDebug 0x24 and 0x30 are LHPoints (throw start and target), 0x3c how long to show them.
@@ -6155,7 +6133,7 @@ void LH3DCreature::DoMovingAction()
 			field_0x5190 = 3;
 			break;
 		case 5:
-			Heading = RpFollow->field_0x64040;
+			Heading = RpFollow->Heading;
 			field_0x5190 = 0;
 			StateSet(LH3D_CREATURE_STATE_STANDING);
 			DoAppropriateAction();
@@ -6190,16 +6168,16 @@ void LH3DCreature::MorphTexture()
 	unsigned long playerNumber = player ? player->GetPlayerNumber() : GGame::g_game->PlayerIndex;
 	if (GGame::g_game->GetPlayer(playerNumber)->GetLeaderInterfaceStatus())
 	{
-		TattooInfo* tattoos = creature ? (TattooInfo*)creature->field_0x1170 : NULL;
-		if (field_0x4a94)
+		TattooInfo* tattoos = creature ? (TattooInfo*)creature->Tattoos : NULL;
+		if (TattooOverride)
 		{
-			tattoos = field_0x4a94;
+			tattoos = TattooOverride;
 		}
 		else if (player == GGame::g_game->MyPlayer() || GGame::g_game->ViewMode == GAME_VIEW_MODE_INSIDE_CITADEL)
 		{
 			if (GGame::g_game->MyPlayer()->GetCreature())
 			{
-				tattoos = (TattooInfo*)GGame::g_game->MyPlayer()->GetCreature()->field_0x1170;
+				tattoos = (TattooInfo*)GGame::g_game->MyPlayer()->GetCreature()->Tattoos;
 			}
 		}
 		if (tattoos)
@@ -6207,12 +6185,12 @@ void LH3DCreature::MorphTexture()
 			for (int i = 0; i < 8; i++)
 			{
 				long slot = tattoos[i].Slot;
-				if (slot < 8 && field_0x569c[slot])
+				if (slot < 8 && TattooSlotUsed[slot])
 				{
 					// TODO: LH3DMesh::skins is an array of texture pointers (LH3DTexture**); drop the cast once it is.
-					GTattoo::Draw(field_0x56bc[slot], field_0x56dc[slot],
+					GTattoo::Draw(TattooFlip[slot], TattooRotate[slot],
 					              ((LH3DTexture**)GetMesh()->skins)[TattooPositions[slot].Skin],
-					              TattooPositions[slot].X, TattooPositions[slot].Y, field_0x56fc[slot], playerNumber,
+					              TattooPositions[slot].X, TattooPositions[slot].Y, TattooScale[slot], playerNumber,
 					              &tattoos[i], i, NULL);
 				}
 			}
@@ -6243,15 +6221,15 @@ void LH3DCreature::MorphTexture()
 
 void LH3DCreature::ResetMorphAnims()
 {
-	field_0x5244 = 0;
-	field_0x5248 = 0;
-	field_0x524c = 0;
-	field_0x5254 = 0;
-	field_0x5258 = 0;
-	field_0x5260 = 0;
-	field_0x5264 = 0;
-	field_0x525c = 0;
-	field_0x5250 = 0;
+	KickPositionValid = false;
+	CatchPositionsValid = false;
+	PickUpPositionsValid = false;
+	DestructionPositionsValid = false;
+	ThrowPositionsValid = false;
+	RemovePositionsValid = false;
+	FightPositionsValid = false;
+	KissPositionsValid = false;
+	PickUpFromHandPositionValid = false;
 }
 
 void LH3DCreature::MorphAnims()
@@ -6342,7 +6320,7 @@ void LH3DCreature::Unknown48db40(Object* object, LHPoint* result, long state)
 	// The target multiplies by a 3.0f constant (0x8cf194) that is not the shared `3.0f` literal (0x8c2c50, also
 	// used elsewhere in this file); dividing by the folded 1/3 gives the reciprocal-named __real@4@4000bfffffa000003000.
 	float    maxSize = Size1 / (1.0f / 3.0f);
-	LHPoint* positions = state == LH3D_CREATURE_STATE_PICKING_UP ? field_0x49c8 : field_0x4a44;
+	LHPoint* positions = state == LH3D_CREATURE_STATE_PICKING_UP ? PickUpPositions : DestructionPositions;
 	LHPoint  scaled[4];
 	for (int i = 0; i < 4; i++)
 	{
@@ -6355,31 +6333,31 @@ void LH3DCreature::Unknown48db40(Object* object, LHPoint* result, long state)
 		float scale = object->GetScale();
 		if (scale * object3d->GetMesh()->BoundingBox.size.y * 2.0f > maxSize)
 		{
-			result->z = -max(-result->z, object->Get2DRadius() + field_0x5228);
+			result->z = -max(-result->z, object->Get2DRadius() + BodyRadius);
 		}
 	}
 }
 
-void LH3DCreature::GetMultipliers(float* param_1, float* param_2, float* param_3, LHPoint& pos, long param_5,
-                                  int param_6)
+void LH3DCreature::GetMultipliers(float* back_blend, float* front_blend, float* depth_blend, LHPoint& pos, long state,
+                                  int mirror)
 {
-	LHPoint* positions = param_5 == LH3D_CREATURE_STATE_PICKING_UP ? field_0x49c8 : field_0x4a44;
+	LHPoint* positions = state == LH3D_CREATURE_STATE_PICKING_UP ? PickUpPositions : DestructionPositions;
 	LHPoint  scaled[4];
 	for (int i = 0; i < 4; i++)
 	{
 		scaled[i] = positions[i] * Size2;
-		if (param_6)
+		if (mirror)
 		{
 			scaled[i].x = -scaled[i].x;
 		}
 	}
-	*param_1 = (pos.x - scaled[0].x) / (scaled[1].x - scaled[0].x);
-	*param_2 = (pos.x - scaled[2].x) / (scaled[3].x - scaled[2].x);
+	*back_blend = (pos.x - scaled[0].x) / (scaled[1].x - scaled[0].x);
+	*front_blend = (pos.x - scaled[2].x) / (scaled[3].x - scaled[2].x);
 	LHPoint front;
-	front = scaled[0] * (1.0f - *param_1) + scaled[1] * *param_1;
+	front = scaled[0] * (1.0f - *back_blend) + scaled[1] * *back_blend;
 	LHPoint back;
-	back = scaled[2] * (1.0f - *param_2) + scaled[3] * *param_2;
-	*param_3 = (pos.z - front.z) / (back.z - front.z);
+	back = scaled[2] * (1.0f - *front_blend) + scaled[3] * *front_blend;
+	*depth_blend = (pos.z - front.z) / (back.z - front.z);
 }
 
 void LH3DCreature::DrawFightSparkles()
@@ -6392,18 +6370,18 @@ void LH3DCreature::DrawFightSparkles()
 		LHMatrix matrix;
 		matrix.SetRotationY(Heading);
 		matrix.SetTranslateOnly(position);
-		for (int i = 0; i < field_0x4b30; i++)
+		for (int i = 0; i < NumFightIntersections; i++)
 		{
 			LHPoint pos;
 			LHPoint normal;
 			long    frame = 0;
-			switch (field_0x4b34[i])
+			switch (FightIntersectionTypes[i])
 			{
 			case 0:
-				field_0x4bc4[i].GetWorldPositionAndInwardNormal(FightCreature->GetMesh(),
-				                                                FightCreature->GetMatrixBuffer(), &pos, &normal);
-				field_0x4b94[i] = (field_0x4b94[i] + field_0x4b64[i] * 8 / 1200) & 15;
-				frame = field_0x4b94[i];
+				FightIntersectionMeshes[i].GetWorldPositionAndInwardNormal(
+					FightCreature->GetMesh(), FightCreature->GetMatrixBuffer(), &pos, &normal);
+				FightIntersectionFrames[i] = (FightIntersectionFrames[i] + FightIntersectionAges[i] * 8 / 1200) & 15;
+				frame = FightIntersectionFrames[i];
 				if (LastFightIntersectionPending)
 				{
 					// TODO: the target stores pos to an undeclared LHPoint global at 0x00d13f70 (HandStateHolding.cpp
@@ -6413,16 +6391,18 @@ void LH3DCreature::DrawFightSparkles()
 				}
 				break;
 			case 1:
-				field_0x4bc4[i].GetWorldPositionAndInwardNormal(GetMesh(), GetMatrixBuffer(), &pos, &normal);
+				FightIntersectionMeshes[i].GetWorldPositionAndInwardNormal(GetMesh(), GetMatrixBuffer(), &pos, &normal);
 				break;
 			case 2:
-				pos = field_0x4e34[i] + (matrix * field_0x4da4[i] - field_0x4e34[i]) * GGame::g_game->TurnFraction;
+				pos = FightIntersectionPositions[i] +
+				      (matrix * FightIntersectionLocalPositions[i] - FightIntersectionPositions[i]) *
+				          GGame::g_game->TurnFraction;
 				break;
 			case 3:
-				pos = field_0x4da4[i];
+				pos = FightIntersectionLocalPositions[i];
 				break;
 			}
-			float fraction = (float)(field_0x4abc - i) / field_0x4abc;
+			float fraction = (float)(MaxFightQueueSize - i) / MaxFightQueueSize;
 			long  red;
 			long  green;
 			long  blue;
@@ -6481,9 +6461,9 @@ void LH3DCreature::DrawNow()
 	{
 		Glows->Draw(this);
 	}
-	switch (field_0x51e8)
+	switch (DrawMode)
 	{
-	case 1: {
+	case LH3D_CREATURE_DRAW_MODE_NORMAL: {
 		Unknown48f550();
 		DynamicShadow->AddDrawing();
 		selected = LH3DObject::g_last_selected_box;
@@ -6495,7 +6475,7 @@ void LH3DCreature::DrawNow()
 		{
 			eyeball = LH3DObject::Create(LH3DObject::STATIC);
 			eyeball->SetMesh(LH3DMesh::CreateFromHD("Data\\eyeball.l3d", false), NULL, NULL);
-			eyeball->field_0xc = 1;
+			eyeball->EnvMap = LH3DObject::ENV_MAP_TYPE_GLASS_FX;
 			eyeball->SetDynamicLighting(1);
 		}
 		if (!eyelid)
@@ -6509,13 +6489,13 @@ void LH3DCreature::DrawNow()
 		bool      lidColourSet = false;
 		for (long eye = 0; eye < 2; eye++)
 		{
-			float scale = GetExtraHeadScale() * GetExtraEyesScale() * field_0x5474 * Size1 * EyeSizeScale;
-			if (field_0x5460 == 3)
+			float scale = GetExtraHeadScale() * GetExtraEyesScale() * EyeScale * Size1 * EyeSizeScale;
+			if (EyeState == LH3D_CREATURE_EYE_STATE_WIDE)
 			{
 				scale *= 1.1f;
 			}
-			float time = 0.3f / (field_0x5464 + 2.0f);
-			if (!field_0x5518[eye])
+			float time = 0.3f / (EyeLidLevel + 2.0f);
+			if (!HasEyeIntersect[eye])
 			{
 				continue;
 			}
@@ -6524,12 +6504,12 @@ void LH3DCreature::DrawNow()
 			GetEyePoint(eye, &pos, &normal);
 			normal.FastNormalize();
 			LHPoint look;
-			switch (field_0x5460)
+			switch (EyeState)
 			{
-			case 0:
-			case 1:
-			case 2:
-			case 3:
+			case LH3D_CREATURE_EYE_STATE_FRIGHTENED:
+			case LH3D_CREATURE_EYE_STATE_CLOSED:
+			case LH3D_CREATURE_EYE_STATE_OPEN:
+			case LH3D_CREATURE_EYE_STATE_WIDE:
 				if (HasLookPoint())
 				{
 					look = pos - LookPoint;
@@ -6542,7 +6522,7 @@ void LH3DCreature::DrawNow()
 					look.y = 0.0f;
 					look.z = -1.0f * -(float)cos(heading);
 				}
-				if (field_0x5460 == 3)
+				if (EyeState == LH3D_CREATURE_EYE_STATE_WIDE)
 				{
 					look.x += ((long)GRand::LocalRand(201) - 100) * 0.009f;
 					look.y += ((long)GRand::LocalRand(201) - 100) * 0.009f;
@@ -6550,7 +6530,7 @@ void LH3DCreature::DrawNow()
 					time *= 5.0f;
 				}
 				break;
-			case 4: {
+			case LH3D_CREATURE_EYE_STATE_FORWARD: {
 				float heading = Heading;
 				look.x = -1.0f * (float)sin(heading);
 				look.y = 0.0f;
@@ -6571,7 +6551,7 @@ void LH3DCreature::DrawNow()
 			eyeball->matrix.GetVectorX() = eyeball->matrix.GetVectorZ() ^ LHPoint(0.0f, 1.0f, 0.0f);
 			eyeball->matrix.GetVectorX().FastNormalize();
 			eyeball->matrix.GetVectorY() = eyeball->matrix.GetVectorZ() ^ eyeball->matrix.GetVectorX();
-			pos -= normal * field_0x5528[eye];
+			pos -= normal * EyeNormalOffset[eye];
 			*(LHPoint*)&eyeball->matrix.GetPos() = pos;
 			eyeballMatrix->PreScale(scale, scale, scale);
 			eyeball->SetColorSpecular(DynamicShadow->color, DynamicShadow->specular);
@@ -6592,7 +6572,7 @@ void LH3DCreature::DrawNow()
 					eyeball->Draw();
 				}
 			}
-			if (!field_0x5518[eye + 2])
+			if (!HasEyeIntersect[eye + 2])
 			{
 				continue;
 			}
@@ -6634,25 +6614,25 @@ void LH3DCreature::DrawNow()
 				eyelid->SetColorSpecular(skin.GetColor(), 0);
 			}
 			float angle;
-			switch (field_0x5460)
+			switch (EyeState)
 			{
-			case 0:
-			case 3:
-				angle = field_0x5658[1] * PI_F;
+			case LH3D_CREATURE_EYE_STATE_FRIGHTENED:
+			case LH3D_CREATURE_EYE_STATE_WIDE:
+				angle = EyeLidWideAngle[1] * PI_F;
 				break;
-			case 1:
-				angle = field_0x5664[1] * PI_F;
+			case LH3D_CREATURE_EYE_STATE_CLOSED:
+				angle = EyeLidClosedAngle[1] * PI_F;
 				break;
-			case 2:
-			case 4:
-				angle = field_0x5670[1] * PI_F - asin(sinAngle) + field_0x5464 * 0.3f;
-				switch (field_0x5470)
+			case LH3D_CREATURE_EYE_STATE_OPEN:
+			case LH3D_CREATURE_EYE_STATE_FORWARD:
+				angle = EyeLidOpenAngle[1] * PI_F - asin(sinAngle) + EyeLidLevel * 0.3f;
+				switch (BlinkPhase)
 				{
 				case 1:
-					angle += (field_0x5664[1] * PI_F - angle) * ((200 - field_0x5468) / 200.0f);
+					angle += (EyeLidClosedAngle[1] * PI_F - angle) * ((200 - BlinkTimer) / 200.0f);
 					break;
 				case 2:
-					angle += (field_0x5664[1] * PI_F - angle) * (field_0x5468 / 200.0f);
+					angle += (EyeLidClosedAngle[1] * PI_F - angle) * (BlinkTimer / 200.0f);
 					break;
 				}
 				break;
@@ -6705,7 +6685,7 @@ void LH3DCreature::DrawNow()
 		}
 		break;
 	}
-	case 3:
+	case LH3D_CREATURE_DRAW_MODE_BOX:
 		// TODO: AnimEdit's "boite" (collision box) draw mode. The target still tests for it (`sub eax, 2`) and
 		// duplicates the tail into the default path; whatever this case did is optimised away in this build, and an
 		// empty case is folded away entirely here.
@@ -6717,24 +6697,24 @@ void LH3DCreature::DrawNow()
 void LH3DCreature::SetEyeIntersect(long eye, MeshIntersect* intersect)
 {
 	EyeIntersects[eye] = *intersect;
-	field_0x5518[eye] = 1;
+	HasEyeIntersect[eye] = true;
 }
 
 void LH3DCreature::SetLipIntersect(MeshIntersect* intersect)
 {
 	LipIntersect = *intersect;
-	field_0x5430 = 1;
+	HasLipIntersect = true;
 }
 
 void LH3DCreature::SetVomIntersect(MeshIntersect* intersect)
 {
 	VomIntersect = *intersect;
-	field_0x545c = 1;
+	HasVomIntersect = true;
 }
 
 void LH3DCreature::GetEyePoint(long eye, LHPoint* position, LHPoint* normal)
 {
-	if (field_0x5518[eye])
+	if (HasEyeIntersect[eye])
 	{
 		EyeIntersects[eye].GetWorldPositionAndInwardNormal(meshes[CurrentMesh], TransformedMatrices, position, normal);
 	}
@@ -6748,7 +6728,7 @@ void LH3DCreature::GetEyePoint(long eye, LHPoint* position, LHPoint* normal)
 
 void LH3DCreature::GetLipPoint(LHPoint* result)
 {
-	if (field_0x5430)
+	if (HasLipIntersect)
 	{
 		LHPoint normal;
 		LipIntersect.GetWorldPositionAndInwardNormal(GetMesh(), GetSafeBuffer(), result, &normal);
@@ -6762,7 +6742,7 @@ void LH3DCreature::GetLipPoint(LHPoint* result)
 
 void LH3DCreature::GetVomPoint(LHPoint* result)
 {
-	if (field_0x545c)
+	if (HasVomIntersect)
 	{
 		LHPoint normal;
 		VomIntersect.GetWorldPositionAndInwardNormal(GetMesh(), GetSafeBuffer(), result, &normal);
@@ -6774,16 +6754,11 @@ void LH3DCreature::GetVomPoint(LHPoint* result)
 	}
 }
 
-inline long LH3DCreature::GetLeftHand()
-{
-	return GetMirrorBone(RightHand);
-}
-
 void LH3DCreature::FillHeldObjectMatrix(LHMatrix* matrices)
 {
 	if (HeldObject)
 	{
-		LHMatrix matrix = matrices[field_0x5230 ? GetLeftHand() : RightHand];
+		LHMatrix matrix = matrices[UseLeftHand ? GetLeftHand() : RightHand];
 		matrix.NormaliseMatrixOnly();
 		float scale = HeldObject->GetScale();
 		// Scaled column by column (the translation row too), as in UpdateHeldObjects3Angles.
@@ -6803,7 +6778,7 @@ void LH3DCreature::FillHeldObjectMatrix(LHMatrix* matrices)
 		temp = *(LHPoint*)&matrix._31;
 		*(LHPoint*)&matrix._31 = *(LHPoint*)&matrix._21;
 		*(LHPoint*)&matrix._21 = temp;
-		if (field_0x5230)
+		if (UseLeftHand)
 		{
 			matrix._21 = -matrix._21;
 			matrix._22 = -matrix._22;
@@ -6824,7 +6799,7 @@ void LH3DCreature::FillHeldObjectMatrix(LHMatrix* matrices)
 		if (HeldObject && HeldObject->Game3dObject)
 		{
 			HeldObject->Game3dObject->matrix = matrix;
-			long    hand = field_0x5230 ? GetMirrorBone(RightHand) : RightHand;
+			long    hand = UseLeftHand ? GetMirrorBone(RightHand) : RightHand;
 			LHPoint graspPoint;
 			LH3DAnim::GetGraspPoint(matrices, meshes[CurrentMesh], graspPoint, hand);
 			// Hang the object below the hand along the (swapped) Y axis.
@@ -6853,7 +6828,7 @@ void LH3DCreature::Unknown48f550()
 
 float LH3DCreature::CalculateRadius2D()
 {
-	if (field_0x47b8 == 0)
+	if (NumBoneMatrices == 0)
 	{
 		return 0.0f;
 	}
@@ -6867,7 +6842,7 @@ float LH3DCreature::CalculateRadius2D()
 	anim->FillBuffer(SafeBuffer1, GetMesh(), BaseMatrices, InverseBaseMatrices, 0, frame, NULL, true);
 	LH3DAnim::FinishTransform(SafeBuffer1, GetMesh(), identity);
 	float radius = 0.0f;
-	for (int i = 0; i < field_0x47b8; i++)
+	for (int i = 0; i < NumBoneMatrices; i++)
 	{
 		LHPoint pos;
 		pos = SafeBuffer1[i].GetPos();
@@ -6940,7 +6915,7 @@ void LH3DCreature::EndAnyActionsThenTurnToHeading(float heading)
 float LH3DCreature::GetPutDownDistance()
 {
 	ValidateRemovePositions();
-	return -Size2 * field_0x492c;
+	return -Size2 * PutDownPosition.z;
 }
 
 uint32_t getint(float value)
@@ -6952,268 +6927,268 @@ uint32_t LH3DCreature::GetInteractionCheckSum()
 {
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "----------------------------------GameTurn %lu\n",
+		fprintf(GGame::g_game->CreatureLogFile, "----------------------------------GameTurn %lu\n",
 		        GGame::g_game->data.GameTurn);
 	}
 	uint32_t checkSum = getint(CurrentSpeed);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "CurrentSpeed %lu\n", getint(CurrentSpeed));
+		fprintf(GGame::g_game->CreatureLogFile, "CurrentSpeed %lu\n", getint(CurrentSpeed));
 	}
 	checkSum += getint(RequiredSpeed);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "RequiredSpeed:%lu\n", getint(RequiredSpeed));
+		fprintf(GGame::g_game->CreatureLogFile, "RequiredSpeed:%lu\n", getint(RequiredSpeed));
 	}
 	checkSum += getint(RequiredHeading);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "RequiredHeading:%lu\n", getint(RequiredHeading));
+		fprintf(GGame::g_game->CreatureLogFile, "RequiredHeading:%lu\n", getint(RequiredHeading));
 	}
 	checkSum += getint(Heading);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "Heading:%lu\n", getint(Heading));
+		fprintf(GGame::g_game->CreatureLogFile, "Heading:%lu\n", getint(Heading));
 	}
 	checkSum += getint(WalkSpeed);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "WalkSpeed:%lu\n", getint(WalkSpeed));
+		fprintf(GGame::g_game->CreatureLogFile, "WalkSpeed:%lu\n", getint(WalkSpeed));
 	}
 	checkSum += getint(RunSpeed);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "RunSpeed:%lu\n", getint(RunSpeed));
+		fprintf(GGame::g_game->CreatureLogFile, "RunSpeed:%lu\n", getint(RunSpeed));
 	}
 	checkSum += getint(Acceleration);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "Acceleration:%lu\n", getint(Acceleration));
+		fprintf(GGame::g_game->CreatureLogFile, "Acceleration:%lu\n", getint(Acceleration));
 	}
 	checkSum += getint(BodyTurnAccel);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "BodyTurnAccel:%lu\n", getint(BodyTurnAccel));
+		fprintf(GGame::g_game->CreatureLogFile, "BodyTurnAccel:%lu\n", getint(BodyTurnAccel));
 	}
 	checkSum += getint(BodyTurnRate);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "BodyTurnRate:%lu\n", getint(BodyTurnRate));
+		fprintf(GGame::g_game->CreatureLogFile, "BodyTurnRate:%lu\n", getint(BodyTurnRate));
 	}
 	checkSum += IntTimeInc;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "IntTimeInc:%lu\n", IntTimeInc);
+		fprintf(GGame::g_game->CreatureLogFile, "IntTimeInc:%lu\n", IntTimeInc);
 	}
 	checkSum += getint(FloatTimeInc);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "FloatTimeInc:%lu\n", getint(FloatTimeInc));
+		fprintf(GGame::g_game->CreatureLogFile, "FloatTimeInc:%lu\n", getint(FloatTimeInc));
 	}
 	checkSum += AnimTimeInc;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "AnimTimeInc:%lu\n", AnimTimeInc);
+		fprintf(GGame::g_game->CreatureLogFile, "AnimTimeInc:%lu\n", AnimTimeInc);
 	}
 	checkSum += DiscardTime;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "DiscardTime:%lu\n", DiscardTime);
+		fprintf(GGame::g_game->CreatureLogFile, "DiscardTime:%lu\n", DiscardTime);
 	}
 	checkSum += getint(DiscardVelocity.x);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "DiscardVelocity.x:%lu\n", getint(DiscardVelocity.x));
+		fprintf(GGame::g_game->CreatureLogFile, "DiscardVelocity.x:%lu\n", getint(DiscardVelocity.x));
 	}
 	checkSum += getint(DiscardVelocity.y);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "DiscardVelocity.y:%lu\n", getint(DiscardVelocity.y));
+		fprintf(GGame::g_game->CreatureLogFile, "DiscardVelocity.y:%lu\n", getint(DiscardVelocity.y));
 	}
 	checkSum += getint(DiscardVelocity.z);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "DiscardVelocity.z:%lu\n", getint(DiscardVelocity.z));
+		fprintf(GGame::g_game->CreatureLogFile, "DiscardVelocity.z:%lu\n", getint(DiscardVelocity.z));
 	}
 	checkSum += getint(DiscardPosition.x);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "DiscardPosition.x:%lu\n", getint(DiscardPosition.x));
+		fprintf(GGame::g_game->CreatureLogFile, "DiscardPosition.x:%lu\n", getint(DiscardPosition.x));
 	}
 	checkSum += getint(DiscardPosition.y);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "DiscardPosition.y:%lu\n", getint(DiscardPosition.y));
+		fprintf(GGame::g_game->CreatureLogFile, "DiscardPosition.y:%lu\n", getint(DiscardPosition.y));
 	}
 	checkSum += getint(DiscardPosition.z);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "DiscardPosition.z:%lu\n", getint(DiscardPosition.z));
+		fprintf(GGame::g_game->CreatureLogFile, "DiscardPosition.z:%lu\n", getint(DiscardPosition.z));
 	}
 	checkSum += getint(ThrowPosHigh.x);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "ThrowPosHigh.x:%lu\n", getint(ThrowPosHigh.x));
+		fprintf(GGame::g_game->CreatureLogFile, "ThrowPosHigh.x:%lu\n", getint(ThrowPosHigh.x));
 	}
 	checkSum += getint(ThrowPosHigh.y);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "ThrowPosHigh.y:%lu\n", getint(ThrowPosHigh.y));
+		fprintf(GGame::g_game->CreatureLogFile, "ThrowPosHigh.y:%lu\n", getint(ThrowPosHigh.y));
 	}
 	checkSum += getint(ThrowPosHigh.z);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "ThrowPosHigh.z:%lu\n", getint(ThrowPosHigh.z));
+		fprintf(GGame::g_game->CreatureLogFile, "ThrowPosHigh.z:%lu\n", getint(ThrowPosHigh.z));
 	}
 	checkSum += getint(ThrowPosFlat.x);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "ThrowPosFlat.x:%lu\n", getint(ThrowPosFlat.x));
+		fprintf(GGame::g_game->CreatureLogFile, "ThrowPosFlat.x:%lu\n", getint(ThrowPosFlat.x));
 	}
 	checkSum += getint(ThrowPosFlat.y);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "ThrowPosFlat.y:%lu\n", getint(ThrowPosFlat.y));
+		fprintf(GGame::g_game->CreatureLogFile, "ThrowPosFlat.y:%lu\n", getint(ThrowPosFlat.y));
 	}
 	checkSum += getint(ThrowPosFlat.z);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "ThrowPosFlat.z:%lu\n", getint(ThrowPosFlat.z));
+		fprintf(GGame::g_game->CreatureLogFile, "ThrowPosFlat.z:%lu\n", getint(ThrowPosFlat.z));
 	}
 	checkSum += EatTime;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "EatTime:%lu\n", EatTime);
+		fprintf(GGame::g_game->CreatureLogFile, "EatTime:%lu\n", EatTime);
 	}
 	checkSum += ThrowTime;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "ThrowTime:%lu\n", ThrowTime);
+		fprintf(GGame::g_game->CreatureLogFile, "ThrowTime:%lu\n", ThrowTime);
 	}
 	checkSum += getint(ThrowZL);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "ThrowZL:%lu\n", getint(ThrowZL));
+		fprintf(GGame::g_game->CreatureLogFile, "ThrowZL:%lu\n", getint(ThrowZL));
 	}
 	checkSum += getint(ThrowYL);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "ThrowYL:%lu\n", getint(ThrowYL));
+		fprintf(GGame::g_game->CreatureLogFile, "ThrowYL:%lu\n", getint(ThrowYL));
 	}
 	checkSum += getint(ThrowZH);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "ThrowZH:%lu\n", getint(ThrowZH));
+		fprintf(GGame::g_game->CreatureLogFile, "ThrowZH:%lu\n", getint(ThrowZH));
 	}
 	checkSum += getint(ThrowYH);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "ThrowYH:%lu\n", getint(ThrowYH));
+		fprintf(GGame::g_game->CreatureLogFile, "ThrowYH:%lu\n", getint(ThrowYH));
 	}
 	checkSum += getint(ThrowZR);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "ThrowZR:%lu\n", getint(ThrowZR));
+		fprintf(GGame::g_game->CreatureLogFile, "ThrowZR:%lu\n", getint(ThrowZR));
 	}
 	checkSum += getint(ThrowYR);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "ThrowYR:%lu\n", getint(ThrowYR));
+		fprintf(GGame::g_game->CreatureLogFile, "ThrowYR:%lu\n", getint(ThrowYR));
 	}
 	checkSum += GameThrowingAngle;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "GameThrowingAngle:%lu\n", GameThrowingAngle);
+		fprintf(GGame::g_game->CreatureLogFile, "GameThrowingAngle:%lu\n", GameThrowingAngle);
 	}
 	checkSum += ObjectActionStatus;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "ObjectActionStatus:%lu\n", ObjectActionStatus);
+		fprintf(GGame::g_game->CreatureLogFile, "ObjectActionStatus:%lu\n", ObjectActionStatus);
 	}
 	checkSum += PickUpTime;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "PickUpTime:%lu\n", PickUpTime);
+		fprintf(GGame::g_game->CreatureLogFile, "PickUpTime:%lu\n", PickUpTime);
 	}
 	checkSum += PutDownTime;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "PutDownTime:%lu\n", PutDownTime);
+		fprintf(GGame::g_game->CreatureLogFile, "PutDownTime:%lu\n", PutDownTime);
 	}
 	checkSum += DestroyTime;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "DestroyTime:%lu\n", DestroyTime);
+		fprintf(GGame::g_game->CreatureLogFile, "DestroyTime:%lu\n", DestroyTime);
 	}
 	checkSum += getint(field_0x5168.x);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "m_lrb:%lu\n", getint(field_0x5168.x));
+		fprintf(GGame::g_game->CreatureLogFile, "m_lrb:%lu\n", getint(field_0x5168.x));
 	}
 	checkSum += getint(field_0x5168.y);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "m_lrf:%lu\n", getint(field_0x5168.y));
+		fprintf(GGame::g_game->CreatureLogFile, "m_lrf:%lu\n", getint(field_0x5168.y));
 	}
 	checkSum += getint(field_0x5168.z);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "m_bf:%lu\n", getint(field_0x5168.z));
+		fprintf(GGame::g_game->CreatureLogFile, "m_bf:%lu\n", getint(field_0x5168.z));
 	}
 	checkSum += TurningCompleted;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "TurningCompleted:%lu\n", TurningCompleted);
+		fprintf(GGame::g_game->CreatureLogFile, "TurningCompleted:%lu\n", TurningCompleted);
 	}
 	checkSum += HeadBone;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "HeadBone:%lu\n", HeadBone);
+		fprintf(GGame::g_game->CreatureLogFile, "HeadBone:%lu\n", HeadBone);
 	}
 	checkSum += BellyBone;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "BellyBone:%lu\n", BellyBone);
+		fprintf(GGame::g_game->CreatureLogFile, "BellyBone:%lu\n", BellyBone);
 	}
 	checkSum += RightArmpit;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "RightArmpit:%lu\n", RightArmpit);
+		fprintf(GGame::g_game->CreatureLogFile, "RightArmpit:%lu\n", RightArmpit);
 	}
 	checkSum += RightHand;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "RightHand:%lu\n", RightHand);
+		fprintf(GGame::g_game->CreatureLogFile, "RightHand:%lu\n", RightHand);
 	}
 	checkSum += RightFoot;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "RightFoot:%lu\n", RightFoot);
+		fprintf(GGame::g_game->CreatureLogFile, "RightFoot:%lu\n", RightFoot);
 	}
 	checkSum += Anus;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "Anus:%lu\n", Anus);
+		fprintf(GGame::g_game->CreatureLogFile, "Anus:%lu\n", Anus);
 	}
 	checkSum += ImpactTime;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "ImpactTime:%lu\n", ImpactTime);
+		fprintf(GGame::g_game->CreatureLogFile, "ImpactTime:%lu\n", ImpactTime);
 	}
 	checkSum += (FightCreature != NULL);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "FightCreature:%lu\n", (FightCreature != NULL));
+		fprintf(GGame::g_game->CreatureLogFile, "FightCreature:%lu\n", (FightCreature != NULL));
 	}
 	checkSum += FightMove;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "FightMove:%lu\n", FightMove);
+		fprintf(GGame::g_game->CreatureLogFile, "FightMove:%lu\n", FightMove);
 	}
 	checkSum += getint(Size1);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "UserSize:%lu\n", getint(Size1));
+		fprintf(GGame::g_game->CreatureLogFile, "UserSize:%lu\n", getint(Size1));
 	}
 	return checkSum;
 }
@@ -7222,91 +7197,91 @@ uint32_t LH3DCreature::GetNormalCheckSum()
 {
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "----------------------------------GameTurn %lu\n",
+		fprintf(GGame::g_game->CreatureLogFile, "----------------------------------GameTurn %lu\n",
 		        GGame::g_game->data.GameTurn);
 	}
 	LHPoint graspPoint;
 	LH3DAnim::GetGraspPoint(SafeBuffer0, meshes[CurrentMesh], graspPoint,
-	                        field_0x5230 ? GetMirrorBone(RightHand) : RightHand);
+	                        UseLeftHand ? GetMirrorBone(RightHand) : RightHand);
 	uint32_t checkSum = getint(graspPoint.x);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "GetGraspPoint.x:%lu\n", getint(graspPoint.x));
+		fprintf(GGame::g_game->CreatureLogFile, "GetGraspPoint.x:%lu\n", getint(graspPoint.x));
 	}
 	checkSum += getint(graspPoint.y);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "GetGraspPoint.y:%lu\n", getint(graspPoint.y));
+		fprintf(GGame::g_game->CreatureLogFile, "GetGraspPoint.y:%lu\n", getint(graspPoint.y));
 	}
 	checkSum += getint(graspPoint.z);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "GetGraspPoint.z:%lu\n", getint(graspPoint.z));
+		fprintf(GGame::g_game->CreatureLogFile, "GetGraspPoint.z:%lu\n", getint(graspPoint.z));
 	}
 	checkSum += MoveState;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "MoveState:%lu\n", MoveState);
+		fprintf(GGame::g_game->CreatureLogFile, "MoveState:%lu\n", MoveState);
 	}
 	checkSum += (uint32_t)(LookRelativeHeading * 1000.0f);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "LookRelativeHeading:%lu\n", getint(LookRelativeHeading));
+		fprintf(GGame::g_game->CreatureLogFile, "LookRelativeHeading:%lu\n", getint(LookRelativeHeading));
 	}
 	checkSum += getint(LookPitchRate);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "LookPitchRate:%lu\n", getint(LookPitchRate));
+		fprintf(GGame::g_game->CreatureLogFile, "LookPitchRate:%lu\n", getint(LookPitchRate));
 	}
 	checkSum += getint(LookRelativePitch);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "LookRelativePitch:%lu\n", getint(LookRelativePitch));
+		fprintf(GGame::g_game->CreatureLogFile, "LookRelativePitch:%lu\n", getint(LookRelativePitch));
 	}
 	checkSum += getint(LookHeadingRate);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "LookHeadingRate:%lu\n", getint(LookHeadingRate));
+		fprintf(GGame::g_game->CreatureLogFile, "LookHeadingRate:%lu\n", getint(LookHeadingRate));
 	}
 	checkSum += ReverseAnim;
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "ReverseAnim:%lu\n", ReverseAnim);
+		fprintf(GGame::g_game->CreatureLogFile, "ReverseAnim:%lu\n", ReverseAnim);
 	}
 	checkSum += CycleTime[0];
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "CycleTime[0]:%lu\n", CycleTime[0]);
+		fprintf(GGame::g_game->CreatureLogFile, "CycleTime[0]:%lu\n", CycleTime[0]);
 	}
 	checkSum += CycleTime[1];
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "CycleTime[1]:%lu\n", CycleTime[1]);
+		fprintf(GGame::g_game->CreatureLogFile, "CycleTime[1]:%lu\n", CycleTime[1]);
 	}
 	checkSum += CycleTime[2];
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "CycleTime[2]:%lu\n", CycleTime[2]);
+		fprintf(GGame::g_game->CreatureLogFile, "CycleTime[2]:%lu\n", CycleTime[2]);
 	}
 	checkSum += CycleTime[3];
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->field_0x2502d0, "CycleTime[3]:%lu\n", CycleTime[3]);
+		fprintf(GGame::g_game->CreatureLogFile, "CycleTime[3]:%lu\n", CycleTime[3]);
 	}
 	return checkSum;
 }
 
 inline float LH3DCreature::GetBreathTime()
 {
-	return field_0x498c;
+	return BreathTime;
 }
 
 void LH3DCreature::ProcessBreath()
 {
-	float    difference = field_0x4990 - field_0x498c;
+	float    difference = RequiredBreathTime - BreathTime;
 	uint32_t ticks = GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(
 		GetRequiredBreathTime() == GetStandardBreathTime() ? 10.0f : 0.5f);
-	field_0x498c = difference / ticks + GetBreathTime();
+	BreathTime = difference / ticks + GetBreathTime();
 }
 
 bool32_t LH3DCreature::SetInHand(int in_hand)
@@ -7315,12 +7290,12 @@ bool32_t LH3DCreature::SetInHand(int in_hand)
 	{
 		if (creature && creature->CanCurrentlyBePickedUp())
 		{
-			field_0x51ec = true;
+			InHand = true;
 			return true;
 		}
 		return false;
 	}
-	field_0x51ec = false;
+	InHand = false;
 	return true;
 }
 
@@ -7368,8 +7343,7 @@ bool32_t Creature::CanCurrentlyBePickedUp()
 
 void Creature::SetInCreatureHand(Creature* creature)
 {
-	// TODO: field_0x10cc should be declared as Creature* (no other users)
-	field_0x10cc = (uint32_t)creature;
+	InCreatureHand = creature;
 }
 
 void LH3DCreature::UpdateMotion()
@@ -7384,7 +7358,7 @@ void LH3DCreature::UpdateMotion()
 			{
 				length = 0.01f;
 			}
-			float   heading = RpFollow->field_0x64040;
+			float   heading = RpFollow->Heading;
 			LHPoint dest((float)sin(heading) * length, 0.0f, -(float)cos(heading) * length);
 			dest.Add(position);
 			field_0x5190 = GetStartState(position, dest);
@@ -7394,7 +7368,7 @@ void LH3DCreature::UpdateMotion()
 			IdleActionTimer -= AnimTimeInc;
 			if (IdleActionTimer < 0)
 			{
-				long action = IdleActionDone ? GRand::GameRand(3, CREATURE_3D_FILE, 8920) : 0;
+				long action = IdleActionDone ? GAME_RAND(8920, 3) : 0;
 				IdleActionDone = true;
 				switch (action)
 				{
@@ -7410,7 +7384,7 @@ void LH3DCreature::UpdateMotion()
 				case 2:
 					if (GetAnim(C_INDIVIDUAL_CONFUSED, 0))
 					{
-						ReverseAnim = GRand::GameRand(2, CREATURE_3D_FILE, 8943);
+						ReverseAnim = GAME_RAND(8943, 2);
 						CycleTime[0] = 0;
 						field_0x5190 = 1;
 					}
@@ -7485,13 +7459,13 @@ void LH3DCreature::UpdateMotion()
 		}
 		break;
 	case 5:
-		if ((float)fabs(angle_correct(RequiredHeading - RpFollow->field_0x64040)) > 0.5235988f)
+		if ((float)fabs(angle_correct(RequiredHeading - RpFollow->Heading)) > 0.5235988f)
 		{
-			RpFollow->field_0x64034 = 0.0f;
+			RpFollow->Speed = 0.0f;
 			CurrentSpeed = 0.0f;
 			Heading = RequiredHeading;
 			RpFollow->DistanceAlongNode = 0.0f;
-			RpFollow->FillPosAndHeading(RpFollow->Pos, RpFollow->field_0x64040, RpFollow->DistanceAlongNode);
+			RpFollow->FillPosAndHeading(RpFollow->Pos, RpFollow->Heading, RpFollow->DistanceAlongNode);
 			position.Set(RpFollow->Pos.x, 0.0f, RpFollow->Pos.y);
 			position.y = LH3DIsland::GetAltitude(position);
 			float length = RpFollow->CurrentNode->GetLength(RpFollow->AvoidArray);
@@ -7499,19 +7473,19 @@ void LH3DCreature::UpdateMotion()
 			{
 				length = 0.01f;
 			}
-			float   heading = RpFollow->field_0x64040;
+			float   heading = RpFollow->Heading;
 			LHPoint dest((float)sin(heading) * length, 0.0f, -(float)cos(heading) * length);
 			dest.Add(position);
-			delete Anim0x5220;
-			Anim0x5220 = NULL;
+			delete TurnAnim;
+			TurnAnim = NULL;
 			DoStandingAction();
 			field_0x5190 = GetStartState(position, dest);
 		}
 		else
 		{
-			Heading = angle_correct(Heading + angle_correct(RpFollow->field_0x64040 - RequiredHeading));
-			RequiredHeading = RpFollow->field_0x64040;
-			CycleAnim[0] = Anim0x5220;
+			Heading = angle_correct(Heading + angle_correct(RpFollow->Heading - RequiredHeading));
+			RequiredHeading = RpFollow->Heading;
+			CycleAnim[0] = TurnAnim;
 			CycleWeight[0] = 1.0f;
 			if (CycleTime[0] + IntTimeInc >= (long)CycleAnim[0]->Duration)
 			{
@@ -7528,8 +7502,8 @@ void LH3DCreature::UpdateMotion()
 				}
 				CurrentSpeed = WalkSpeed;
 				field_0x5190 = 6;
-				delete Anim0x5220;
-				Anim0x5220 = NULL;
+				delete TurnAnim;
+				TurnAnim = NULL;
 				field_0x5190 = 6;
 				ProcessMoveStraight();
 			}
@@ -7552,9 +7526,9 @@ void LH3DCreature::UpdateMotion()
 					SetPos(pos);
 					if (!IsDestinationValidForCreature(&position))
 					{
-						float   lastParam2 = RpFollow->field_0x64080;
-						float   lastParam3 = RpFollow->field_0x6407c;
-						float   lastParam4 = RpFollow->field_0x64084;
+						float   lastParam2 = RpFollow->ArriveDistance;
+						float   lastParam3 = RpFollow->EndClearance;
+						float   lastParam4 = RpFollow->MaxLength;
 						LHPoint dest(RpFollow->Dest.x, 0.0f, RpFollow->Dest.y);
 						LHPoint validPos = position;
 						SpiralCheckForValidPoint(&position, &validPos);
@@ -7567,7 +7541,7 @@ void LH3DCreature::UpdateMotion()
 					}
 					else
 					{
-						RpFollow->field_0x64034 = (float)sqrt(move * move) * 10.0f;
+						RpFollow->Speed = (float)sqrt(move * move) * 10.0f;
 						RpFollow->MoveAlongRoute();
 					}
 				}
@@ -7597,7 +7571,7 @@ void LH3DCreature::ProcessMoveStraight()
 		break;
 	case RPFOLLOW_STATE_MOVING:
 	case RPFOLLOW_STATE_REPLANNING: {
-		float      maxSpeed = RpFollow->field_0x6403c;
+		float      maxSpeed = RpFollow->MaxSpeed;
 		RouteNode* next = RpFollow->CurrentNode->Next;
 		if (!next)
 		{
@@ -7611,42 +7585,42 @@ void LH3DCreature::ProcessMoveStraight()
 			maxSpeed = max(0.1f, (float)sqrt(arcSpeed * arcSpeed +
 			                                 2.0f * MoveAcceleration * (length - RpFollow->DistanceAlongNode)));
 		}
-		float   distance = field_0x5228;
+		float   distance = BodyRadius;
 		float   heading = Heading;
 		LHPoint ahead((float)sin(heading) * distance, 0.0f, -(float)cos(heading) * distance);
 		ahead.Add(position);
-		float slope = 1.0f - (LH3DIsland::GetAltitude(ahead) - position.y) / field_0x5228 * 0.6f;
-		slope = slope > 0.3f ? (slope < 1.1f ? slope : 1.1f) : 0.3f;
-		float requiredSpeed = RpFollow->field_0x6403c * slope;
-		if (RpFollow->field_0x64034 < requiredSpeed)
+		float slope = 1.0f - (LH3DIsland::GetAltitude(ahead) - position.y) / BodyRadius * 0.6f;
+		slope = slope > 0.3f ? (min(slope, 1.1f)) : 0.3f;
+		float requiredSpeed = RpFollow->MaxSpeed * slope;
+		if (RpFollow->Speed < requiredSpeed)
 		{
-			RpFollow->field_0x64034 = min(requiredSpeed, MoveTimeStep * MoveAcceleration + RpFollow->field_0x64034);
+			RpFollow->Speed = min(requiredSpeed, MoveTimeStep * MoveAcceleration + RpFollow->Speed);
 		}
-		if (RpFollow->field_0x64034 > maxSpeed)
+		if (RpFollow->Speed > maxSpeed)
 		{
-			RpFollow->field_0x64034 = maxSpeed;
+			RpFollow->Speed = maxSpeed;
 		}
 		RouteNode* oldNode = RpFollow->CurrentNode;
 		RpFollow->MoveAlongRoute();
-		CurrentSpeed = RpFollow->field_0x64034;
+		CurrentSpeed = RpFollow->Speed;
 		if (RpFollow->CurrentNode)
 		{
-			if ((float)fabs(angle_correct(Heading - RpFollow->field_0x64040)) < 0.5235988f)
+			if ((float)fabs(angle_correct(Heading - RpFollow->Heading)) < 0.5235988f)
 			{
 				position.Set(RpFollow->Pos.x, 0.0f, RpFollow->Pos.y);
 				position.y = LH3DIsland::GetAltitude(position);
-				Heading = RpFollow->field_0x64040;
-				AdvanceMovementAnimations(RpFollow->field_0x64050);
+				Heading = RpFollow->Heading;
+				AdvanceMovementAnimations(RpFollow->StepDistance);
 			}
 			else
 			{
-				RpFollow->field_0x64034 = 0.0f;
+				RpFollow->Speed = 0.0f;
 				CurrentSpeed = 0.0f;
 				if (RpFollow->CurrentNode != oldNode)
 				{
 					RpFollow->DistanceAlongNode = 0.0f;
 				}
-				RpFollow->FillPosAndHeading(RpFollow->Pos, RpFollow->field_0x64040, RpFollow->DistanceAlongNode);
+				RpFollow->FillPosAndHeading(RpFollow->Pos, RpFollow->Heading, RpFollow->DistanceAlongNode);
 				position.Set(RpFollow->Pos.x, 0.0f, RpFollow->Pos.y);
 				position.y = LH3DIsland::GetAltitude(position);
 				float length = RpFollow->CurrentNode->GetLength(RpFollow->AvoidArray);
@@ -7654,7 +7628,7 @@ void LH3DCreature::ProcessMoveStraight()
 				{
 					length = 0.01f;
 				}
-				float   heading = RpFollow->field_0x64040;
+				float   heading = RpFollow->Heading;
 				LHPoint dest((float)sin(heading) * length, 0.0f, -(float)cos(heading) * length);
 				dest.Add(position);
 				DoStandingAction();
@@ -7662,9 +7636,9 @@ void LH3DCreature::ProcessMoveStraight()
 			}
 			if (!IsDestinationValidForCreature(&position))
 			{
-				float   lastParam2 = RpFollow->field_0x64080;
-				float   lastParam3 = RpFollow->field_0x6407c;
-				float   lastParam4 = RpFollow->field_0x64084;
+				float   lastParam2 = RpFollow->ArriveDistance;
+				float   lastParam3 = RpFollow->EndClearance;
+				float   lastParam4 = RpFollow->MaxLength;
 				LHPoint dest(RpFollow->Dest.x, 0.0f, RpFollow->Dest.y);
 				LHPoint validPos = position;
 				SpiralCheckForValidPoint(&position, &validPos);

@@ -17,7 +17,7 @@
 #include "GameThing.h"        /* For struct GameThing */
 #include "LHPTR.h"            /* For class LHPTR */
 #include "GameThingWithPos.h" /* For struct GameThingWithPos */
-#include "Living.h"           /* For struct Living, struct LivingVftable */
+#include "Living.h"           /* For struct Living */
 #include "LivingAction.h"     /* For enum LIVING_ACTION_INDEX, enum STATE_TYPE */
 #include "Object.h"           /* For struct Object */
 #include "Reaction.h"         /* For MissionaryControl::GetPlayer */
@@ -45,8 +45,6 @@ class GPlayer;
 class GTribeInfo;
 class GVillagerInfo;
 class GameOSFile;
-struct GameThingVftable;
-struct GameThingWithPosVftable;
 struct GestureSystemPacketData;
 struct JustWholeMapXZ;
 class LHOSFile;
@@ -54,7 +52,6 @@ struct LHPoint;
 class MagicTeleport;
 struct MapCoords;
 class MultiMapFixed;
-struct ObjectVftable;
 struct PhysOb;
 class PhysicsObject;
 class Pot;
@@ -63,12 +60,19 @@ class Town;
 class Tree;
 class WorshipSite;
 
+#define VILLAGER_SCRIPT_CHILD_AGE 10
+
 class SortedObject : public Object
 {
 };
 
 class GVillagerStateTableInfo;
 class Villager;
+
+static_assert(sizeof(float (Town::*)()) == 0x10 && sizeof(uint32_t (Town::*)()) == 0x10 &&
+                  sizeof(float (Town::*)(TOWN_DESIRE_INFO)) == 0x10 && sizeof(bool32_t (Villager::*)()) == 0x10,
+              "Town desire callbacks use the original 16-byte representation");
+
 struct VillagerStateTableEntry;
 
 // Search context for Villager::CheckForClearArea's point iteration.
@@ -82,7 +86,7 @@ struct ClearAreaPoint
 	// Non-virtual methods
 
 	// BW1W120 007591e0 BW1M119 0157d1a0
-	bool32_t ProcessPoint(const LHPoint& point);
+	static bool32_t ProcessPoint(const LHPoint& point);
 };
 
 struct DiscipleInfo
@@ -103,6 +107,7 @@ struct DiscipleInfo
 #define VILLAGER_MAX_CREATED_STATE_CHANGE_DELAY 500
 #define VILLAGER_OLD_AGE_CHECK_PERIOD           800
 #define VILLAGER_SKELETON_MESH                  511
+#define VILLAGER_NEIGHBOUR_SPIRAL_CELLS         49
 
 enum VILLAGER_STATE_RESULT
 {
@@ -201,13 +206,13 @@ public:
 		};
 		struct
 		{
-			JustWholeMapXZ FirePos;     // MOVE_AROUND_FIRE: destination.
-			FireEffect*    fire_effect; // ON_FIRE / PUT_OUT_FIRE states: active fire.
+			uint32_t       HideTurns; // GO_AND_HIDE_IN_NEARBY_BUILDING / LOOK_TO_SEE_IF_IT_IS_SAFE: turns spent.
+			JustWholeMapXZ HidePos;   // GO_AND_HIDE_IN_NEARBY_BUILDING: hiding place.
 		};
 		struct
 		{
-			uint32_t       HideTurns; // GO_AND_HIDE_IN_NEARBY_BUILDING / LOOK_TO_SEE_IF_IT_IS_SAFE: turns spent.
-			JustWholeMapXZ HidePos;   // GO_AND_HIDE_IN_NEARBY_BUILDING: hiding place.
+			JustWholeMapXZ FirePos;     // MOVE_AROUND_FIRE: destination.
+			FireEffect*    fire_effect; // ON_FIRE / PUT_OUT_FIRE states: active fire.
 		};
 	};
 	// Also selected by Living::action.states; DiscipleType is not a union tag.
@@ -216,6 +221,13 @@ public:
 		{
 			uint8_t DeathReason; // Death states: DEATH_REASON value.
 		};
+#ifdef VERSION_BW1WCI
+		struct
+		{
+			uint32_t ScriptULData1;
+			uint32_t ScriptULData2;
+		};
+#endif
 		struct
 		{
 			float ScriptWanderRadius; // SCRIPT_WANDER_AROUND_POSITION: wander radius.
@@ -239,6 +251,10 @@ public:
 		};
 		struct
 		{
+			JustWholeMapXZ StateMapPos;
+		};
+		struct
+		{
 			LHPTR<Villager> Partner;    // Breeding states: partner villager.
 			JustWholeMapXZ  WanderArea; // BREEDER_DISCIPLE: wander position; script states reuse x/z as counters/data.
 		};
@@ -251,7 +267,7 @@ public:
 		{
 			bool            FootballSubStateDone;
 			uint8_t         FootballSubStateTurns;
-			uint8_t         field_0x11a;
+			uint8_t         FootballPositionIndex;
 			LHPTR<Football> football; // Football states: current match.
 		};
 		struct
@@ -261,12 +277,7 @@ public:
 		};
 		struct
 		{
-			uint32_t field_0x118;
-			uint32_t field_0x11c;
-		};
-		struct
-		{
-			uint32_t ClearAreaPos[VILLAGER_NUM_CLEAR_AREA_COORDS];
+			uint32_t ClearAreaSaveWords[VILLAGER_NUM_CLEAR_AREA_COORDS];
 			float    ClearAreaRadius;
 		};
 	};
@@ -309,7 +320,7 @@ public:
 	// BW1W120 00756b30 BW1M119 0156ce00
 	virtual bool32_t IsDrowning();
 	// BW1W120 004e4c90 BW1M119 015eb940
-	virtual bool32_t CanBeHealedByCreature(Creature* param_1);
+	virtual bool32_t CanBeHealedByCreature(Creature* creature);
 	// BW1W120 0055caa0 BW1M119 011500f0
 	virtual bool32_t CanBeHelpedByCreature(Creature* creature) { return CanBePickedUp(); }
 	// BW1W120 0055ca80 BW1M119 01150030
@@ -317,33 +328,33 @@ public:
 	// BW1W120 0055ca90 BW1M119 011500b0
 	virtual bool32_t CanReceiveGifts(Creature* creature) { return true; }
 	// BW1W120 004e4b40 BW1M119 015ebd90
-	virtual bool32_t CanHaveMagicFoodCastOnMe(Creature* param_1);
+	virtual bool32_t CanHaveMagicFoodCastOnMe(Creature* creature);
 	// BW1W120 0055cab0 BW1M119 0106ff80
 	virtual bool32_t IsVillager(Creature* creature) { return true; }
 	// BW1W120 004e4d50 BW1M119 015eb650
-	virtual bool32_t IsVillagerFarFromHome(Creature* param_1);
+	virtual bool32_t IsVillagerFarFromHome(Creature* creature);
 	// BW1W120 004e4510 BW1M119 015ece00
-	virtual bool32_t IsVillagerInTownWithoutManyBreeders(Creature* param_1);
+	virtual bool32_t IsVillagerInTownWithoutManyBreeders(Creature* creature);
 	// BW1W120 004e46d0 BW1M119 015ecb90
-	virtual bool32_t IsVillagerNotWorshipping(Creature* param_1);
+	virtual bool32_t IsVillagerNotWorshipping(Creature* creature);
 	// BW1W120 004e4b10 BW1M119 015ebde0
-	virtual bool32_t IsVillagerBelongingToOtherPlayer(Creature* param_1);
+	virtual bool32_t IsVillagerBelongingToOtherPlayer(Creature* creature);
 	// BW1W120 004e4840 BW1M119 015ec770
-	virtual bool32_t IsVillagerWhoHasNotBeenImpressedRecently(Creature* param_1);
+	virtual bool32_t IsVillagerWhoHasNotBeenImpressedRecently(Creature* creature);
 	// BW1W120 004e4890 BW1M119 015ec6d0
-	virtual bool32_t IsVillagerWhoHasNotBeenDancedWithRecently(Creature* param_1);
+	virtual bool32_t IsVillagerWhoHasNotBeenDancedWithRecently(Creature* creature);
 	// BW1W120 004e3e20 BW1M119 015ee5c0
-	virtual bool32_t DoesVillagerBelongToATownWhichIsAlreadyImpressed(Creature* param_1);
+	virtual bool32_t DoesVillagerBelongToATownWhichIsAlreadyImpressed(Creature* creature);
 	// BW1W120 0076c340 BW1M119 015a4b20
 	virtual WorshipSite* GetWorshipSite();
 	// BW1W120 004e3b60 BW1M119 015eed30
-	virtual bool32_t IsDoingSomethingInteresting(Creature* param_1);
+	virtual bool32_t IsDoingSomethingInteresting(Creature* creature);
 	// BW1W120 00532db0 BW1M119 012bdf00
-	virtual bool32_t IsPlayingFootball(Creature* param_1);
+	virtual bool32_t IsPlayingFootball(Creature* creature);
 	// BW1W120 00532e00 BW1M119 012bde20
-	virtual bool32_t IsPlayingFootballAndMySideHasJustScored(Creature* param_1);
+	virtual bool32_t IsPlayingFootballAndMySideHasJustScored(Creature* creature);
 	// BW1W120 00532e50 BW1M119 012bdd30
-	virtual bool32_t IsPlayingFootballAndOtherSideHasJustScored(Creature* param_1);
+	virtual bool32_t IsPlayingFootballAndOtherSideHasJustScored(Creature* creature);
 	// BW1W120 004eaba0 BW1M119 01272250
 	virtual uint32_t GetCreatureMimicType();
 	// BW1W120 004d1b40 BW1M119 01247910
@@ -360,6 +371,16 @@ public:
 	virtual bool32_t IsFemaleVillager();
 	// BW1W120 0055cb00 BW1M119 0109c270
 	virtual bool32_t IsAChild() { return IsChild() == true; }
+#ifdef VERSION_BW1WCI
+	// BW1WCI 00570f20 BW1MCI119 01164a10
+	virtual uint32_t GetScriptULData1() { return ScriptULData1; }
+	// BW1WCI 00570f30 BW1MCI119 01164a50
+	virtual void SetScriptULData1(unsigned long data) { ScriptULData1 = data; }
+	// BW1WCI 00570f40 BW1MCI119 01164a90
+	virtual uint32_t GetScriptULData2() { return ScriptULData2; }
+	// BW1WCI 00570f50 BW1MCI119 01164ad0
+	virtual void SetScriptULData2(unsigned long data) { ScriptULData2 = data; }
+#endif
 	// BW1W120 007562c0 BW1M119 0156e0e0
 	virtual void SetSkeleton(bool32_t skeleton);
 	// BW1W120 00753f20 BW1M119 015724c0
@@ -433,8 +454,8 @@ public:
 	virtual PhysicsObject* InitialisePhysicsFromHand(LHPoint& velocity, LHPoint& angular_velocity,
 	                                                 GInterfaceStatus* status, Object* thrower, bool32_t dont_replant);
 	// BW1W120 005efef0 BW1M119 0138d810
-	virtual PhysicsInitialisation InitialisePhysics(const LHPoint& param_1, const LHPoint& param_2, Object* param_3,
-	                                                bool param_4, GInterfaceStatus* param_5);
+	virtual PhysicsInitialisation InitialisePhysics(const LHPoint& velocity, const LHPoint& angular_velocity,
+	                                                Object* thrower, bool dont_replant, GInterfaceStatus* status);
 	// BW1W120 005eff30 BW1M119 0138d7d0
 	virtual PHYSICS_CONSTANTS_TYPE GetPhysicsConstantsType();
 	// BW1W120 005eff40 BW1M119 0138d280
@@ -536,9 +557,9 @@ public:
 	// BW1W120 007528b0 BW1M119 015745c0
 	virtual void DebugShowTime(uint32_t time, uint8_t current, uint8_t destination);
 	// BW1W120 00764df0 BW1M119 01598700
-	virtual bool IsInterestedInFoodObject(Object* food);
+	virtual bool32_t IsInterestedInFoodObject(Object* food);
 	// BW1W120 00764f60 BW1M119 01598410
-	virtual bool IsInterestedInWoodObject(Object* wood);
+	virtual bool32_t IsInterestedInWoodObject(Object* wood);
 	// BW1W120 00763390 BW1M119 01023dd0
 	virtual bool32_t IsAvailableForReaction(REACTION reaction);
 	// BW1W120 00763410 BW1M119 01011930
@@ -794,6 +815,12 @@ public:
 	void PopFromPrevious();
 	// BW1W120 00751ea0 BW1M119 01575cf0
 	Football* GetFootball();
+	// BW1W120 inlined BW1M119 inlined
+	void SetInFootballGame(Football* game)
+	{
+		Flags |= VILLAGER_FLAG_PLAYING_FOOTBALL;
+		football = game;
+	}
 	// BW1W120 00751eb0 BW1M119 01575c70
 	PFootball* GetPFootball();
 	// BW1W120 00751ee0 BW1M119 01575c10
@@ -825,7 +852,7 @@ public:
 	// BW1W120 007522c0 BW1M119 015752a0
 	bool32_t IsAvailableToBeSummonedByCreature();
 	// BW1W120 007524d0 BW1M119 0109f200
-	bool IsStateEntryFunctionSameAs(unsigned long state_a, unsigned long state_b) const;
+	bool32_t IsStateEntryFunctionSameAs(unsigned long state_a, unsigned long state_b) const;
 	// BW1W120 007525b0 BW1M119 01574fa0
 	static bool32_t IsReactiveState(unsigned long state);
 	// BW1W120 007525d0 BW1M119 01574f20
@@ -1086,6 +1113,8 @@ public:
 	uint32_t MakeChildOrphaned(Villager* dead_villager);
 	// BW1W120 00758180 BW1M119 01098ee0
 	bool32_t CheckNeededForCivic();
+	// BW1W120 00757c80 BW1M119 0157bf20
+	uint32_t CheckChildTownDesires();
 	// BW1W120 007581a0 BW1M119 01080060
 	uint32_t CheckNeededForTownDesire();
 	// BW1W120 007581e0 BW1M119 01023f00
@@ -1097,23 +1126,23 @@ public:
 	// BW1W120 00758390 BW1M119 0157ec70
 	bool32_t RunAwayFromObjectReaction();
 	// BW1W120 007584b0 BW1M119 0157eb40
-	bool32_t SetupBuildingObject(BuildingSite* building_site);
+	bool32_t SetupBuildingObject(BuildingSite* site);
 	// BW1W120 00758530 BW1M119 0157e990
-	bool32_t SetupBuildingObject(MultiMapFixed* building_site);
+	bool32_t SetupBuildingObject(MultiMapFixed* building);
 	// BW1W120 007585a0 BW1M119 0157e820
-	bool32_t SetupWaitForWood(BuildingSite* param_1);
+	bool32_t SetupWaitForWood(BuildingSite* site);
 	// BW1W120 007586b0 BW1M119 0157e780
 	bool32_t WaitForWood();
 	// BW1W120 007586e0 BW1M119 0157e5b0
-	bool32_t SetupGetBuildingSupplies(BuildingSite* building_site);
+	bool32_t SetupGetBuildingSupplies(BuildingSite* site);
 	// BW1W120 007587d0 BW1M119 0157e340
-	bool32_t GotoStoragePitForBuildingMaterials(BuildingSite* param_1);
+	bool32_t GotoStoragePitForBuildingMaterials(BuildingSite* site);
 	// BW1W120 00758960 BW1M119 0157e270
-	bool32_t GotoWorkshopForBuildingMaterials(BuildingSite* building_site);
+	bool32_t GotoWorkshopForBuildingMaterials(BuildingSite* site);
 	// BW1W120 00758990 BW1M119 0157e160
 	bool32_t ArrivesAtStoragePitForBuildingMaterials();
 	// BW1W120 00758a00 BW1M119 0157df60
-	bool32_t GotoBuildingSite(BuildingSite* param_1);
+	bool32_t GotoBuildingSite(BuildingSite* site);
 	// BW1W120 00758af0 BW1M119 0157dca0
 	bool32_t ArrivesAtBuildingSite();
 	// BW1W120 00758c40 BW1M119 0157d950
@@ -1131,7 +1160,7 @@ public:
 	// BW1W120 00758f60 BW1M119 0157d370
 	bool32_t ReenterBuildingState();
 	// BW1W120 007590a0 BW1M119 0157cfc0
-	bool32_t CheckForClearArea(const MapCoords& param_1, float param_2);
+	bool32_t CheckForClearArea(const MapCoords& centre, float radius);
 	// BW1W120 007592e0 BW1M119 0157cf30
 	bool32_t ArriveAtPushObject();
 	// BW1W120 00759330 BW1M119 0157cdc0
@@ -1150,14 +1179,18 @@ public:
 	bool IsScaffoldValid();
 	// BW1W120 00759600 BW1M119 0157c710
 	bool32_t ExitBringScaffoldToBuildingSite(unsigned char param_1);
+#ifndef VERSION_BW1W100
 	// BW1W120 00759610 BW1M119 0157c490
-	MapCoords* GetPosForPushObject(Object* param_1, MapCoords& param_2);
+	MapCoords GetPosForPushObject(Object* object, MapCoords& origin);
+#endif
 	// BW1W120 00759750 BW1M119 0157c3b0
-	bool32_t EnterBuilding(unsigned char param_1, unsigned char param_2);
+	bool32_t EnterBuilding(unsigned char previousState, unsigned char nextState);
 	// BW1W120 007597b0 BW1M119 0157c2c0
-	bool32_t ExitBuilding(unsigned char param_1);
+	bool32_t ExitBuilding(unsigned char state);
+#ifndef VERSION_BW1W100
 	// BW1W120 00759890 BW1M119 0157f720
 	Villager* FindImmediateNeighbour();
+#endif
 	// BW1W120 00759930 BW1M119 0157f6b0
 	bool32_t DanceForEditingPurposes();
 	// BW1W120 00759960 BW1M119 0157f640
@@ -1196,6 +1229,8 @@ public:
 	bool32_t MoveAroundFire();
 	// BW1W120 0075aa90 BW1M119 01581690
 	bool32_t GetFireFightingPos(FireEffect* param_1, MapCoords* param_2);
+	// BW1W120 0075aba0 BW1M119 01581540
+	bool32_t AreWeAtFireFightingPos(FireEffect* fire, float extra_distance);
 	// BW1W120 0075ac50 BW1M119 015812c0
 	bool32_t PutOutFireByBeating();
 	// BW1W120 0075ad90 BW1M119 01581240
@@ -1405,7 +1440,7 @@ public:
 	// BW1W120 0075f4a0 BW1M119 0158d960
 	bool32_t CheckSatisfyWoodDesire();
 	// BW1W120 0075f510 BW1M119 0158d660
-	uint32_t DecideHowToGetWood(int param_1, BigForest** param_2, Forest** param_3);
+	uint32_t DecideHowToGetWood(int forBuilding, BigForest** bigForest, Forest** forest);
 	// BW1W120 0075f710 BW1M119 0158d600
 	bool32_t ForesterGotoForest();
 	// BW1W120 0075f720 BW1M119 0158d4e0
@@ -1590,6 +1625,8 @@ public:
 	bool32_t HousewifeGivingBirth();
 	// BW1W120 007624a0 BW1M119 015913b0
 	bool32_t HousewifeGivenBirth();
+	// BW1W120 007624b0 BW1M119 01591370
+	bool32_t HousewifeStartPicketing();
 	// BW1W120 007624c0 BW1M119 01591200
 	bool32_t WillHousewifeGetPregnant(Villager* param_1);
 	// BW1W120 00762570 BW1M119 01591170
@@ -1751,10 +1788,12 @@ public:
 	bool32_t SetupNewScriptWander();
 	// BW1W120 007687f0 BW1M119 0159e440
 	bool32_t ScriptWanderAroundPos();
+#ifndef VERSION_BW1WCI
 	// BW1W120 00768970 BW1M119 01005e50
 	bool32_t ScriptPlayAnim();
 	// BW1W120 007689d0 BW1M119 0100cac0
 	bool32_t IsScriptAnimationComplete();
+#endif
 	// BW1W120 00768a00 BW1M119 0159dfa0
 	uint32_t ScriptAnimation();
 	// BW1W120 00768a10 BW1M119 0159df60
@@ -2027,14 +2066,22 @@ public:
 	uint32_t KissingAnimation();
 	// BW1W120 004237f0 BW1M119 010acec0
 	uint32_t ThrownAnimation();
+	// BW1W120 00423830 BW1M119 010ace50
+	uint32_t ConsiderDanceAnimation();
 	// BW1W120 00423850 BW1M119 010acb10
 	uint32_t DanceAnimation();
 	// BW1W120 00423a80 BW1M119 010acab0
 	uint32_t LookAtLargeObjectAnimation();
+	// BW1W120 00423aa0 BW1M119 010aca40
+	uint32_t FarmingAnimation();
 	// BW1W120 00423ac0 BW1M119 010aca00
 	uint32_t ForesteringAnimation();
 	// BW1W120 00423ad0 BW1M119 010ac920
 	uint32_t LookAtFlyingObjectAnimation();
+	// BW1W120 00423b30 BW1M119 010ac840
+	uint32_t LeaderAttractAttentionAnimation();
+	// BW1W120 00423b80 BW1M119 010ac760
+	uint32_t LeaderShowNeedAnimation();
 	// BW1W120 00423bd0 BW1M119 010ac690
 	uint32_t FootballWaitForKickOffAnimation();
 	// BW1W120 00423c50 BW1M119 010ac640
@@ -2046,7 +2093,7 @@ public:
 	// BW1W120 00423d20 BW1M119 010ac380
 	uint32_t FootballMatchPausedAnimation();
 	// BW1W120 00423da0 BW1M119 null
-	uint32_t FootballWonGoalAnimation();
+	uint32_t FootballCrowdGoalScored();
 	// BW1W120 00423e20 BW1M119 010ac170
 	uint32_t BuildingAnimation();
 	// BW1W120 00423eb0 BW1M119 010ac060
@@ -2057,6 +2104,8 @@ public:
 	uint32_t ControlledByCreatureAnimation();
 	// BW1W120 00423fd0 BW1M119 010abe60
 	uint32_t PointAtFlyingObjectAnimation();
+	// BW1W120 00424040 BW1M119 010abe20
+	uint32_t WaitForMateAnimation();
 	// BW1W120 00424050 BW1M119 010abdb0
 	uint32_t YawnAnimation();
 	// BW1W120 00424080 BW1M119 0109e6d0
@@ -2069,22 +2118,26 @@ public:
 	uint32_t RandomCrowdAnimation();
 	// BW1W120 00424210 BW1M119 0109f030
 	uint32_t SitDownAnimation();
+	// BW1W120 00424280 BW1M119 010aba60
+	uint32_t ArrivesAtBuildingSiteAnimation();
 
 	// TransitionAnimation slot
 	// BW1W120 00424290 BW1M119 010aba00
-	uint32_t SleepInTentIntoOutofAnimation(uint8_t param_1, uint8_t param_2);
+	uint32_t SleepInTentIntoOutofAnimation(bool32_t is_into, uint8_t state);
 	// BW1W120 004242b0 BW1M119 01028bb0
-	uint32_t MoveToPosIntoOutofAnimation(uint8_t param_1, uint8_t param_2);
+	uint32_t MoveToPosIntoOutofAnimation(bool32_t is_into, uint8_t state);
 	// BW1W120 00424300 BW1M119 010ab8f0
-	uint32_t MournIntoOutofAnimation(uint8_t param_1, uint8_t param_2);
+	uint32_t MournIntoOutofAnimation(bool32_t is_into, uint8_t state);
+	// BW1W120 00424320 BW1M119 010ab870
+	uint32_t DeadIntoOutofAnimation(bool32_t is_into, uint8_t state);
 	// BW1W120 00424350 BW1M119 010ab820
-	uint32_t PrayIntoOutofAnimation(uint8_t param_1, uint8_t param_2);
+	uint32_t PrayIntoOutofAnimation(bool32_t is_into, uint8_t state);
 	// BW1W120 00424370 BW1M119 010ab650
-	uint32_t ArrivesAtResourceIntoOutofAnimation(uint8_t param_1, uint8_t param_2);
+	uint32_t ArrivesAtResourceIntoOutofAnimation(bool32_t is_into, uint8_t state);
 	// BW1W120 004243a0 BW1M119 0109e810
-	uint32_t SitDownIntoOutOfAnimation(uint8_t param_1, uint8_t param_2);
+	uint32_t SitDownIntoOutOfAnimation(bool32_t is_into, uint8_t state);
 	// BW1W120 004243e0 BW1M119 010ab510
-	uint32_t BuildingIntoOutofAnimation(uint8_t param_1, uint8_t param_2);
+	uint32_t BuildingIntoOutofAnimation(bool32_t is_into, uint8_t state);
 
 	// validate slot
 	// BW1W120 00756990 BW1M119 0105a350

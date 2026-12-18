@@ -30,6 +30,10 @@ devsupport@gamespy.com
 #include "peerCEngine.h"
 #include "peerMangle.h"
 
+#if defined(GAMESPY_RUNBLACK) && defined(VERSION_BW1WCI)
+DWORD WINAPI GetTickCount(VOID);
+#endif
+
 /************
 ** DEFINES **
 ************/
@@ -92,7 +96,11 @@ PEER peerInitialize
 
 	// Seed the random number generator.
 	////////////////////////////////////
+#if defined(GAMESPY_RUNBLACK) && defined(VERSION_BW1WCI)
+	Util_RandSeed(GetTickCount());
+#else
 	Util_RandSeed(current_time());
+#endif
 
 	// Init sockets.
 	////////////////
@@ -541,7 +549,11 @@ static void piThink
 		{
 			// Ge the current time.
 			///////////////////////
+#if defined(GAMESPY_RUNBLACK) && defined(VERSION_BW1WCI)
+			now = GetTickCount();
+#else
 			now = current_time();
+#endif
 
 			// Check if we need to ping the chat server.
 			////////////////////////////////////////////
@@ -2001,3 +2013,7 @@ void piSendPlayerUTM
 	///////////
 	chatSendUserMessage(connection->chat, nick, buffer, CHAT_MESSAGE);
 }
+
+#if defined(GAMESPY_RUNBLACK)
+#include "../gcdkey/gcdkeyc.c"
+#endif

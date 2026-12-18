@@ -5,7 +5,7 @@
 #include <stdint.h> /* For uint16_t, uint32_t */
 
 #include "MobileInfo.h" /* For class GMobileInfo */
-#include "Object.h"     /* For struct Object, struct ObjectVftable */
+#include "Object.h"     /* For struct Object */
 
 // Forward Declares
 
@@ -31,6 +31,12 @@ public:
 	virtual bool32_t Save(GameOSFile& file);
 	// BW1W120 00606cd0 BW1M119 013c2680
 	virtual bool32_t BlocksTownClearArea() const;
+#ifdef VERSION_BW1WCI
+	// BW1WCI 0061f540 BW1MCI119 013ea8d0
+	virtual bool32_t AreWeThere(const MapCoords& coords, float extra_distance);
+	// BW1WCI 00426d40 BW1MCI119 010c2000
+	virtual int GetSpeed() const { return 0; }
+#endif
 	// BW1W120 00425b00 BW1M119 010b0820
 	virtual bool32_t ValidForPlaceInHand(GInterfaceStatus* param_1) { return true; }
 	// BW1W120 00416f50 BW1M119 010b0870
@@ -40,12 +46,6 @@ public:
 	                                     GestureSystemPacketData* param_3);
 	// BW1W120 00416f60 BW1M119 010b08d0
 	virtual uint32_t ApplyOnlyAfterReleased() { return 1; }
-#ifdef VERSION_BW1WCI
-	// BW1WCI 0061f540 BW1M119 null
-	virtual bool32_t AreWeThere(const MapCoords& coords, float extra_distance);
-	// BW1WCI 00426d40 BW1M119 null
-	virtual int GetSpeed() const { return 0; }
-#endif
 
 	// Constructors
 
@@ -53,6 +53,9 @@ public:
 	Mobile() {}
 	// BW1W120 005ec000 BW1M119 inlined
 	Mobile(const MapCoords& coords, const GMobileInfo* info) : Object(coords, info) { SetScale(1.0f); }
+
+	// BW1W120 inlined BW1M119 013c5e10
+	void SetToZero();
 };
 
 #endif /* BW1_DECOMP_MOBILE_INCLUDED_H */

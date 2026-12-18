@@ -2,6 +2,11 @@
 #include "MapCellConstants.h"
 #include "CreatureAttitudeConstants.h"
 #include "GameTimeConstants.h"
+
+#if defined(VERSION_BW1W100) || defined(VERSION_BW1W120)
+class CreatureGlobalExplorationMap;
+#endif
+
 #include "CreatureExplorationMap.h"
 
 #include <Lionhead/LH3DLib/development/LH3DColor.h>
@@ -17,16 +22,6 @@
 #include "Landscape.h"
 #include "MapCoordsMeters.h"
 #include "Utils.h"
-
-#if defined(VERSION_BW1W100) || defined(VERSION_BW1WCI)
-#define FILEPATH "C:\\dev\\black\\CreatureMentalExploration.cpp"
-#elif defined(VERSION_BW1W110)
-#define FILEPATH "C:\\dev\\Black\\CreatureMentalExploration.cpp"
-#elif defined(VERSION_BW1W130)
-#define FILEPATH "D:\\Work\\Games\\dd\\Black\\CreatureMentalExploration.cpp"
-#else
-#define FILEPATH "C:\\dev\\MP\\Black\\CreatureMentalExploration.cpp"
-#endif
 
 #define CLEAR_POS_SEARCH_RADIUS 240.0f
 #define CLEAR_POS_RADIUS        40.0f
@@ -62,7 +57,7 @@ CreatureExplorationMap::CreatureExplorationMap(const MapCoords& pos)
 		}
 	}
 	Pos = pos;
-	field_0x8 = 0;
+	Unused = 0;
 }
 
 uint16_t CreatureExplorationMap::GetNumGameTurnsCreatureHasStayedInRegion(const MapCoords& pos)
@@ -270,7 +265,7 @@ bool32_t ClearAreaState::FindClearArea(const MapCoords& pos, Creature* creature,
 	{
 		delete ClearCells;
 	}
-	ClearCells = new (FILEPATH, 439) char[bytes];
+	ClearCells = NEW(439) char[bytes];
 	uint32_t x;
 	uint32_t z;
 	for (x = 0; x < bytes; x++)

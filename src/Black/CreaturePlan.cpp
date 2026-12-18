@@ -30,20 +30,9 @@
 #include "TownDesireFlags.h"
 #include "Utils.h"
 
-#if defined(VERSION_BW1W100) || defined(VERSION_BW1WCI)
-#define FILEPATH "C:\\dev\\black\\CreaturePlan.cpp"
-#elif defined(VERSION_BW1W110)
-#define FILEPATH "C:\\dev\\Black\\CreaturePlan.cpp"
-#elif defined(VERSION_BW1W130)
-#define FILEPATH "D:\\Work\\Games\\dd\\Black\\CreaturePlan.cpp"
-#else
-#define FILEPATH "C:\\dev\\MP\\Black\\CreaturePlan.cpp"
-#endif
-
 #ifdef VERSION_BW1WCI
-#define CREATURE_PLAN_LINE(line) ((line) + ((line) < 1000 ? 156 : 150))
-#else
-#define CREATURE_PLAN_LINE(line) (line)
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) + ((line) < 1000 ? 156 : 150))
 #endif
 
 #define TURNS_BETWEEN_TOWN_DESIRE_CHANGES       30
@@ -71,7 +60,7 @@ static uint32_t         ContextsPushed = 0;
 float LimitActionPriority(float priority);
 
 #ifdef VERSION_BW1WCI
-// BW1WCI inlined BW1M119 null
+// BW1WCI inlined BW1MCI119 null
 static inline void MakeConfinedCreatureLookAtMaster(Creature* follower, Creature* master)
 {
 	follower->ForceActivityAndForceAction(CREATURE_DESIRE_CURIOSITY, NULL, CREATURE_LOOK_FOREVER,
@@ -120,7 +109,7 @@ void Creature::ConsiderDecision()
 	    !(Flags & GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT) && !IsFighting())
 	{
 		Creature* follower = ConfinedCreatures.GetHead();
-		if (follower != NULL && !NeedsHelp())
+		if (follower != NULL && !HasPhysicalProblem())
 		{
 			if (follower->GetLife() < ConfinedCreatureNeedsHelpLevel &&
 			    (GameTurnLastHealedConfinedCreature == 0 ||
@@ -911,8 +900,7 @@ CREATURE_ACTION CreatureMental::GetNthActionForPlan(CreaturePlan& plan, unsigned
 							if (min(1.0f, learning.NumTimesMagicActionSeen[MAGIC_TYPE_HEAL] /
 							                  creature.Get()->NumTimesMagicActionMustBeSeenBeforeItIsLearnt(
 												  MAGIC_TYPE_HEAL)) > HEAL_SPELL_NEARLY_LEARNT &&
-							    index == 0 &&
-							    GRand::GameRand(HEAL_SPELL_CHANCE, FILEPATH, CREATURE_PLAN_LINE(837)) == 0)
+							    index == 0 && GAME_RAND(837, HEAL_SPELL_CHANCE) == 0)
 							{
 								return CREATURE_CAST_HEAL_SPELL;
 							}
@@ -1161,9 +1149,7 @@ CreaturePreviousActions::CreaturePreviousActions()
 {
 	for (int i = 0; i < NUM_CREATURE_ACTIONS; i++)
 	{
-		TurnsSinceLastDone[i] = GGlobal::Global.RandomiseCreatureMinds
-		                            ? GRand::GameRand(MAX_TURNS_SINCE_LAST_DONE, FILEPATH, CREATURE_PLAN_LINE(1126))
-		                            : 0;
+		TurnsSinceLastDone[i] = GGlobal::Global.RandomiseCreatureMinds ? GAME_RAND(1126, MAX_TURNS_SINCE_LAST_DONE) : 0;
 	}
 }
 

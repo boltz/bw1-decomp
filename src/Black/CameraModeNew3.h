@@ -11,7 +11,8 @@
 #include <Lionhead/LH3DLib/development/Zoomer.h>   /* For struct Zoomer, struct Zoomer3d */
 #include <re_common.h>                             /* For bool32_t */
 
-#include "CameraMode.h" /* For enum CAMERA_MODE_HAND_STATUS, enum CAMERA_MODE_MOUSE_STATUS, class CameraMode */
+#include "CameraMode.h"  /* For enum CAMERA_MODE_HAND_STATUS, enum CAMERA_MODE_MOUSE_STATUS, class CameraMode */
+#include "CameraStore.h" /* For struct CameraStore */
 
 // Forward Declares
 
@@ -22,6 +23,42 @@ struct LightSheet;
 struct LH3DMaterial;
 struct LH3DTexture;
 struct LH3DSprite;
+
+#define CAMERA_TRICON_FIRST_FRAME         12
+#define CAMERA_TRICON_FRAMES_PER_ROW      4
+#define CAMERA_HAND_TRICON_FRAMES_PER_ROW 8
+#define CAMERA_HAND_TRICON_LAST_FRAME     15
+
+enum CAMERA_TRICON_INDEX
+{
+	CAMERA_TRICON_INDEX_PITCH = 0,
+	CAMERA_TRICON_INDEX_ROTATE = 1,
+	CAMERA_TRICON_INDEX_ZOOM = 2,
+	CAMERA_TRICON_INDEX_HELP = 3,
+	CAMERA_TRICON_INDEX_COUNT = 4,
+};
+
+enum CAMERA_TRICON
+{
+	CAMERA_TRICON_PITCH = 0x1,
+	CAMERA_TRICON_ROTATE = 0x2,
+	CAMERA_TRICON_ZOOM = 0x4,
+	CAMERA_TRICON_HELP = 0x8,
+	CAMERA_TRICON_PITCH_DIM = 0x100,
+	CAMERA_TRICON_ROTATE_DIM = 0x200,
+	CAMERA_TRICON_ZOOM_DIM = 0x400,
+};
+
+enum CAMERA_TRICON_INPUT
+{
+	CAMERA_TRICON_INPUT_ROTATE = 0x1,
+	CAMERA_TRICON_INPUT_PITCH = 0x2,
+	CAMERA_TRICON_INPUT_TOP_EDGE = 0x4,
+	CAMERA_TRICON_INPUT_ZOOM = 0x8,
+	CAMERA_TRICON_INPUT_TOO_FAR_AWAY = 0x10,
+	CAMERA_TRICON_INPUT_TRACK_ANGLE = 0x40,
+	CAMERA_TRICON_INPUT_HOVER = 0x80,
+};
 
 class CameraModeNew3 : public CameraMode
 {
@@ -35,8 +72,7 @@ public:
 	};
 
 	uint32_t                 field_0x8;
-	LHPoint                  origin;
-	LHPoint                  heading;
+	CameraStore              CameraView;
 	LHPoint                  field_0x24;
 	LHPoint                  field_0x30;
 	uint32_t                 field_0x3c;
@@ -100,10 +136,10 @@ public:
 	float                    VerticalDistance;
 	LHPoint                  FallbackOrigin;
 	LHPoint                  FallbackHeading;
-	LHPoint                  field_0x1e0;
-	LHPoint                  Origin0x1ec;
-	LHPoint                  field_0x1f8;
-	LHPoint                  Heading0x204;
+	LHPoint                  GrabOrigin;
+	LHPoint                  GrabStartOrigin;
+	LHPoint                  GrabFocus;
+	LHPoint                  GrabStartFocus;
 	Zoomer                   field_0x210;
 	Zoomer3d                 field_0x240;
 	bool                     field_0x2d0;
@@ -114,7 +150,7 @@ public:
 	LHCoord                  field_0x2dc;
 	float                    HeadingDistance;
 	float                    IdleTime;
-	int                      field_0x2ec;
+	bool32_t                 InputDisabled;
 	int                      field_0x2f0;
 	CameraExclusion*         NearbyExclusions;
 	int                      field_0x2f8;
@@ -142,6 +178,8 @@ public:
 	static bool32_t AutoEndFight;
 	// BW1W120 009ce6b4
 	static bool32_t TiltKeepsFocusHeight;
+	// BW1W120 00c5e168
+	static bool Dragging;
 	// BW1W120 00c5e16c
 	static int InstanceCount;
 	// BW1W120 00c5e170
@@ -150,6 +188,14 @@ public:
 	static LH3DTexture* ForceFieldTexture;
 	// BW1W120 00c5e154
 	static bool32_t EdgeScrollEnabled;
+	// BW1W120 00c5b0f4
+	static int ActiveTricons;
+	// BW1W120 00c5b0ac
+	static float RotateTriconAngle;
+	// BW1W120 00c5e158
+	static float StrafeSpeedX;
+	// BW1W120 00c5e15c
+	static float StrafeSpeedZ;
 
 	// Virtual methods
 

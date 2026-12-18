@@ -5,22 +5,29 @@
 #include <stdint.h> /* For uint32_t, uint8_t, uintptr_t */
 
 #include <Lionhead/LH3DLib/development/LH3DColor.h> /* For struct LH3DColor */
+#include <Lionhead/LH3DLib/development/LHCoord.h>   /* For struct LHCoord */
+#include <Lionhead/LH3DLib/development/LHPoint.h>   /* For struct LHPoint */
+#include <chlasm/LHKeyBoard.h>                      /* For enum LH_KEY */
 
-#include "ScriptDLL.h"  /* For enum VMType */
-#include "TempleRoom.h" /* For class TempleRoom, enum TempleRoomsEnum */
+#include "InterfaceMessage.h" /* For enum INTERFACE_MESSAGE_TYPES */
+#include "ScriptDLL.h"        /* For enum VMType */
+#include "TempleRoom.h"       /* For class TempleRoom, enum TempleRoomsEnum */
 
 // Forward Declares
 
+enum BINDABLE_ACTIONS;
+enum KEYALIGN;
 struct SnapShotData;
 
 struct Temple
 {
+	// BW1W120 00794a00 BW1M119 0153f060
+	void        CalculateTooltipsInsideCitadel(BINDABLE_ACTIONS* action, unsigned long* text, KEYALIGN* align);
 	static void UpdateFade(); // 00794280
-	// TODO: Original names/static scope unrecovered; shared state maintained by Temple::UpdateFade.
 	// BW1W120 00c2a150
-	static float Dat_00C2A150;
+	static float FadeLevel;
 	// BW1W120 00e06020
-	static float Dat_00E06020;
+	static float FadeTarget;
 	// BW1W120 00e05fe0
 	static bool MultiplayerCitadel;
 	// BW1W120 00e05fe4
@@ -29,8 +36,18 @@ struct Temple
 	static LH3DColor CitadelColour;
 	// BW1W120 00e0601c
 	static int LeaveCitadel;
+	// BW1W120 00e06024
+	static LH3DColor FadeColour;
+	// BW1W120 00e06028
+	static int FadeCount;
 	// BW1W120 00e0602c
 	static float DoorPosition;
+	// BW1W120 00e06000
+	static LHPoint ExitCameraPos;
+	// BW1W120 00e05ff0
+	static LHPoint ExitCameraFocus;
+	// BW1W120 00e06018
+	static bool UseExitCamera;
 
 	TempleRoom* rooms[0x7];
 	TempleRoom* ActiveRoom;
@@ -72,8 +89,16 @@ struct Temple
 
 	// BW1W120 00793ee0 BW1M119 0153fe70
 	void Update();
+	// BW1W120 00793d90 BW1M119 01540450
+	void GoToRoom(TempleRoomsEnum room);
+	// BW1W120 007946d0 BW1M119 0153f670
+	void SetSelectedRoom(TempleRoomsEnum room);
 	// BW1W120 00794370 BW1M119 0153f7c0
 	void Draw();
+	// BW1W120 007947c0 BW1M119 0153f560
+	void ProcessMouse(LHCoord coord, INTERFACE_MESSAGE_TYPES message);
+	// BW1W120 00794830 BW1M119 0153f3f0
+	void ProcessKey(LH_KEY key, unsigned short modifier);
 	// BW1W120 00794a20 BW1M119 0153f010
 	bool StartScript(unsigned long challenge_id);
 	// BW1W120 00794970 BW1M119 0153f230
@@ -82,6 +107,10 @@ struct Temple
 	void SetCameraToLookAtSubMesh(unsigned long sub_mesh, float pitch, float yaw, float roll);
 	// BW1W120 inlined BW1M119 015aef90
 	TempleRoom*& GetRoom(TempleRoomsEnum room) { return rooms[room]; }
+	// BW1W120 00793c60 BW1M119 01540790
+	void InitEngine(TempleRoomsEnum room, int start_in_room, int unused);
+	// BW1W120 00793d00 BW1M119 01540680
+	void CloseEngine();
 };
 
 #endif /* BW1_DECOMP_TEMPLE_INCLUDED_H */

@@ -261,7 +261,7 @@ def masked_pattern(section):
 # configure.py object list                                                    #
 # --------------------------------------------------------------------------- #
 LIBOBJ_RE = re.compile(
-    r'LibObject\((?P<match>Matching|NonMatching|MatchingFor\([^)]*\)),\s*"(?P<arch>[^"]+)",\s*'
+    r'LibObject\((?P<match>Matching|NonMatching),\s*"(?P<arch>[^"]+)",\s*'
     r'"(?P<member>[^"]+)"(?P<rest>[^\n]*)'
 )
 
@@ -272,17 +272,9 @@ def list_libobjects():
     for m in LIBOBJ_RE.finditer(text):
         member = m.group("member").encode().decode("unicode_escape")
         match = m.group("match")
-        # MatchingFor("BW1W110", "BW1W120") -> the versions it is linked for.
-        # Such an entry is "matching" for the loop's purposes (no NonMatching
-        # backlog), but `matching_for` lets callers see which versions are
-        # still missing, e.g. for a backport.
-        mfor = None
-        if match.startswith("MatchingFor"):
-            mfor = re.findall(r'"(BW1W\w+)"', match)
         mod = re.search(r'module="([^"]+)"', m.group("rest") or "")
         out.append({
-            "matching": match == "Matching" or mfor is not None,
-            "matching_for": mfor,
+            "matching": match == "Matching",
             "module": mod.group(1) if mod else None,
             "archive": m.group("arch"),
             "member": member,
@@ -432,7 +424,23 @@ def load_symbols(version):
 
 
 def read_exe(version):
-    return (ROOT / "orig" / version / EXECUTABLE.get(version, "runblack-decrypted.exe")).read_bytes()
+    """The image as loaded (indexed by VA - IMAGE_BASE): Creature Isle's file
+    alignment is 0x200, so its file offsets are not RVAs."""
+    raw = (ROOT / "orig" / version / EXECUTABLE.get(version, "runblack-decrypted.exe")).read_bytes()
+    pe = struct.unpack_from("<I", raw, 0x3C)[0]
+    nsec = struct.unpack_from("<H", raw, pe + 6)[0]
+    optsz = struct.unpack_from("<H", raw, pe + 20)[0]
+    headers = struct.unpack_from("<I", raw, pe + 24 + 60)[0]
+    secs = []
+    for i in range(nsec):
+        vsz, va, rsz, rptr = struct.unpack_from("<IIII", raw, pe + 24 + optsz + i * 40 + 8)
+        secs.append((va, vsz, rsz, rptr))
+    image = bytearray(max(va + max(vsz, rsz) for va, vsz, rsz, _ in secs))
+    image[:headers] = raw[:headers]
+    for va, vsz, rsz, rptr in secs:
+        n = min(rsz, len(raw) - rptr)
+        image[va:va + n] = raw[rptr:rptr + n]
+    return bytes(image)
 
 
 # --------------------------------------------------------------------------- #
@@ -1045,12 +1053,6 @@ def apply_member(query, force=False, label=False):
         changed["configure"] = True
     elif f'LibObject(Matching, "{archive}", "{esc}"' in ctext:
         changed["already"].append("configure")
-    elif re.search(r'LibObject\(MatchingFor\([^)]*\), "' + re.escape(archive)
-                   + '", "' + re.escape(esc) + '"', ctext):
-        # Version-restricted entry: leave the MatchingFor(...) list alone here;
-        # widen it by hand (or with `promote`) once verify passes on the new
-        # version.
-        changed["already"].append("configure(MatchingFor)")
     else:
         return {"ok": False, "error": f"could not find LibObject line for {member}"}
 

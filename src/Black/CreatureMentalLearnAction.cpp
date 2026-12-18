@@ -16,16 +16,6 @@
 #include "MagicInfo.h"
 #include "SpellSeedInfo.h"
 
-#if defined(VERSION_BW1W100)
-#define FILEPATH "C:\\dev\\black\\CreatureMentalLearnAction.cpp"
-#elif defined(VERSION_BW1W110)
-#define FILEPATH "C:\\dev\\Black\\CreatureMentalLearnAction.cpp"
-#elif defined(VERSION_BW1W130)
-#define FILEPATH "D:\\Work\\Games\\dd\\Black\\CreatureMentalLearnAction.cpp"
-#else
-#define FILEPATH "C:\\dev\\MP\\Black\\CreatureMentalLearnAction.cpp"
-#endif
-
 #define MAGIC_ACTION_SEEN_AGAIN_GAME_TURNS      50
 #define MAGIC_ACTION_RECENTLY_LEARNT_SIGHTINGS  3.0f
 #define NEARLY_LEARNT_MAGIC_ACTION_FRACTION     0.75f
@@ -96,6 +86,12 @@ CreatureActionPrerequisite CreatureActionPrerequisite::Table[CREATURE_ACTION_LEA
         {CREATURE_ACTION_LEARNING_TYPE_NONE, MAGIC_TYPE_NONE},
         {CREATURE_ACTION_LEARNING_TYPE_NONE, MAGIC_TYPE_NONE},
         {CREATURE_ACTION_LEARNING_TYPE_NONE, MAGIC_TYPE_NONE},
+#if defined(VERSION_BW1WCI)
+        {CREATURE_ACTION_LEARNING_TYPE_NONE, MAGIC_TYPE_NONE},
+        {CREATURE_ACTION_LEARNING_TYPE_NONE, MAGIC_TYPE_NONE},
+        {CREATURE_ACTION_LEARNING_TYPE_NONE, MAGIC_TYPE_NONE},
+        {CREATURE_ACTION_LEARNING_TYPE_NONE, MAGIC_TYPE_NONE},
+#endif
     },
 };
 // clang-format on
@@ -297,7 +293,7 @@ CreatureActionKnownAbout* CreatureActionsKnownAbout::AddActionLearnt(Creature*  
 		}
 	}
 
-	CreatureActionKnownAbout* learnt = new (FILEPATH, 299) CreatureActionKnownAbout;
+	CreatureActionKnownAbout* learnt = NEW(299) CreatureActionKnownAbout;
 	learnt->Action = action;
 	ActionsKnown[type].AddToEnd(learnt);
 

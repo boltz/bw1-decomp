@@ -2,6 +2,7 @@
 #define BW1_DECOMP_LH3D_ANIM_INCLUDED_H
 
 #include <assert.h> /* For static_assert */
+#include <stddef.h> /* For offsetof */
 #include <stdint.h> /* For uint16_t, uint32_t, uint8_t */
 #include <stdio.h>  /* For FILE */
 
@@ -10,80 +11,77 @@
 #include "CAnim.h"   /* For struct CAnim */
 #include "LHPoint.h" /* For struct LHPoint */
 
-enum AnimInfoType
-{
-	AnimInfoType_Minus = 0x0,
-	AnimInfoType_C = 0x1,
-	AnimInfoType_N = 0x2,
-	AnimInfoType_L = 0x6,
-	AnimInfoType_W = 0x9,
-	AnimInfoType_D = 0x10,
-	_AnimInfoType_COUNT = 0x11
-};
-
 // Forward Declares
 
 struct AnimInfo;
+struct CAnim;
+struct CFrame;
 struct LH3DAnim;
 struct LH3DMesh;
 class LHFile;
 struct LHMatrix;
 
-#define ANIM_INFO_MAX_NAMES 0x18
+#define LH3D_ANIM_SET_ANIM_COUNT 0xe8
 
 typedef char ANM_Name[0x20];
 
+enum LH3D_ANIM_LOAD_STATE
+{
+	LH3D_ANIM_LOAD_STATE_NONE = 0,
+	LH3D_ANIM_LOAD_STATE_IN_FILE = 1,
+	LH3D_ANIM_LOAD_STATE_LOADED = 2,
+};
+
 struct LH3DAnimSet
 {
-	CAnim* anims[0xe8];  /* 0x0 */
-	int    loaded[0xe8]; /* 0x3a0 */
-	int    offset[0xe8]; /* 0x740 */
+	CAnim*               anims[LH3D_ANIM_SET_ANIM_COUNT];  /* 0x0 */
+	LH3D_ANIM_LOAD_STATE loaded[LH3D_ANIM_SET_ANIM_COUNT]; /* 0x3a0 */
+	int                  offset[LH3D_ANIM_SET_ANIM_COUNT]; /* 0x740 */
 
 	// Constructors
 
 	// BW1W120 006170e0 BW1M119 01112980
 	LH3DAnimSet();
+	// BW1W120 00617110 BW1M119 011128c0
+	~LH3DAnimSet();
 
 	// Non-virtual methods
 
 	// BW1W120 00619b80 BW1M119 0110f440
-	uint32_t ReadBinaryNew(LHFile* param_2, AnimInfo* param_3, AnimInfo* param_4);
-};
-
-struct CatInfo
-{
-	int          AnimationCount;                      /* 0x0 */
-	ANM_Name     AnimationNames[ANIM_INFO_MAX_NAMES]; /* 0x4 */
-	AnimInfoType AnimationType[ANIM_INFO_MAX_NAMES];  /* 0x304 */
-
-	// Non-virtual methods
-
-	// BW1W120 004c4970 BW1M119 01235db0
-	char Read(FILE* file);
-};
-
-struct AnimInfo
-{
-	uint32_t SpecVersion;                        /* 0x0 */
-	int      CategoryCount;                      /* 0x4 */
-	ANM_Name CategoryNames[ANIM_INFO_MAX_NAMES]; /* 0x8 */
-	CatInfo  Categories[ANIM_INFO_MAX_NAMES];    /* 0x308 */
-
-	// Non-virtual methods
-
-	// BW1W120 004c4ab0 BW1M119 01235c00
-	bool32_t Read(char* spec_filename);
+	uint32_t ReadBinaryNew(LHFile* file, AnimInfo* info, AnimInfo* other_info);
+	// BW1W120 006199f0 BW1M119 0110f640
+	uint32_t ReadBinaryOld(LHFile* file, AnimInfo* info, AnimInfo* other_info);
+	// BW1W120 00619c90 BW1M119 0110f2a0
+	void WriteBinary(LHFile* file, long count, CAnim* anim);
+	// BW1W120 00619da0 BW1M119 null
+	uint32_t LoadAnim(char* filename, long anim, AnimInfo* info, long category, long index, bool32_t check,
+	                  CFrame* stand, LH3DMesh* mesh, LHMatrix* base, LHMatrix* inverse_base, LH3DAnimSet* sets,
+	                  long set, long bone_count);
 };
 
 struct LH3DAnim;
 
+enum LH3D_ANIM_SOUND_TYPE
+{
+	LH3D_ANIM_SOUND_TYPE_SOUND = 0,
+	LH3D_ANIM_SOUND_TYPE_HAIR = 1,
+	LH3D_ANIM_SOUND_TYPE_GENERIC_SOUND = 2,
+};
+
 struct LH3DAnimSound
 {
-	uint32_t       field_0x0;
-	long           Frame;
-	long           Sound;
-	int            Variation;
-	LH3DAnimSound* Next;
+	LH3D_ANIM_SOUND_TYPE Type;
+	long                 Frame;
+	long                 Sound;
+	int                  Variation;
+	LH3DAnimSound*       Next;
+
+	// BW1W120 inlined BW1M119 inlined
+	LH3DAnimSound(long frame, long sound, int variation, LH3DAnimSound* next,
+	              LH3D_ANIM_SOUND_TYPE type = LH3D_ANIM_SOUND_TYPE_SOUND)
+		: Type(type), Frame(frame), Sound(sound), Variation(variation), Next(next)
+	{
+	}
 };
 
 struct LH3DAnimSubMeshFrame
@@ -107,17 +105,24 @@ enum LH3D_ANIM_FLAGS
 {
 	LH3D_ANIM_FLAG_CYCLIC = 0x100,
 	LH3D_ANIM_FLAG_TIME_BASED = 0x200,
+	LH3D_ANIM_FLAG_CACHED = 0x800,
 };
+
+#define LH3D_ANIM_MIN_DISTANCE        0.05f
+#define LH3D_ANIM_MAX_CACHED_MEMORIES 0x100000
+#define LH3D_ANIM_CACHE_TIMEOUT       10000
 
 struct LH3DAnim
 {
+	struct PackHeader;
+
 	ANM_Name        name;
 	int             Duration;
 	float           field_0x24;
 	float           Distance;
 	LHPoint         Movement;
 	int             NumFrames;
-	int             field_0x3c;
+	int             SubMeshCount;
 	uint8_t         field_0x40;
 	uint8_t         field_0x41;
 	uint8_t         field_0x42;
@@ -126,14 +131,16 @@ struct LH3DAnim
 	LH3DAnimSound*  Sounds;
 	LH3DAnimFrame** ListPtrFrames;
 	uint32_t        Flags;
-	uint32_t        CurrentTimeMaybe;
-	uint32_t        field_0x58;
-	uint32_t        PackIndex2;
+	long            LastUsedTime; /* 0x54 */
+	long            CachedSize;
+	int             IndexInCache;
 
 	// Static data
 
 	// BW1W120 00edd508 BW1M119 011e36d4 (LHCombined Release)
 	static LH3DAnimPack* g_pack;
+	// BW1W120 00edd504 BW1M119 011e36d8 (LHCombined Release)
+	static long g_total_cached_memories;
 
 	// Static methods
 
@@ -193,5 +200,10 @@ struct LH3DAnim
 	// BW1W120 inlined BW1M119 01018c60
 	uint32_t IsCyclic() const { return Flags & LH3D_ANIM_FLAG_CYCLIC; }
 };
+
+#define LH3D_ANIM_CACHED_HEADER_SIZE offsetof(LH3DAnim, LastUsedTime)
+
+// BW1W120 0083ac70 BW1M119 010c0230 (LHCombined Release)
+void SetTransformSpecial(LH3DAnim* anim, LHMatrix* bones, long time, LHMatrix& transform);
 
 #endif /* BW1_DECOMP_LH3D_ANIM_INCLUDED_H */

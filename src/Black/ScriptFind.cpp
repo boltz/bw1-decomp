@@ -5,8 +5,14 @@
 #include "AbodeInfo.h"
 #include "AnimalInfo.h"
 #include "CreatureInfo.h"
+#ifdef VERSION_BW1WCI
+#include "CreatureIslesBuildingInfo.h"
+#endif
 #include "FeatureInfo.h"
 #include "FieldTypeInfo.h"
+#ifdef VERSION_BW1WCI
+#include "FlowersInfo.h"
+#endif
 #include "MobileObjectInfo.h"
 #include "MobileStaticInfo.h"
 #include "PotInfo.h"
@@ -38,10 +44,6 @@
 // and this spelling is one that sorts after both.
 static float Unused;
 
-// The original name of this file is unknown: it has no __FILE__ string. It sits between
-// ScriptDLL.cpp and ScriptFunctions.cpp and holds the search callbacks and the Find*/Loop
-// entries of GScript::g_scriptObjectDispatch.
-
 // The subtype scripts pass to match any subtype of the requested type.
 #define SCRIPT_SUBTYPE_ANY SCRIPT_FIND_TYPE_ANY
 // GetSubType's answer for a thing it cannot classify.
@@ -62,6 +64,10 @@ uint32_t GScript::GetSubType(GameThingWithPos* thing)
 		subtype = (const GAnimalInfo*)((Object*)thing)->info - GAnimalInfo::GetInfo();
 		break;
 	case SCRIPT_OBJECT_TYPE_CREATURE:
+#ifdef VERSION_BW1WCI
+	case SCRIPT_OBJECT_TYPE_DUMB_CREATURE:
+	case SCRIPT_OBJECT_TYPE_FEMALE_CREATURE:
+#endif
 		subtype = ((const CreatureInfo*)((Object*)thing)->info)->CreatureType;
 		break;
 	case SCRIPT_OBJECT_TYPE_STORE:
@@ -75,8 +81,7 @@ uint32_t GScript::GetSubType(GameThingWithPos* thing)
 		subtype = ((Abode*)thing)->GetInfo() - GAbodeInfo::GetInfo();
 		break;
 	case SCRIPT_OBJECT_TYPE_FEATURE:
-		subtype = (const GFeatureInfo*)((Object*)thing)->info - GFeatureInfo::GetInfo();
-		break;
+		return (const GFeatureInfo*)((Object*)thing)->info - GFeatureInfo::GetInfo();
 	case SCRIPT_OBJECT_TYPE_REWARD:
 		subtype = (const GRewardInfo*)((Object*)thing)->info - GRewardInfo::GetInfo();
 		break;
@@ -91,7 +96,7 @@ uint32_t GScript::GetSubType(GameThingWithPos* thing)
 		subtype = ((MobileObject*)thing)->GetInfo() - GMobileObjectInfo::GetInfo();
 		break;
 	case SCRIPT_OBJECT_TYPE_VORTEX:
-		subtype = ((LandscapeVortex*)thing)->type;
+		subtype = ((LandscapeVortex*)thing)->Type;
 		break;
 	case SCRIPT_OBJECT_TYPE_DEAD_TREE:
 		ScriptErrorMessage("Not implemented");
@@ -111,6 +116,9 @@ uint32_t GScript::GetSubType(GameThingWithPos* thing)
 		subtype = ((PuzzleGame*)thing)->GameType;
 		break;
 	case SCRIPT_OBJECT_TYPE_FIELD:
+#ifdef VERSION_BW1WCI
+	case SCRIPT_OBJECT_TYPE_SPECIAL_FIELD:
+#endif
 		subtype = ((Field*)thing)->type_info - GFieldTypeInfo::GetInfo();
 		break;
 	case SCRIPT_OBJECT_TYPE_WORSHIP_SITE:
@@ -122,6 +130,12 @@ uint32_t GScript::GetSubType(GameThingWithPos* thing)
 	case SCRIPT_OBJECT_TYPE_TOTEM_STATUE:
 		subtype = (const GTotemStatueInfo*)((Object*)thing)->info - GTotemStatueInfo::GetInfo();
 		break;
+#ifdef VERSION_BW1WCI
+	case SCRIPT_OBJECT_TYPE_CREATURE_ISLE_BUILDING:
+		return (const GCreatureIslesBuldingsInfo*)((Object*)thing)->info - GCreatureIslesBuldingsInfo::GetInfo();
+	case SCRIPT_OBJECT_TYPE_FLOWERS:
+		return (const GFlowersInfo*)((Object*)thing)->info - GFlowersInfo::Infos;
+#endif
 	default:
 		ScriptErrorMessage("Unknown type for search");
 		return SCRIPT_SUBTYPE_INVALID;
@@ -130,7 +144,7 @@ uint32_t GScript::GetSubType(GameThingWithPos* thing)
 }
 
 // BW1W120 006f6fa0 BW1M119 014f26e0
-int GScript::FindGeneralCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
+bool32_t GScript::FindGeneralCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
 {
 	if (thing->GetScriptObjectType() == type)
 	{
@@ -151,7 +165,7 @@ int GScript::FindGeneralCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, 
 }
 
 // BW1W120 006f6ff0 BW1M119 014f25c0
-int GScript::FindCheckPoisoned(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
+bool32_t GScript::FindCheckPoisoned(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
 {
 	if (thing->IsPoisoned() && FindGeneralCheck(thing, type, subtype))
 	{
@@ -161,7 +175,7 @@ int GScript::FindCheckPoisoned(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type,
 }
 
 // BW1W120 006f7030 BW1M119 014f24a0
-int GScript::FindCheckNotPoisoned(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
+bool32_t GScript::FindCheckNotPoisoned(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
 {
 	if (!thing->IsPoisoned() && FindGeneralCheck(thing, type, subtype))
 	{
@@ -171,7 +185,7 @@ int GScript::FindCheckNotPoisoned(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE ty
 }
 
 // BW1W120 006f7070 BW1M119 01013fc0
-int GScript::FindNearGeneralCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
+bool32_t GScript::FindNearGeneralCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
 {
 	if (FindGeneralCheck(thing, type, subtype))
 	{
@@ -194,7 +208,7 @@ int GScript::FindNearGeneralCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE ty
 }
 
 // BW1W120 006f7100 BW1M119 014f22b0
-int GScript::FindFireNearGeneralCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
+bool32_t GScript::FindFireNearGeneralCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
 {
 	if (thing->IsOnFire(NULL))
 	{
@@ -217,7 +231,7 @@ int GScript::FindFireNearGeneralCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYP
 }
 
 // BW1W120 006f7190 BW1M119 014f2130
-int GScript::FindGeneralNotNearCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
+bool32_t GScript::FindGeneralNotNearCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
 {
 	if (FindGeneralCheck(thing, type, subtype))
 	{
@@ -480,7 +494,7 @@ void* GScript::FindInAbodeNotNear(GameThingWithPos* thing,
 }
 
 // BW1W120 006f7800 BW1M119 014f10d0
-int GScript::LoopFnCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
+bool32_t GScript::LoopFnCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
 {
 	if (GGame::g_game->script->LoopSetControlledByScript)
 	{
@@ -542,7 +556,8 @@ void GScript::IsFireNear()
 }
 
 // BW1W120 006f79f0 BW1M119 014f0c50
-int GScript::FindGeneralCheckExcludingScriptObjects(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
+bool32_t GScript::FindGeneralCheckExcludingScriptObjects(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type,
+                                                         uint32_t subtype)
 {
 	if (!thing->IsInScript())
 	{
@@ -574,7 +589,8 @@ int GScript::FindGeneralNotNearCheckExcludingScriptObjects(GameThingWithPos* thi
 }
 
 // BW1W120 006f7a80 BW1M119 014f0a40
-int GScript::FindCheckPoisonedExcludingScriptObjects(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
+bool32_t GScript::FindCheckPoisonedExcludingScriptObjects(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type,
+                                                          uint32_t subtype)
 {
 	if (!thing->IsInScript())
 	{
@@ -595,10 +611,14 @@ int GScript::FindCheckNotPoisonedExcludingScriptObjects(GameThingWithPos* thing,
 }
 
 // BW1W120 006f7ae0 BW1M119 014f0800
-int GScript::FindNearInStateCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
+bool32_t GScript::FindNearInStateCheck(GameThingWithPos* thing, SCRIPT_OBJECT_TYPE type, uint32_t subtype)
 {
 	if (thing->IsLiving() && FindGeneralCheck(thing, type, subtype) &&
-	    (uint8_t)((Living*)thing)->GetFinalState() == GGame::g_game->script->LoopValue)
+#ifdef VERSION_BW1WCI
+	    ((Living*)thing)->GetFinalState() == GGame::g_game->script->LoopState)
+#else
+	    ((Living*)thing)->GetFinalState() == GGame::g_game->script->LoopValue)
+#endif
 	{
 		return true;
 	}

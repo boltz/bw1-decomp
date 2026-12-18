@@ -7,7 +7,7 @@
 
 #include <Lionhead/LHLib/ver5.0/LHListNode.h> /* For LHListNode */
 
-#include "Base.h" /* For struct Base, struct BaseVftable */
+#include "Base.h" /* For struct Base */
 
 #define BASE_INFO_INVALID 1
 
@@ -45,12 +45,12 @@ public:
 	// Constructors
 
 #ifdef VERSION_BW1WCI
-	// BW1WCI 0043a330 BW1M119 null
+	// BW1WCI 0043a330 BW1MCI119 015dff00
 	GBaseInfo();
 
 	// Destructors
 
-	// BW1WCI 0043a370 BW1M119 null
+	// BW1WCI 0043a370 BW1MCI119 011b9c20
 	virtual ~GBaseInfo();
 #else
 	// BW1W120 0042e5e0 BW1M119 010affb0
@@ -60,7 +60,7 @@ public:
 	// Non-virtual methods
 
 #ifdef VERSION_BW1WCI
-	// BW1WCI 0043a400 BW1M119 null
+	// BW1WCI 0043a400 BW1MCI119 01191e20
 	void SetInfoID(unsigned long id);
 #endif
 	// BW1W120 00436bd0 BW1M119 01519580
@@ -78,16 +78,12 @@ public:
 	// Override methods
 
 	// BW1W120 0055c770 BW1M119 010466a0
-	virtual bool IsClear() const { return UniqueId == 0 && AddressOffset == 0; }
+	virtual bool32_t IsClear() const { return UniqueId == 0 && AddressOffset == 0; }
 
 	// Constructors
 
 	// BW1W120 inlined BW1M119 0130f570
-	BaseInfo()
-	{
-		AddressOffset = 0;
-		UniqueId = 0;
-	}
+	BaseInfo() { UniqueId = AddressOffset = 0; }
 
 	// Non-virtual methods
 

@@ -1,13 +1,19 @@
 # GitHub Actions
 
-[`.github/workflows/build.yml`](/.github/workflows/build.yml) runs on every push and pull request. For each version in the matrix it:
+[`.github/workflows/build.yml`](/.github/workflows/build.yml) runs on every push, pull request and merge queue entry. For each version in the matrix it:
 
 1. Pulls the private container `ghcr.io/openblack/bw1-build:main`, which carries the original game binaries under `/orig/<VERSION>/` (for BW1WCI, `CreatureIsle-decrypted.exe` and its four DLLs).
 2. Copies `/orig` into the workspace.
-3. Runs `configure.py --version <VERSION>`, then `ninja all_source progress build/<VERSION>/report.json`.
-4. Uploads `report.json` as a build artifact for [decomp.dev](https://decomp.dev) to consume.
+3. Runs `configure.py --version <VERSION>`, then `ninja all_source build/<VERSION>/ok`: builds every source object, links and verifies every artifact hash against `config/<VERSION>/build.sha1`.
+4. Outside the merge queue, also builds `progress build/<VERSION>/report.json` and uploads `report.json` as a build artifact for [decomp.dev](https://decomp.dev) to consume.
 
 The container is built and pushed by [openblack/bw1-build](https://github.com/openblack/bw1-build) (private — contains game assets). Its package settings grant this repo's Actions runner the **Read** role so the workflow can pull it.
+
+## Merge queue
+
+`main` merges through GitHub's merge queue. The required status checks are `check-format`, `check-address-comments` (from [`lint.yml`](/.github/workflows/lint.yml)) and `build (<VERSION>)` for all five versions; both workflows handle the `merge_group` event so the same checks report on the merge group as on the pull request.
+
+Merge queue entries build only: no progress report, no report upload, no map files. The report dominates the CI run time and a merge group is ephemeral, while the pull request itself and the post-merge push to `main` both produce one anyway. `Triage` does not run for merge groups — when the queue merges, the push to `main` triggers it like any other push.
 
 ## decomp.dev
 
@@ -15,37 +21,44 @@ Progress is tracked at <https://decomp.dev/openblack/bw1-decomp>. The badge URLs
 
 ## Personal fork CI
 
-`boltz/bw1-decomp` uses its own private build image from `boltz/bw1-build`.
-Set the fork's `BW1_BUILD_IMAGE` Actions variable to the published image digest,
-for example `ghcr.io/boltz/bw1-build@sha256:<digest>`. Without this variable,
-the workflow uses upstream's image.
+The Build workflow in `boltz/bw1-decomp` uses the fork’s private image.
+Set `BW1_BUILD_IMAGE` to the exact image digest, such as
+`ghcr.io/boltz/bw1-build@sha256:<digest>`. The private package must grant
+the fork read access. Each build uses GitHub’s temporary token and checks
+the two Visual C++ 6 libraries in the image before compiling.
 
-The private package must grant the fork Read under Manage Actions access.
-The workflow authenticates with its repository's `GITHUB_TOKEN` and requests
-`packages: read`. No personal access token is stored in the fork.
+Pushes to `main`, manual runs and pull requests from this fork build all five
+versions. Pull requests from other forks run lint without the private inputs.
+The image check runs alongside the builds. For a pull request, Git fetches
+the test merge and both parents so the review tools can compare the exact
+revisions. Other builds need only the current revision.
 
-Open experiment PRs with `boltz/bw1-decomp:main` as the base. Each PR runs the
-same five-version build commands and uploads the same map/report artifacts as
-upstream. The lint workflow also runs clang-format 22 and address-comment checks.
-Manual builds are available through the Build workflow's Run workflow button.
+Ninja builds the static libraries, which group related object files into
+`.lib` files. The linker uses them in the order configured for each version
+of `runblack.exe`. Use `ninja all_source build/<VERSION>/ok` to compile the
+source and verify the finished files against their expected hashes.
+A `NonMatching` unit can still use an original object in the link, so a
+matching file hash alone cannot prove that its replacement matches.
 
-Build jobs run only for branches in the same repository, pushes to `main`, and
-manual runs. PRs from another fork run lint but skip the private-input build.
-To test an external contribution, review it and bring it onto a branch in the
-personal fork first. Do not use `pull_request_target` to build PR code.
+Outside the merge queue, the fork also requests link maps with `--map`.
+Each map shows which objects the linker selected. The progress report
+has a separate 15-second limit. Pull requests keep the binary review
+evidence and the comparison with a successful build of the base revision.
+The workflow uploads maps, reports and review evidence. Original game
+inputs, executables and object files stay out of the uploads.
 
-The image recipe and original-input release remain in the private build repository.
-Only maps and progress reports are uploaded by this workflow. Its normal link still
-uses extracted objects for `NonMatching` units, even though `all_source` compiles them.
-The upstream decomp.dev page and bot are separate from this fork's Actions setup.
+On a direct merge of upstream into the fork’s `main`, the comment check
+verifies that the second parent belongs to the history of upstream `main`.
+It then checks the fork’s changes against that revision. Ordinary pushes
+and pull requests use the previous commit or the pull request base.
 
 ## Automatic PR review
 
 `automatic-review.yml` starts a readability review when a same-repository PR is
 opened, updated, reopened, or marked ready. It runs alongside Build, without a
-build dependency. It uses `pull_request_target` only to run trusted default-branch
-reviewer code; PR source is read through the GitHub API and is never checked out
-or executed with review credentials. The upstream `AGENTS.md` remains the source
+build dependency. On `pull_request`, the job checks out the reviewer from
+the fork’s default branch. It reads changed files through the GitHub API.
+The upstream `AGENTS.md` remains the source
 guide. Review text is sent to the configured model provider, so enable it only
 if that provider may receive repository diffs.
 

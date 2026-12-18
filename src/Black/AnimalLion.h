@@ -16,6 +16,8 @@ class GameThing;
 class GameThingWithPos;
 class Object;
 
+#define LION_SLEEP_TIME 22.0f
+
 class Lion : public Animal
 {
 public:
@@ -30,7 +32,7 @@ public:
 	// BW1W120 0041ff40 BW1M119 0117e770
 	virtual ANIMAL_BEHAVIOUR_RESULT ReactToAnimalFoodNeeds();
 	// BW1W120 00420010 BW1M119 0117e6f0
-	virtual uint32_t CalculeLairPos();
+	virtual void CalculeLairPos();
 	// BW1W120 0041c0e0 BW1M119 01178d60
 	virtual uint32_t MoveAnimation();
 	// BW1W120 0041c120 BW1M119 01178ce0
@@ -55,21 +57,37 @@ public:
 	virtual uint32_t LandedAnimation();
 	// BW1W120 0041c210 BW1M119 01178a70
 	virtual uint32_t ThrownAnimation();
+	// BW1W120 0041fd70 BW1M119 0117ed60
+	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_LION; }
+	// BW1W120 0041fd80 BW1M119 0117ed90
+	virtual char* GetDebugText() { return "Animal: Lion"; }
 	// BW1W120 0041fdc0 BW1M119 0117ec30
 	virtual ~Lion();
-	// BW1W120 0041fd80 BW1M119 0117ed90
-	virtual char* GetDebugText();
-	// BW1W120 0041fd70 BW1M119 0117ed60
-	virtual uint32_t GetSaveType();
 	// BW1W120 0041fc70 BW1M119 0117a340
-	virtual bool32_t CanBeFrighteningToCreature(Creature* creature);
+	virtual bool32_t CanBeFrighteningToCreature(Creature* creature) { return true; }
 	// BW1W120 0041c1a0 BW1M119 01178af0
 	virtual uint32_t StandAnimation();
+
+	// BW1W120 0041c1b0 BW1M119 null
+	uint32_t StartToSleepAnimation();
+	// BW1W120 0041c1c0 BW1M119 null
+	uint32_t FinishSleepingAnimation();
+	// BW1W120 0041c1d0 BW1M119 null
+	uint32_t StartToSitAnimation();
+	// BW1W120 0041c1e0 BW1M119 null
+	uint32_t FinishSittingAnimation();
+	// BW1W120 0041c1f0 BW1M119 null
+	uint32_t SitAnimation();
 
 	// BW1W120 0055e4d0 BW1M119 0130e2e0
 	Lion() {}
 	// BW1W120 0041fd30 BW1M119 0117ecc0
 	Lion(const MapCoords& coords, const GAnimalInfo* info, unsigned long age);
+
+	// Static methods
+
+	// BW1W120 0041fde0 BW1M119 0117eb00
+	static Lion* Create(const MapCoords& coords, const GAnimalInfo* info, unsigned long age);
 };
 
 #endif /* BW1_DECOMP_ANIMAL_LION_INCLUDED_H */

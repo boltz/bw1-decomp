@@ -9,14 +9,15 @@
 // Forward Declares
 
 class Base;
+class GInterfaceStatus;
 class GameOSFile;
 class Object;
 
 class GMagicHand : public GameThing
 {
 public:
-	bool    HasObjectInHand; /* 0x14 */
-	Object* ObjectInHand;
+	uint8_t HasObjectInHand; /* 0x14 */
+	Object* Objects[1];
 
 	// Override methods
 
@@ -38,10 +39,22 @@ public:
 
 	// Non-virtual methods
 
+	// BW1W120 005faf70 BW1M119 inlined
+	void SetToZero();
 	// BW1W120 005fb040 BW1M119 01077ae0
 	Object* GetObjectFromHand() const;
 	// BW1W120 005faf80 BW1M119 01019fb0
 	void DrawContents() const;
+	// BW1W120 005fafc0 BW1M119 013b53f0
+	bool32_t AddToHand(Object* object, GInterfaceStatus* status);
+	// BW1W120 005fb060 BW1M119 013b5280
+	Object* RemoveFromHand(GInterfaceStatus* status);
+	// BW1W120 005fb0b0 BW1M119 013b5150
+	bool32_t RemoveFromHand(Object* object, GInterfaceStatus* status);
+	// BW1W120 005fb130 BW1M119 010963a0
+	bool32_t Validate(GInterfaceStatus* status);
+	// BW1W120 005fb190 BW1M119 010835c0
+	bool32_t Process(GInterfaceStatus* status);
 };
 
 #endif /* BW1_DECOMP_MAGIC_HAND_INCLUDED_H */

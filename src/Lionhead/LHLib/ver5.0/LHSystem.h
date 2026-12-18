@@ -36,10 +36,10 @@ struct LHSystem
 #include "LHMouse.h"   /* For struct LHMouse */
 #include "LHDraw.h"    /* For struct LHDraw */
 #include "LHScreen.h"  /* For struct LHScreen */
-#include "LHScript.h"  /* For class LHScriptX, struct LHScriptResource */
+#include "LHScript.h"  /* For class LHScriptX */
+#include "LHMem.h"     /* For class LHMem */
 #include "LHText.h"    /* For struct LHText */
 
-typedef LHScriptX<char> LHScriptX_c_;
 struct LHKeyEvent
 {
 	int     Key;
@@ -50,7 +50,6 @@ struct LHKeyEvent
 struct LHKeyboard
 {
 	// Same lock formerly named gKeyboardCritSec in LHWin.cpp.
-	// TODO: Descriptive name; original class/file scope is unknown.
 	// BW1W120 00e8c118
 	static CRITICAL_SECTION CriticalSection;
 
@@ -69,6 +68,12 @@ struct LHKeyboard
 	int          StringEndKey;
 	int          StringActive;
 
+	// BW1W120 inlined BW1M119 0115dd00 (LHCombined Release)
+	LHKeyboard();
+	// BW1W120 007dcad0 BW1M119 0113f060 (LHCombined Release)
+	unsigned char LHKeyToAscii(LH_KEY key, bool32_t shift);
+	// BW1W120 inlined BW1M119 015039b0
+	uint8_t IsKeyDown(LH_KEY key) { return KeyState[key]; }
 	// BW1W120 007dcaf0 BW1M119 0113ed60 (LHCombined Release)
 	void ProcessKeyboard(unsigned int msg, int key_data);
 	// BW1W120 007dcc90 BW1M119 0113ebc0 (LHCombined Release)
@@ -146,20 +151,26 @@ struct CharRing
 
 namespace slim
 {
+struct TbIMEData;
+
 // The IME helper, constructed on window creation (LHWin.cpp).
 struct TbIME
 {
-	void* field_0x0;
+	TbIMEData* Data;
 
 	// Constructors
 
 	// BW1W120 007f3b80 BW1M119 01172120 (LHCombined Release)
 	TbIME();
+	// BW1W120 007f3c10 BW1M119 011720b0 (LHCombined Release)
+	~TbIME();
 
 	// Static methods
 
 	// BW1W120 007f42b0 BW1M119 01171cb0 (LHCombined Release)
-	static int ConvertCHAR8toCHAR16(char c);
+	static wchar_t ConvertCHAR8toCHAR16(char c);
+	// BW1W120 007f4300 BW1M119 01171c70 (LHCombined Release)
+	static void DisableDefaultIme(void* window);
 
 	// Non-virtual methods
 
@@ -172,58 +183,80 @@ struct TbIME
 	bool ProcessMessage(HWND wnd, UINT& msg, WPARAM& w, LPARAM& l, LRESULT& result);
 	// BW1W120 007f3d50 BW1M119 01171fa0 (LHCombined Release)
 	wchar_t* Composition_Get();
+	// BW1W120 007f3d60 BW1M119 01171f50 (LHCombined Release)
+	void Composition_SetMaxLength(unsigned int length);
 	// BW1W120 007f3d70 BW1M119 01171eb0 (LHCombined Release)
 	wchar_t* CandidateList_GetItem(unsigned int index);
 	// BW1W120 007f3dc0 BW1M119 01171e60 (LHCombined Release)
 	int CandidateList_GetSelectIdx();
 	// BW1W120 007f3de0 BW1M119 01171e10 (LHCombined Release)
-	void CandidateList_SetViewWindow(unsigned int param_1, unsigned int param_2, unsigned int idx);
+	void CandidateList_SetViewWindow(unsigned int first, unsigned int last, unsigned int selected);
+	// BW1W120 007f3e20 BW1M119 01171dc0 (LHCombined Release)
+	void CandidateList_SelectCandidate(unsigned int index);
 	// BW1W120 007f3e40 BW1M119 01171d70 (LHCombined Release)
 	bool CandidateList_HasContentsChanged();
 	// BW1W120 007f40c0 BW1M119 01171f00 (LHCombined Release)
 	int CandidateList_GetSize();
+	// BW1W120 007f42a0 BW1M119 01171d30 (LHCombined Release)
+	wchar_t* GetIMEDescription() const;
 };
 } // namespace slim
 
 struct LHSys
 {
-	LHSystem         system;   /* 0x0 */
-	LHScreen         screen;   /* 0x10 */
-	LHMouse          mouse;    /* 0x1c4 */
-	LHKeyboard       keyboard; /* 0x32c */
-	CharRing         charRing; /* 0x560 */
-	LHJoypads        joypads;  /* 0x5a8 */
-	LHDraw           draw;     /* 0x82c */
-	LHConvert        convert;  /* 0x834 */
-	LHScriptX_c_     script;   /* 0x8c4 */
-	uint8_t          field_0x8f4[0x30];
-	LHScriptResource ScriptResources[100]; /* 0x924 the front-end script resource bank */
-	LHText           text;                 /* 0x7044 */
-	unsigned int     LastCommand;          /* 0x706c most recent WM_* the app was told about */
-	unsigned int     LastCommandParam;     /* 0x7070 */
-	uint8_t          field_0x7074[0xC];
-	int              LastMouseMsgTime;        /* 0x7080 */
-	unsigned int     QueryCancelAutoPlayMsg;  /* 0x7084 registered "QueryCancelAutoPlay" message */
-	uint8_t          QueryCancelAutoPlayInit; /* 0x7088 bit 0 = message registered */
-	uint8_t          _pad7089[3];
-	HANDLE           AppEvent;            /* 0x708c signalled on WM_MOUSEMOVE, waited on by the mouse thread */
-	HCURSOR          ArrowCursor;         /* 0x7090 */
-	HCURSOR          AppCursor;           /* 0x7094 */
-	TRACKMOUSEEVENT  TrackMouseEventInfo; /* 0x7098 */
-	HACCEL           Accel;               /* 0x70a8 */
-	uint8_t          field_0x70ac[4];
-	HMENU            Menu;         /* 0x70b0 */
-	HWND             Window;       /* 0x70b4 the game's top-level window */
-	uint8_t          field_0x70b8; /* 256-colour failure marker (byte store in LHScreen::ChangeMode) */
-	uint8_t          field_0x70b9;
-	uint8_t          WindowedMode;       /* 0x70ba */
-	uint8_t          AltTabPending;      /* 0x70bb */
-	int              AppMinimized;       /* 0x70bc */
-	int              AppMinimizedByUs;   /* 0x70c0 */
-	slim::TbIME*     TbIME;              /* 0x70c4 */
-	uint8_t          MouseThreadRunning; /* 0x70c8 */
-	uint8_t          TerminateRequested; /* 0x70c9 */
-	uint8_t          _pad70ca[2];
+	LHSystem   system;   /* 0x0 */
+	LHScreen   screen;   /* 0x10 */
+	LHMouse    mouse;    /* 0x1c4 */
+	LHKeyboard keyboard; /* 0x32c */
+	CharRing   charRing; /* 0x560 */
+#ifndef VERSION_BW1W100
+	LHJoypads joypads; /* 0x5a8 */
+#endif
+	LHDraw             draw;             /* 0x82c */
+	LHConvert          convert;          /* 0x834 */
+	LHScriptX<char>    script;           /* 0x8c4 */
+	LHScriptX<wchar_t> wscript;          /* 0x8f4 */
+	LHMem              mem;              /* 0x924 */
+	LHText             text;             /* 0x7044 */
+	unsigned int       LastCommand;      /* 0x706c */
+	unsigned int       LastCommandParam; /* 0x7070 */
+#ifdef VERSION_BW1W100
+	uint8_t field_0x6df0[0x10];
+#else
+	uint8_t field_0x7074[0xC];
+#endif
+#if defined(VERSION_BW1W130)
+	bool32_t GloveActive; /* 0x7080 */
+	uint8_t  field_0x7084[4];
+#endif
+	int          LastMouseMsgTime;        /* 0x7080 */
+	unsigned int QueryCancelAutoPlayMsg;  /* 0x7084 registered "QueryCancelAutoPlay" message */
+	uint8_t      QueryCancelAutoPlayInit; /* 0x7088 bit 0 = message registered */
+	uint8_t      _pad7089[3];
+#if defined(VERSION_BW1W130)
+	uint8_t field_0x7094[4];
+#endif
+	HANDLE  AppEvent;    /* 0x708c signalled on WM_MOUSEMOVE, waited on by the mouse thread */
+	HCURSOR ArrowCursor; /* 0x7090 */
+	HCURSOR AppCursor;   /* 0x7094 */
+#if defined(VERSION_BW1W130)
+	uint8_t field_0x70a4[4];
+#endif
+	TRACKMOUSEEVENT TrackMouseEventInfo; /* 0x7098 */
+	HACCEL          Accel;               /* 0x70a8 */
+	uint8_t         field_0x70ac[4];
+	HMENU           Menu;               /* 0x70b0 */
+	HWND            Window;             /* 0x70b4 the game's top-level window */
+	uint8_t         field_0x70b8;       /* 256-colour failure marker (byte store in LHScreen::ChangeMode) */
+	bool            InterfaceRecording; /* 0x70b9 */
+	bool            TurnOffMouseMove;   /* 0x70ba */
+	uint8_t         AltTabPending;      /* 0x70bb */
+	int             AppMinimized;       /* 0x70bc */
+	int             AppMinimizedByUs;   /* 0x70c0 */
+	slim::TbIME*    TbIME;              /* 0x70c4 */
+	uint8_t         MouseThreadRunning; /* 0x70c8 */
+	uint8_t         TerminateRequested; /* 0x70c9 */
+	uint8_t         _pad70ca[2];
 	void(__stdcall* MessageHook)(unsigned long, unsigned long, unsigned long); /* 0x70cc; Mac UserMessageCallback */
 	int     LastKey;                                                           /* 0x70d0 */
 	uint8_t field_0x70d4[4];
@@ -250,43 +283,162 @@ struct LHSys
 	static HINSTANCE   GetInstance() { return TheSystem.system.HInstance; }
 	static HWND        GetWindow() { return TheSystem.Window; }
 };
+#if defined(VERSION_BW1W100)
+static_assert(sizeof(LHSys) == 0x6E58, "LHSys is the wrong size");
+#elif defined(VERSION_BW1W130)
+static_assert(sizeof(LHSys) == 0x70E8, "LHSys is the wrong size");
+#else
 static_assert(sizeof(LHSys) == 0x70D8, "LHSys is the wrong size");
+#endif
 static_assert(offsetof(LHSys, keyboard) == 0x32c, "LHSys keyboard offset changed");
 static_assert(offsetof(LHSys, charRing) == 0x560, "LHSys charRing offset changed");
+#if defined(VERSION_BW1W100)
+static_assert(offsetof(LHSys, draw) == 0x5a8, "LHSys draw offset changed");
+static_assert(offsetof(LHSys, mem) == 0x6a0, "LHSys mem offset changed");
+static_assert(offsetof(LHSys, text) == 0x6dc0, "LHSys text offset changed");
+static_assert(offsetof(LHSys, Window) == 0x6e34, "LHSys Window offset changed");
+static_assert(offsetof(LHSys, LastKey) == 0x6e50, "LHSys LastKey offset changed");
+#else
 static_assert(offsetof(LHSys, draw) == 0x82c, "LHSys draw offset changed");
-static_assert(offsetof(LHSys, ScriptResources) == 0x924, "LHSys ScriptResources offset changed");
+static_assert(offsetof(LHSys, mem) == 0x924, "LHSys mem offset changed");
 static_assert(offsetof(LHSys, text) == 0x7044, "LHSys text offset changed");
+#if defined(VERSION_BW1W130)
+static_assert(offsetof(LHSys, Window) == 0x70c4, "LHSys Window offset changed");
+static_assert(offsetof(LHSys, LastKey) == 0x70e0, "LHSys LastKey offset changed");
+#else
 static_assert(offsetof(LHSys, Window) == 0x70b4, "LHSys Window offset changed");
 static_assert(offsetof(LHSys, LastKey) == 0x70d0, "LHSys LastKey offset changed");
+#endif
+#endif
+
+// BW1W120 007db910
+bool AnyWindowMessages();
+// BW1W120 007db940 BW1M119 0115fdb0 (LHCombined Release)
+void ProcessWindowMessages();
+// BW1W120 007dbed0
+void LHTerminate();
+// BW1W120 007db8e0 BW1M119 0115fe80 (LHCombined Release)
+int TurnOffMenu();
+// BW1W120 007db8f0 BW1M119 0115fe20 (LHCombined Release)
+int TurnOnMenu();
+// BW1W120 007dc9a0 BW1M119 0115f290 (LHCombined Release)
+int LHResetMSWindow(unsigned short width, unsigned short height);
+// BW1W120 007dcab0 BW1M119 0113f0c0 (LHCombined Release)
+void LHResetKeyboard();
 
 inline void LHPixel16::Set(LHColor color)
 {
-	value = ((uint8_t)(color.b >> LHSys::TheSystem.screen.BlueScale) << LHSys::TheSystem.screen.BlueShift) +
-	        ((uint8_t)(color.g >> LHSys::TheSystem.screen.GreenScale) << LHSys::TheSystem.screen.GreenShift) +
-	        ((uint8_t)(color.r >> LHSys::TheSystem.screen.redScale) << LHSys::TheSystem.screen.RedShift);
+	value = ((uint8_t)(color.GetB() >> LHSys::GetScreen().GetBlueScale()) << LHSys::GetScreen().GetBlueShift()) +
+	        ((uint8_t)(color.GetG() >> LHSys::GetScreen().GetGreenScale()) << LHSys::GetScreen().GetGreenShift()) +
+	        ((uint8_t)(color.GetR() >> LHSys::GetScreen().GetRedScale()) << LHSys::GetScreen().GetRedShift());
+}
+
+inline void LHPixel16::Set(LHColor* color)
+{
+	value = ((color->GetB() >> LHSys::GetScreen().GetBlueScale()) << LHSys::GetScreen().GetBlueShift()) +
+	        ((color->GetG() >> LHSys::GetScreen().GetGreenScale()) << LHSys::GetScreen().GetGreenShift()) +
+	        ((color->GetR() >> LHSys::GetScreen().GetRedScale()) << LHSys::GetScreen().GetRedShift());
 }
 
 inline LHPixel16::LHPixel16(LHColor color)
 {
-	value = ((uint8_t)(color.b >> LHSys::TheSystem.screen.BlueScale) << LHSys::TheSystem.screen.BlueShift) +
-	        ((uint8_t)(color.g >> LHSys::TheSystem.screen.GreenScale) << LHSys::TheSystem.screen.GreenShift) +
-	        ((uint8_t)(color.r >> LHSys::TheSystem.screen.redScale) << LHSys::TheSystem.screen.RedShift);
+	Set(color);
 }
 
-inline int LHDraw::Line(long x0, long y0, long x1, long y1, LHColor color, unsigned long mode)
+inline uint8_t LHPixel16::GetR()
+{
+	return (value & LHSys::GetScreen().RedMask) >> LHSys::GetScreen().RedShift;
+}
+
+inline uint8_t LHPixel16::GetG()
+{
+	return (value & LHSys::GetScreen().GreenMask) >> LHSys::GetScreen().GreenShift;
+}
+
+inline uint8_t LHPixel16::GetB()
+{
+	return (value & LHSys::GetScreen().BlueMask) >> LHSys::GetScreen().BlueShift;
+}
+
+inline uint32_t LHPixel16::GetRShifted()
+{
+	return (uint8_t)(value & LHSys::GetScreen().RedMask);
+}
+
+inline uint32_t LHPixel16::GetGShifted()
+{
+	return (uint8_t)(value & LHSys::GetScreen().GreenMask);
+}
+
+inline uint32_t LHPixel16::GetBShifted()
+{
+	return (uint8_t)(value & LHSys::GetScreen().BlueMask);
+}
+
+inline void LHPixel16::Fade(LHPixel16 color)
+{
+	uint32_t red = GetRShifted() - color.GetRShifted() > 0 ? GetRShifted() - color.GetRShifted() : 0;
+	uint32_t green = GetGShifted() - color.GetGShifted() > 0 ? GetGShifted() - color.GetGShifted() : 0;
+	uint32_t blue = GetBShifted() - color.GetBShifted() > 0 ? GetBShifted() - color.GetBShifted() : 0;
+	value = red + green + blue;
+}
+
+inline void LHPixel16::Brighten(LHPixel16 color)
+{
+	value = (color.GetRShifted() + GetRShifted() < LHSys::GetScreen().RedMask ? color.GetRShifted() + GetRShifted()
+	                                                                          : LHSys::GetScreen().RedMask) +
+	        (color.GetGShifted() + GetGShifted() < LHSys::GetScreen().GreenMask ? color.GetGShifted() + GetGShifted()
+	                                                                            : LHSys::GetScreen().GreenMask) +
+	        (color.GetBShifted() + GetBShifted() < LHSys::GetScreen().BlueMask ? color.GetBShifted() + GetBShifted()
+	                                                                           : LHSys::GetScreen().BlueMask);
+}
+
+inline void LHPixel16::Glass(LHPixel16 color)
+{
+	value = ((value & LHSys::GetScreen().ColorLSBMask) + (color.value & LHSys::GetScreen().ColorLSBMask)) >> 1;
+}
+
+inline LH_RETURN LHDraw::Line(long x0, long y0, long x1, long y1, LHColor color, unsigned long mode,
+                              uint32_t drawBuffer, unsigned long pixelPitch)
 {
 	if (LHSys::GetScreen().depth == 16)
 	{
 		LHPixel16 pixel;
 		pixel.Set(color);
-		return Line16(x0, y0, x1, y1, pixel, mode, (LHPixel16*)LHSys::GetScreen().backAddress,
-		              LHSys::GetScreen().backPixelPitch);
+		return Line16(x0, y0, x1, y1, pixel, mode, (LHPixel16*)drawBuffer, pixelPitch);
 	}
-	return Line24(x0, y0, x1, y1, color, mode, (LHColor*)LHSys::GetScreen().backAddress,
-	              LHSys::GetScreen().backPixelPitch);
+	return Line24(x0, y0, x1, y1, color, mode, (LHColor*)drawBuffer, pixelPitch);
 }
 
-inline int LHDraw::Pixel(unsigned long x, unsigned long y, LHColor color, unsigned long mode)
+inline LH_RETURN LHDraw::Box(long left, long top, long right, long bottom, LHColor color)
+{
+	if (LHSys::GetScreen().depth == 16)
+	{
+		return Box16(left, top, right, bottom, LHPixel16(color));
+	}
+	return Box24(left, top, right, bottom, color);
+}
+
+inline LH_RETURN LHDraw::Box(long left, long top, long right, long bottom, LHColor color, unsigned long style)
+{
+	if (LHSys::GetScreen().depth == 16)
+	{
+		return Box16(left, top, right, bottom, LHPixel16(color), style);
+	}
+	return Box24(left, top, right, bottom, color, style);
+}
+
+inline LH_RETURN LHDraw::Box(LHRegion region, LHColor color)
+{
+	return Box(region.start.x, region.start.y, region.end.x, region.end.y, color);
+}
+
+inline LH_RETURN LHDraw::Box(LHRegion region, LHColor color, unsigned long style)
+{
+	return Box(region.start.x, region.start.y, region.end.x, region.end.y, color, style);
+}
+
+inline LH_RETURN LHDraw::Pixel(unsigned long x, unsigned long y, LHColor color, unsigned long mode)
 {
 	if (LHSys::GetScreen().depth == 16)
 	{
@@ -295,6 +447,43 @@ inline int LHDraw::Pixel(unsigned long x, unsigned long y, LHColor color, unsign
 		return Pixel16(x, y, pixel, mode);
 	}
 	return Pixel24(x, y, color, mode);
+}
+
+inline LH_RETURN LHDraw::HVLine(long x0, long y0, long x1, long y1, const LHColor& color, unsigned long mode)
+{
+	if (LHSys::GetScreen().depth == 16)
+	{
+		LHPixel16 pixel;
+		pixel.Set(color);
+		return HVLine16(x0, y0, x1, y1, pixel, mode);
+	}
+	return HVLine24(x0, y0, x1, y1, color, mode);
+}
+
+inline int LHDraw::Sprite(long x, long y, LHSprite* sprite)
+{
+	if (LHSys::GetScreen().depth == 16)
+		return Sprite16(x, y, sprite);
+	return Sprite24(x, y, sprite);
+}
+
+inline LH_RETURN LHDraw::Sprite(long x, long y, LHSprite* sprite, unsigned long flags, uint32_t drawBuffer,
+                                unsigned long pixelPitch)
+{
+	if (LHSys::GetScreen().depth == 16)
+		return Sprite16(x, y, sprite, flags, 0, (LHPixel16*)drawBuffer, pixelPitch);
+	return Sprite24(x, y, sprite, flags, (LHColor*)drawBuffer, pixelPitch);
+}
+
+inline LH_RETURN LHDraw::OneColorSprite(long x, long y, LHSprite* sprite, LHColor color, unsigned long flags)
+{
+	if (LHSys::GetScreen().depth == 16)
+	{
+		LHPixel16 pixel;
+		pixel.Set(color);
+		return OneColorSprite16(x, y, sprite, pixel, flags);
+	}
+	return OneColorSprite24(x, y, sprite, color, flags);
 }
 
 #endif /* BW1_DECOMP_LH_SYSTEM_INCLUDED_H */

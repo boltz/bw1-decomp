@@ -7,7 +7,7 @@
 #include "CreatureAttitudeConstants.h"
 #include "CameraModeNew3.h"
 
-#include <Lionhead/LH3DLib/development/LH3DAtmos.h>         /* For LH3DAtmos::AtmosMaterial */
+#include <Lionhead/LH3DLib/development/LH3DAtmos.h>         /* For LH3DAtmos::mat0 */
 #include <Lionhead/LH3DLib/development/LH3DCameraChecker.h> /* For LH3DCameraChecker::Create */
 #include <Lionhead/LH3DLib/development/LH3DComplexObject.h> /* For LH3DComplexObject */
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>        /* For LH3DIsland::GetAltitude */
@@ -27,7 +27,7 @@
 #include "CameraExclusion.h"
 #include "CameraModeFollow.h"
 #include "ColourConstants.h" /* For White */
-#include "CameraHelp.h"
+#include "camerahelp.h"
 #include "Creature.h"
 #include "CreatureMorph.h"
 #include "CreaturePhysical.h"
@@ -40,7 +40,7 @@
 #include "HelpText.h"
 #include "InterfaceStatus.h"
 #include "SoundGuidance.h" /* For GGuidance::HelpSpritesCreatureFight */
-#include "LightSheet.h"
+#include <Lionhead/LH3DLib/development/LightSheet.h>
 #include "CameraModeScript.h"
 #include "ControlHand.h"
 #include "HelpSystem.h"
@@ -50,6 +50,9 @@
 #include "alexmfc.h"              /* For struct SetupBox */
 #include "CreatureStatsDisplay.h" /* For DrawCreatureFightStats */
 
+// BW1W120 0054a770 BW1M119 0107d6c0
+void SetTurnOffMouseMove(bool turn_off);
+
 const float BigDistance = 3.4028235e+38f;
 
 const float MaxPitch = PI_F * 7 / 16;
@@ -57,10 +60,8 @@ const float MouseTiltRate = 0.002f;
 const float FightBlendStart = 2.0f;
 const float FightBlendTime = 2.0f;
 
-// BW1W120 00c5e158
-static float StrafeSpeedX;
-// BW1W120 00c5e15c
-static float StrafeSpeedZ;
+float CameraModeNew3::StrafeSpeedX;
+float CameraModeNew3::StrafeSpeedZ;
 
 // BW1W120 009ce608
 static float StrafeStopSpeedSq = 0.01f;
@@ -181,23 +182,21 @@ static float Global_00c5b0d0;
 // BW1W120 00c5b0d4
 static float Global_00c5b0d4;
 // BW1W120 00c5b0d8
-static float Global_00c5b0d8[4];
+static float Global_00c5b0d8[CAMERA_TRICON_INDEX_COUNT];
 // BW1W120 00c5b0e8
 static int Global_00c5b0e8;
 // BW1W120 00c5b0ec
 static int Global_00c5b0ec;
 // BW1W120 00c5b0f0
 static int Global_00c5b0f0;
-// BW1W120 00c5b0f4
-static int Global_00c5b0f4;
+int        CameraModeNew3::ActiveTricons;
 // BW1W120 00c5b100
-static Zoomer Global_00c5b100;
+Zoomer CameraGrabZoomer;
 // BW1W120 00c5e164
 static int Global_00c5e164;
-// BW1W120 00c5e168
-static bool Global_00c5e168;
-// BW1W120 00c5e13c
-static float Global_00c5e13c = BigDistance;
+bool       CameraModeNew3::Dragging;
+
+float CameraExclusion::DistanceFromInclusionEdge = BigDistance;
 
 LightSheet*   CameraModeNew3::ForceField;
 bool32_t      CameraModeNew3::DrawForceField;
@@ -214,13 +213,13 @@ LH3DTexture*  CameraModeNew3::ForceFieldTexture;
 // BW1W120 00454900 BW1M119 inlined
 static void SmoothStrafeSpeedX(float distance, float time)
 {
-	StrafeSpeedX += (distance / time - StrafeSpeedX) * 0.4f;
+	CameraModeNew3::StrafeSpeedX += (distance / time - CameraModeNew3::StrafeSpeedX) * 0.4f;
 }
 
 // BW1W120 00454930 BW1M119 inlined
 static void SmoothStrafeSpeedZ(float distance, float time)
 {
-	StrafeSpeedZ += (distance / time - StrafeSpeedZ) * 0.4f;
+	CameraModeNew3::StrafeSpeedZ += (distance / time - CameraModeNew3::StrafeSpeedZ) * 0.4f;
 }
 
 CameraExclusion* CameraExclusion::CreateDome(unsigned long id, LHPoint pos, float radius, float height)
@@ -285,8 +284,8 @@ void CameraExclusion::Adjust(CameraExclusion* exclusion, LHPoint pos, float radi
 		return;
 	}
 	exclusion->pos = pos;
-	exclusion->Radius = radius > 0.0f ? (radius < 10000.0f ? radius : 10000.0f) : 0.0f;
-	exclusion->Height = height > 0.0f ? (height < 10000.0f ? height : 10000.0f) : 0.0f;
+	exclusion->Radius = CLAMPED(radius, 0.0f, 10000.0f);
+	exclusion->Height = CLAMPED(height, 0.0f, 10000.0f);
 }
 
 // BW1W120 00454b40 BW1M119 null
@@ -553,7 +552,7 @@ void CameraExclusion::SaveExclusionFile(LHFile* file, unsigned long id)
 
 void CameraExclusion::LoadExclusionFile(GameOSFile& file)
 {
-	ResetExclusionFile(0);
+	ResetExclusionFile(CAMERA_EXCLUSION_ID_DEFAULT);
 	RemoveAll();
 	int size;
 	file.ReadIt(size); // version
@@ -807,8 +806,8 @@ void CameraModeNew3::DrawFightText()
 	{
 		return;
 	}
-	DrawCreatureFightStats(creature3d1->field_0x4aa8, creature3d1->field_0x4aac, creature1->name,
-	                       creature3d2->field_0x4aa8, creature3d2->field_0x4aac, creature2->name, 0xff);
+	DrawCreatureFightStats(creature3d1->FightHealth, creature3d1->FightStamina, creature1->name,
+	                       creature3d2->FightHealth, creature3d2->FightStamina, creature2->name, 0xff);
 }
 
 void __stdcall CameraModeNew3::tricondraw(void* param)
@@ -844,7 +843,7 @@ void __stdcall CameraModeNew3::tricondraw(void* param)
 	{
 		return;
 	}
-	if (GGame::g_game->MyInterface()->GetRenderHand()->field_0x483c != 0)
+	if (GGame::g_game->MyInterface()->GetRenderHand()->CursorOn)
 	{
 		return;
 	}
@@ -865,22 +864,23 @@ void __stdcall CameraModeNew3::tricondraw(void* param)
 	GInterface* playerInterface = GGame::g_game->MyInterface();
 	CHand*      hand = playerInterface != NULL ? playerInterface->hand.Get() : NULL;
 	HelpSystem* helpSystem = GGame::g_game->help_system;
-	if ((helpSystem != NULL && helpSystem->field_0x45fc == 0) ||
+	if ((helpSystem != NULL && helpSystem->TooltipLevel == TOOLTIP_LEVEL_NONE) ||
 	    (hand != NULL && hand->HandStates.raw[hand->CurrentState] != NULL &&
 	     !hand->HandStates.raw[hand->CurrentState]->AllowCameraTricons()))
 	{
-		Global_00c5b0f4 &= ~0x707;
+		ActiveTricons &= ~(CAMERA_TRICON_PITCH | CAMERA_TRICON_ROTATE | CAMERA_TRICON_ZOOM | CAMERA_TRICON_PITCH_DIM |
+		                   CAMERA_TRICON_ROTATE_DIM | CAMERA_TRICON_ZOOM_DIM);
 	}
 
 	int i;
 	int mask;
-	for (i = 0, mask = 1; i < 4; i++, mask <<= 1)
+	for (i = 0, mask = CAMERA_TRICON_PITCH; i < CAMERA_TRICON_INDEX_COUNT; i++, mask <<= 1)
 	{
 		float speed = TriconFadeSpeed;
-		if (Global_00c5b0f4 & mask)
+		if (ActiveTricons & mask)
 		{
 			float target;
-			if (Global_00c5b0f4 & (0x100 << i))
+			if (ActiveTricons & (CAMERA_TRICON_PITCH_DIM << i))
 			{
 				target = 0.6f;
 			}
@@ -893,12 +893,12 @@ void __stdcall CameraModeNew3::tricondraw(void* param)
 				}
 				target = dimmed ? 0.9f : 1.0f;
 			}
-			if (i == 3)
+			if (i == CAMERA_TRICON_INDEX_HELP)
 			{
 				speed = 0.3f;
 				target = 0.2f;
 			}
-			if (i == 3 && Global_00c5e164 != 0)
+			if (i == CAMERA_TRICON_INDEX_HELP && Global_00c5e164 != 0)
 			{
 				if (Global_00c5e164 == 1)
 				{
@@ -907,15 +907,15 @@ void __stdcall CameraModeNew3::tricondraw(void* param)
 				else
 				{
 					target = 1.0f;
-					Global_00c5b0d8[3] = target;
+					Global_00c5b0d8[CAMERA_TRICON_INDEX_HELP] = target;
 				}
 				Global_00c5e164 = 0;
 			}
-			if (i == 3 &&
+			if (i == CAMERA_TRICON_INDEX_HELP &&
 			    ((GGame::g_game->MyInterface() != NULL && GGame::g_game->MyInterface()->IsPlayBack(0)) || NoCross > 0))
 			{
 				target = 0.0f;
-				Global_00c5b0d8[3] = target;
+				Global_00c5b0d8[CAMERA_TRICON_INDEX_HELP] = target;
 			}
 			if (Global_00c5b0d8[i] > target)
 			{
@@ -960,8 +960,8 @@ void CameraModeNew3::Initialise()
 		FallbackHeading = LHPoint(0.0f, 0.0f, 0.0f);
 		FallbackOrigin = FallbackHeading;
 	}
-	origin = FallbackOrigin;
-	heading = FallbackHeading;
+	CameraView.Position = FallbackOrigin;
+	CameraView.Focus = FallbackHeading;
 	HasFight = false;
 	arena = NULL;
 	LHCoord mousePos = LHSys::TheSystem.mouse.DefaultPos;
@@ -972,12 +972,12 @@ void CameraModeNew3::Initialise()
 	Length0x1c0 = 0.0f;
 	if (InstanceCount++ == 0)
 	{
-		TriconSprite = LH3DSprite::Create(1, 1);
-		TriconSprite->SetMaterial(LH3DAtmos::AtmosMaterial);
+		TriconSprite = LH3DSprite::Create(1, true);
+		TriconSprite->SetMaterial(LH3DAtmos::mat0);
 		TriconSprite->SetSize(2.0f);
 		TriconSprite->colour = LH3DColor(0xffffffff);
-		TriconSprite->Frame = 12;
-		TriconSprite->FramesPerRow = 4;
+		TriconSprite->Frame = CAMERA_TRICON_FIRST_FRAME;
+		TriconSprite->FramesPerRow = CAMERA_TRICON_FRAMES_PER_ROW;
 		LH3DRender::RegisterFinishFrameCallback(1000, true, tricondraw, NULL);
 		ForceField = new ("C:\\dev\\MP\\Black\\CameraModeNew3.cpp", 956) LightSheet();
 		ForceField->Init(256);
@@ -1032,7 +1032,7 @@ void CameraModeNew3::DrawHandTricon()
 	if ((CameraHelp::EnabledFeatures & CAMERA_FEATURE_HELP) && playerInterface != NULL &&
 	    !playerInterface->IsPlayBack(0))
 	{
-		Fade.SetDestination(GGame::g_game->MyInterface()->field_0x48 ? 1.0f : 0.0f, 1.0f);
+		Fade.SetDestination(GGame::g_game->MyInterface()->IsInInfluence() ? 1.0f : 0.0f, 1.0f);
 	}
 	else
 	{
@@ -1054,15 +1054,15 @@ void CameraModeNew3::DrawHandTricon()
 	TriconSprite->colour = colour;
 	int time = GetTickCount();
 	TriconSprite->angle = 0.0f;
-	TriconSprite->FramesPerRow = 8;
+	TriconSprite->FramesPerRow = CAMERA_HAND_TRICON_FRAMES_PER_ROW;
 	// TriconSprite->SetMaterial(BlobMaterial);
 	TriconSprite->SetSize(size * 0.75f);
-	TriconSprite->Frame = (time / 50) & 0xf;
+	TriconSprite->Frame = (time / 50) & CAMERA_HAND_TRICON_LAST_FRAME;
 	TriconSprite->Draw();
 	TriconSprite->SetSize(size * 0.5f);
-	TriconSprite->Frame = 15 - ((time / 100) & 0xf);
+	TriconSprite->Frame = CAMERA_HAND_TRICON_LAST_FRAME - ((time / 100) & CAMERA_HAND_TRICON_LAST_FRAME);
 	TriconSprite->Draw();
-	TriconSprite->FramesPerRow = 4;
+	TriconSprite->FramesPerRow = CAMERA_TRICON_FRAMES_PER_ROW;
 }
 
 // BW1W120 009ce6bc
@@ -1095,9 +1095,9 @@ void CameraModeNew3::TriconDraw()
 		depth = 1.0f;
 	}
 	CHand* hand = GGame::g_game->MyInterface()->GetRenderHand();
-	int    handX = hand->field_0x486c;
-	int    handY = hand->field_0x4870;
-	if (Global_00c5b100.GetCurrentValue() <= 0.01f)
+	int    handX = hand->DrawScreenPos.x;
+	int    handY = hand->DrawScreenPos.y;
+	if (CameraGrabZoomer.GetCurrentValue() <= 0.01f)
 	{
 		x = (x * 3 + handX) / 4;
 		y = (y * 3 + handY) / 4;
@@ -1113,7 +1113,7 @@ void CameraModeNew3::TriconDraw()
 		}
 		x = x > 16 ? (x < LHSys::TheSystem.screen.width - 16 ? x : LHSys::TheSystem.screen.width - 16) : 16;
 		int top = (screenHeight - visibleHeight) / 2;
-		y = y > top + 16 ? (y < top + visibleHeight - 16 ? y : top + visibleHeight - 16) : top + 16;
+		y = CLAMPED(y, top + 16, top + visibleHeight - 16);
 		LHCoord screen;
 		screen.x = x;
 		screen.y = y;
@@ -1122,17 +1122,17 @@ void CameraModeNew3::TriconDraw()
 		if (TriconSprite != NULL)
 		{
 			LH3DRender::SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_ALWAYS);
-			TriconSprite->SetMaterial(LH3DAtmos::AtmosMaterial);
-			for (int i = 0; i < 4; i++)
+			TriconSprite->SetMaterial(LH3DAtmos::mat0);
+			for (int i = 0; i < CAMERA_TRICON_INDEX_COUNT; i++)
 			{
 				if (Global_00c5b0d8[i] > 0.0f)
 				{
 					int alpha = (int)(Global_00c5b0d8[i] * 255.0f);
 					if (alpha != 0)
 					{
-						TriconSprite->colour = LH3DColor((alpha << 24) + 0xffffff);
-						TriconSprite->angle = i == 1 ? Global_00c5b0ac : 0.0f;
-						TriconSprite->Frame = i + 12;
+						TriconSprite->colour = LH3DColor((alpha << 24) + LH3D_COLOR_RGB_MASK);
+						TriconSprite->angle = i == CAMERA_TRICON_INDEX_ROTATE ? Global_00c5b0ac : 0.0f;
+						TriconSprite->Frame = i + CAMERA_TRICON_FIRST_FRAME;
 						TriconSprite->SetSize(size);
 						TriconSprite->Draw();
 					}
@@ -1161,7 +1161,7 @@ void CameraModeNew3::TriconDraw()
 		int         mouseType = GGame::g_game->control_map->IsMouseButtonAssignedToAction(BINDABLE_ACTION_MOVE)
 		                            ? HelpProfile::GetMouseType()
 		                            : 3;
-		CH_ANIMTYPE animType = CH_ANIMTYPE_0x0;
+		CH_ANIMTYPE animType = CH_ANIMTYPE_NONE;
 		if (GGame::g_game->help_system != NULL && (select || apply || both))
 		{
 			BINDABLE_ACTIONS action = both     ? BINDABLE_ACTION_ZOOM_ON
@@ -1172,7 +1172,7 @@ void CameraModeNew3::TriconDraw()
 			{
 				key = 0;
 				mouseType = HelpProfile::GetMouseType();
-				animType = CH_ANIMTYPE_0x0;
+				animType = CH_ANIMTYPE_NONE;
 			}
 		}
 		if (TextOnLeft)
@@ -1187,8 +1187,9 @@ void CameraModeNew3::TriconDraw()
 			red.g = 0;
 			red.r = 255;
 			red.a = 255;
-			CameraHelp::DrawKeyOrMouse(animType, key, mouseType, HelpTextDataBase::HelpTextDatabase.GetHelpText(0x1407),
-			                           x - 32, y, 32, KEYALIGN_0x11, &red, &white, 255);
+			CameraHelp::DrawKeyOrMouse(
+				animType, key, mouseType, HelpTextDataBase::HelpTextDatabase.GetHelpText(0x1407), x - 32, y, 32,
+				static_cast<KEYALIGN>(KEYALIGN_ANCHOR_RIGHT | KEYALIGN_TEXT_BEFORE_ICON), &red, &white, 255);
 		}
 		else
 		{
@@ -1203,7 +1204,7 @@ void CameraModeNew3::TriconDraw()
 			red.r = 255;
 			red.a = 255;
 			CameraHelp::DrawKeyOrMouse(animType, key, mouseType, HelpTextDataBase::HelpTextDatabase.GetHelpText(0x1407),
-			                           x + 32, y, 32, KEYALIGN_0x0, &red, &white, 255);
+			                           x + 32, y, 32, KEYALIGN_ANCHOR_LEFT, &red, &white, 255);
 		}
 	}
 	LH3DRender::SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
@@ -1360,11 +1361,11 @@ void CameraModeNew3::ProcessKeyMovement(uint16_t key)
 	{
 		if (GGame::g_game->control_map->IsActionPerformed(BINDABLE_ACTION_ZOOM_ON))
 		{
-			KeyTriconFlags |= 9;
+			KeyTriconFlags |= CAMERA_TRICON_INPUT_ROTATE | CAMERA_TRICON_INPUT_ZOOM;
 		}
 		else if (IsRotateKeyModifierActive())
 		{
-			KeyTriconFlags |= 3;
+			KeyTriconFlags |= CAMERA_TRICON_INPUT_ROTATE | CAMERA_TRICON_INPUT_PITCH;
 		}
 	}
 	if (GGlobal::Global.EditorMode == false)
@@ -1453,14 +1454,12 @@ void CameraModeNew3::ProcessKeyMovement(uint16_t key)
 	if (originY < focusY)
 	{
 		float height = (focusY - originY) * 3.0f;
-		speed = height > EdgeScrollMinSpeed ? (height < EdgeScrollMinSpeed * 4.0f ? height : EdgeScrollMinSpeed * 4.0f)
-		                                    : EdgeScrollMinSpeed;
+		speed = CLAMPED(height, EdgeScrollMinSpeed, EdgeScrollMinSpeed * 4.0f);
 	}
 	else
 	{
 		float height = (originY - focusY) * 3.0f;
-		speed = height > EdgeScrollMinSpeed ? (height < EdgeScrollMaxSpeed ? height : EdgeScrollMaxSpeed)
-		                                    : EdgeScrollMinSpeed;
+		speed = CLAMPED(height, EdgeScrollMinSpeed, EdgeScrollMaxSpeed);
 	}
 	speed = speed * 0.5;
 
@@ -1516,7 +1515,7 @@ void CameraModeNew3::ProcessKeyMovement(uint16_t key)
 void CameraModeNew3::Restart()
 {
 	Reinitialise(true);
-	FlyToPosFoc(origin, heading, 0.1f);
+	FlyToPosFoc(CameraView.Position, CameraView.Focus, 0.1f);
 }
 
 void CameraModeNew3::FlyToPosFoc(LHPoint& pos, LHPoint& focus, float time)
@@ -1570,16 +1569,16 @@ void CameraModeNew3::Reinitialise(bool keep_fight)
 		HasFight = false;
 	}
 	MousePosPrevious = MousePos1 = MousePosCurrent;
-	Global_00c5b100.SetPosition(0.0f);
+	CameraGrabZoomer.SetPosition(0.0f);
 	RotateAroundPoint = false;
 	field_0x101 = 0;
 	field_0x100 = 0;
 	field_0x8 = 0;
 	IdleTime = 0.0f;
-	field_0x2ec = 0;
+	InputDisabled = false;
 	field_0x2f0 = 0;
 	RotatePoint = LHPoint(0.0f, 0.0f, 0.0f);
-	Global_00c5b0f4 = 0;
+	ActiveTricons = 0;
 	memset(Global_00c5b0d8, 0, sizeof(Global_00c5b0d8));
 	Global_00c5b0ac = 0.0f;
 	ElapsedTime = 0.0f;
@@ -1693,7 +1692,7 @@ float CameraModeNew3::FindBestAngle(float heading, float distance, LHPoint& focu
 	normalPitch *= 0.5f;
 	float oldPitch = pitch * 0.2f;
 	pitch = oldPitch + normalPitch * 0.2 + 0.37699114390179034;
-	pitch = pitch > EIGHTH_PI_F ? (pitch < (PI_F / 3) ? pitch : PI_F / 3) : EIGHTH_PI_F;
+	pitch = CLAMPED(pitch, EIGHTH_PI_F, PI_F / 3);
 	if (best_score != NULL)
 	{
 		*best_score = bestScore;
@@ -1711,7 +1710,7 @@ void CameraModeNew3::SetNoCross(int no_cross)
 
 void CameraModeNew3::UpdateTricons()
 {
-	Global_00c5b0f4 = 0;
+	ActiveTricons = 0;
 	GetTickCount();
 	if (NoCross > 0)
 	{
@@ -1723,128 +1722,134 @@ void CameraModeNew3::UpdateTricons()
 	}
 	if (MouseButtons == CAMERA_MODE_MOUSE_STATUS_NONE)
 	{
-		MouseTriconFlags = 0x80;
+		MouseTriconFlags = CAMERA_TRICON_INPUT_HOVER;
 		float bottom = LHSys::TheSystem.screen.windowed ? 0.45f : 0.49f;
 		if (FromScreenCentreAbs.x > TriconSideThreshold)
 		{
-			MouseTriconFlags |= 1;
+			MouseTriconFlags |= CAMERA_TRICON_INPUT_ROTATE;
 		}
 		if (FromScreenCentre.y > TriconTopThreshold)
 		{
-			MouseTriconFlags |= 1;
+			MouseTriconFlags |= CAMERA_TRICON_INPUT_ROTATE;
 		}
 		if (FromScreenCentre.y > bottom)
 		{
-			MouseTriconFlags |= 2;
+			MouseTriconFlags |= CAMERA_TRICON_INPUT_PITCH;
 		}
 		if ((!HandHit && FromScreenCentre.y < -0.4f) || FromScreenCentre.y < -bottom)
 		{
-			MouseTriconFlags |= 7;
+			MouseTriconFlags |= CAMERA_TRICON_INPUT_ROTATE | CAMERA_TRICON_INPUT_PITCH | CAMERA_TRICON_INPUT_TOP_EDGE;
 		}
-		if (MouseTriconFlags & 1)
+		if (MouseTriconFlags & CAMERA_TRICON_INPUT_ROTATE)
 		{
-			MouseTriconFlags |= 0x40;
+			MouseTriconFlags |= CAMERA_TRICON_INPUT_TRACK_ANGLE;
 		}
 	}
 	else if (MouseButtons == CAMERA_MODE_MOUSE_STATUS_LEFT)
 	{
-		MouseTriconFlags &= ~0x80;
-		if (MouseTriconFlags & 1)
+		MouseTriconFlags &= ~CAMERA_TRICON_INPUT_HOVER;
+		if (MouseTriconFlags & CAMERA_TRICON_INPUT_ROTATE)
 		{
-			MouseTriconFlags |= 0x40;
+			MouseTriconFlags |= CAMERA_TRICON_INPUT_TRACK_ANGLE;
 		}
 	}
 	if (Global_00c5b0c4 != 0.0f || HandStatus == CAMERA_MODE_HAND_STATUS_0x6 ||
 	    HandStatus == CAMERA_MODE_HAND_STATUS_TILTING)
 	{
-		KeyTriconFlags |= 2;
+		KeyTriconFlags |= CAMERA_TRICON_INPUT_PITCH;
 	}
 	if (Global_00c5b0c8 != 0.0f || HandStatus == CAMERA_MODE_HAND_STATUS_PANNING)
 	{
-		KeyTriconFlags |= 1;
+		KeyTriconFlags |= CAMERA_TRICON_INPUT_ROTATE;
 	}
 	if (HasFight)
 	{
-		MouseTriconFlags &= ~2;
+		MouseTriconFlags &= ~CAMERA_TRICON_INPUT_PITCH;
 	}
 	uint32_t flags = MouseTriconFlags;
-	if (flags & 2)
+	if (flags & CAMERA_TRICON_INPUT_PITCH)
 	{
-		Global_00c5b0f4 |= (MouseTriconFlags & 0x80 ? 0x100 : 0) | 1;
+		ActiveTricons |=
+			(MouseTriconFlags & CAMERA_TRICON_INPUT_HOVER ? CAMERA_TRICON_PITCH_DIM : 0) | CAMERA_TRICON_PITCH;
 	}
-	if (flags & 1)
+	if (flags & CAMERA_TRICON_INPUT_ROTATE)
 	{
-		Global_00c5b0f4 |= (MouseTriconFlags & 0x80 ? 0x200 : 0) | 2;
+		ActiveTricons |=
+			(MouseTriconFlags & CAMERA_TRICON_INPUT_HOVER ? CAMERA_TRICON_ROTATE_DIM : 0) | CAMERA_TRICON_ROTATE;
 	}
-	if (flags & 8)
+	if (flags & CAMERA_TRICON_INPUT_ZOOM)
 	{
-		Global_00c5b0f4 |= (MouseTriconFlags & 0x80 ? 0x400 : 0) | 4;
+		ActiveTricons |=
+			(MouseTriconFlags & CAMERA_TRICON_INPUT_HOVER ? CAMERA_TRICON_ZOOM_DIM : 0) | CAMERA_TRICON_ZOOM;
 	}
 	if (MouseButtons != CAMERA_MODE_MOUSE_STATUS_LEFT)
 	{
 		if (Global_00c5b0ec)
 		{
-			flags |= 3;
-			flags &= ~0x40;
+			flags |= CAMERA_TRICON_INPUT_ROTATE | CAMERA_TRICON_INPUT_PITCH;
+			flags &= ~CAMERA_TRICON_INPUT_TRACK_ANGLE;
 			Global_00c5b0ac = 0.0f;
 		}
-		if (!(Global_00c5b0f4 & 1) && (KeyTriconFlags & 2))
+		if (!(ActiveTricons & CAMERA_TRICON_PITCH) && (KeyTriconFlags & CAMERA_TRICON_INPUT_PITCH))
 		{
-			Global_00c5b0f4 = (Global_00c5b0f4 & ~0x100) | 1 | (Global_00c5b0c4 != 0.0f ? 0 : 0x100);
+			ActiveTricons = (ActiveTricons & ~CAMERA_TRICON_PITCH_DIM) | CAMERA_TRICON_PITCH |
+			                (Global_00c5b0c4 != 0.0f ? 0 : CAMERA_TRICON_PITCH_DIM);
 		}
-		if (!(Global_00c5b0f4 & 2) && (KeyTriconFlags & 1))
+		if (!(ActiveTricons & CAMERA_TRICON_ROTATE) && (KeyTriconFlags & CAMERA_TRICON_INPUT_ROTATE))
 		{
-			Global_00c5b0f4 = (Global_00c5b0f4 & ~0x200) | 2 | (Global_00c5b0c8 != 0.0f ? 0 : 0x200);
-			flags &= ~0x40;
+			ActiveTricons = (ActiveTricons & ~CAMERA_TRICON_ROTATE_DIM) | CAMERA_TRICON_ROTATE |
+			                (Global_00c5b0c8 != 0.0f ? 0 : CAMERA_TRICON_ROTATE_DIM);
+			flags &= ~CAMERA_TRICON_INPUT_TRACK_ANGLE;
 			Global_00c5b0ac = 0.0f;
 		}
-		if (!(Global_00c5b0f4 & 4) && (KeyTriconFlags & 8))
+		if (!(ActiveTricons & CAMERA_TRICON_ZOOM) && (KeyTriconFlags & CAMERA_TRICON_INPUT_ZOOM))
 		{
-			Global_00c5b0f4 = (Global_00c5b0f4 & ~0x400) | ((Global_00c5b0cc != 0.0f ? 0 : 0x400) + 4);
+			ActiveTricons = (ActiveTricons & ~CAMERA_TRICON_ZOOM_DIM) |
+			                ((Global_00c5b0cc != 0.0f ? 0 : CAMERA_TRICON_ZOOM_DIM) + CAMERA_TRICON_ZOOM);
 		}
 	}
-	if (Global_00c5b100.GetCurrentValue() > 0.5f)
+	if (CameraGrabZoomer.GetCurrentValue() > 0.5f)
 	{
-		Global_00c5b0f4 = 4;
+		ActiveTricons = CAMERA_TRICON_ZOOM;
 	}
 	if (!(GetCameraFeatures() & CAMERA_FEATURE_PITCH))
 	{
-		Global_00c5b0f4 &= ~0x101;
+		ActiveTricons &= ~(CAMERA_TRICON_PITCH | CAMERA_TRICON_PITCH_DIM);
 	}
 	if (!(GetCameraFeatures() & CAMERA_FEATURE_ROTATE))
 	{
-		Global_00c5b0f4 &= ~0x202;
+		ActiveTricons &= ~(CAMERA_TRICON_ROTATE | CAMERA_TRICON_ROTATE_DIM);
 	}
 	if (!(GetCameraFeatures() & CAMERA_FEATURE_ZOOM))
 	{
-		Global_00c5b0f4 &= ~0x404;
+		ActiveTricons &= ~(CAMERA_TRICON_ZOOM | CAMERA_TRICON_ZOOM_DIM);
 	}
-	if ((GetCameraFeatures() & CAMERA_FEATURE_HELP) && GGame::g_game->MyInterface()->field_0x48 == 0)
+	if ((GetCameraFeatures() & CAMERA_FEATURE_HELP) && !GGame::g_game->MyInterface()->IsInInfluence())
 	{
-		Global_00c5b0f4 |= 8;
+		ActiveTricons |= CAMERA_TRICON_HELP;
 	}
-	if (flags & 0x40)
+	if (flags & CAMERA_TRICON_INPUT_TRACK_ANGLE)
 	{
 		Global_00c5b0ac = atan360(FromScreenCentre.x, FromScreenCentre.y) - HALF_PI_F;
 	}
-	if (MouseTriconFlags & 0x10)
+	if (MouseTriconFlags & CAMERA_TRICON_INPUT_TOO_FAR_AWAY)
 	{
 		if ((GetTickCount() / 200) & 1)
 		{
-			Global_00c5b0f4 = 8;
+			ActiveTricons = CAMERA_TRICON_HELP;
 		}
 		else
 		{
-			Global_00c5b0f4 &= ~8;
+			ActiveTricons &= ~CAMERA_TRICON_HELP;
 		}
 	}
-	if (field_0x2ec || field_0x2f0)
+	if (InputDisabled || field_0x2f0)
 	{
-		Global_00c5b0f4 = 0;
+		ActiveTricons = 0;
 	}
 	if (field_0x2f0 && (GetCameraFeatures() & CAMERA_FEATURE_HELP))
 	{
-		Global_00c5b0f4 |= 8;
+		ActiveTricons |= CAMERA_TRICON_HELP;
 	}
 }
 
@@ -1916,7 +1921,7 @@ void CameraModeNew3::UpdateClickParams(LHPoint& pos, LHPoint& focus, bool grab)
 	float pitch;
 	GCamera::GetHeadingAndPitchFromPoints(pos, focus, &heading, &pitch);
 	float t = pitch / PI_F / 6.0f;
-	t = t > 0.0f ? (t < 1.0f ? t : 1.0f) : 0.0f;
+	t = CLAMPED(t, 0.0f, 1.0f);
 	Length0x1c0 += (HeadingDistance - Length0x1c0) * t;
 }
 
@@ -1937,10 +1942,7 @@ float CameraModeNew3::GetAltitude(LHPoint& pos)
 					float x = pos.x - exclusion->pos.x;
 					float z = pos.z - exclusion->pos.z;
 					float height = sqrt(1.0f - (z * z + x * x) / radiusSq) * exclusion->Height + exclusion->pos.y;
-					if (altitude <= height)
-					{
-						altitude = height;
-					}
+					altitude = max(altitude, height);
 				}
 			}
 		}
@@ -2023,7 +2025,7 @@ bool CameraModeNew3::UpdateStrafe(LHPoint& pos, LHPoint& focus, float& yaw, floa
 			CameraHelp::CameraHelpCallback(CameraHelpReason_Dragging, pos, param_6);
 		}
 		double slope = tan(pitch);
-		slope = slope > 0.2f ? (slope < 2.0 ? slope : 2.0) : 0.2f;
+		slope = CLAMPED(slope, 0.2f, 2.0);
 		LHPoint  move(dx * -0.16f, 0.0f, dy * 0.16f / slope);
 		LHMatrix rotation;
 		rotation.SetRotationY(-yaw);
@@ -2267,7 +2269,7 @@ void CameraModeNew3::Update()
 	Global_00c5b0bc = Global_00c5b0b4;
 	Global_00c5b0b8 = Global_00c5b0ec;
 	MouseDelta = LHCoord(0, 0);
-	if (field_0x2ec == 0)
+	if (InputDisabled == false)
 	{
 		HAND_STATE handState = GGame::g_game->MyInterface()->HandState.GetState();
 		Global_00c5b0f0 = handState == HAND_STATE_GRIP_LANDSCAPE;
@@ -2285,7 +2287,7 @@ void CameraModeNew3::Update()
 			Global_00c5b0f0 = 0;
 		}
 		Global_00c5e164 = 0;
-		if (GGame::g_game->MyInterface()->field_0x3e0.bubble != NULL)
+		if (GGame::g_game->MyInterface()->Collide.object != NULL)
 		{
 			Global_00c5e164 = 1;
 		}
@@ -2410,11 +2412,11 @@ void CameraModeNew3::Update()
 		static float   GrabRadius;
 		static float   GrabHeading;
 		static float   GrabPitch;
-		if (Global_00c5b100.GetCurrentValue() < 0.01f)
+		if (CameraGrabZoomer.GetCurrentValue() < 0.01f)
 		{
 			GrabMousePos = MousePosCurrent;
-			Origin0x1ec = originDest;
-			Heading0x204 = focusDest;
+			GrabStartOrigin = originDest;
+			GrabStartFocus = focusDest;
 			GrabCentre = GGame::g_game->MyInterface()->GetRenderHand()->Get3DObject()->matrix.GetPos();
 			GrabObject = GGame::g_game->MyInterface()->interface_collide.object;
 			if (GrabObject != NULL)
@@ -2462,19 +2464,18 @@ void CameraModeNew3::Update()
 			}
 		}
 		GrabCentre.y = LH3DIsland::GetAltitude(LH3DMapCoords(GrabCentre.x, GrabCentre.z));
-		field_0x1f8 = GrabCentre;
-		GCamera::SetPointFromPointDistanceHeadingAndPitch(&field_0x1e0, field_0x1f8, GrabRadius, GrabHeading,
-		                                                  GrabPitch);
-		Global_00c5b100.SetDestination(1.0f, 0.5f);
+		GrabFocus = GrabCentre;
+		GCamera::SetPointFromPointDistanceHeadingAndPitch(&GrabOrigin, GrabFocus, GrabRadius, GrabHeading, GrabPitch);
+		CameraGrabZoomer.SetDestination(1.0f, 0.5f);
 	}
 	else
 	{
-		Global_00c5b100.SetDestination(0.0f, 0.5f);
+		CameraGrabZoomer.SetDestination(0.0f, 0.5f);
 	}
-	Global_00c5b100.Update(dt);
+	CameraGrabZoomer.Update(dt);
 
 	int wheel = 0;
-	if (field_0x2ec == 0 && Global_00c5b100.GetCurrentValue() < 0.01f)
+	if (InputDisabled == false && CameraGrabZoomer.GetCurrentValue() < 0.01f)
 	{
 		if (GGame::g_game->control_map->IsActionPerformed(BINDABLE_ACTION_ZOOM_OUT))
 		{
@@ -2646,7 +2647,7 @@ void CameraModeNew3::Update()
 			dragging = false;
 		}
 	}
-	Global_00c5e168 = dragging;
+	Dragging = dragging;
 
 	bool autoPitched = false;
 	if ((GetCameraFeatures() & CAMERA_FEATURE_AUTO_PITCH) &&
@@ -2655,10 +2656,10 @@ void CameraModeNew3::Update()
 		float heading;
 		float pitch;
 		GCamera::GetHeadingAndPitchFromPoints(originDest, Heading0x12c, &heading, &pitch);
-		Global_00c5b0c4 = (CameraHelp::AutoPitchParam1 - pitch) * 0.2f;
+		Global_00c5b0c4 = (CameraHelp::AutoPitch - pitch) * 0.2f;
 		if (fabs(Global_00c5b0c4) > 0.01)
 		{
-			Global_00c5b0c4 = (Global_00c5b0c4 > -dt ? (Global_00c5b0c4 < dt ? Global_00c5b0c4 : dt) : -dt) * -150.0f;
+			Global_00c5b0c4 = (Global_00c5b0c4 > -dt ? min(Global_00c5b0c4, dt) : -dt) * -150.0f;
 			autoPitched = true;
 			local_4a = true;
 			buttons = CAMERA_MODE_MOUSE_STATUS_MIDDLE;
@@ -2688,7 +2689,7 @@ void CameraModeNew3::Update()
 	{
 		UpdateTricons();
 	}
-	if (Global_00c5e168 && (MouseTriconFlags & 0x10))
+	if (Dragging && (MouseTriconFlags & CAMERA_TRICON_INPUT_TOO_FAR_AWAY))
 	{
 		CameraHelp::CameraHelpCallback(CameraHelpReason_HandTooFarAway, originDest, 0);
 	}
@@ -2726,12 +2727,11 @@ void CameraModeNew3::Update()
 	else
 	{
 		float height = (originDest.y - focusDest.y) * 3.0f;
-		speed = height > EdgeScrollMinSpeed ? (height < EdgeScrollMaxSpeed ? height : EdgeScrollMaxSpeed)
-		                                    : EdgeScrollMinSpeed;
+		speed = CLAMPED(height, EdgeScrollMinSpeed, EdgeScrollMaxSpeed);
 	}
 	zoom = speed * zoom;
 	Distance0x1a8 = max(CameraExclusion::Margin + 0.1f, zoom + Distance0x1a8);
-	if (Distance0x1a8 == CameraExclusion::Margin + 0.1f && zoom != 0.0f && Global_00c5e168)
+	if (Distance0x1a8 == CameraExclusion::Margin + 0.1f && zoom != 0.0f && Dragging)
 	{
 		CameraHelp::CameraHelpCallback(CameraHelpReason_CollideWithGround, originDest, 0);
 	}
@@ -2834,7 +2834,7 @@ void CameraModeNew3::Update()
 			}
 			float tilt = MouseTiltRate * Global_00c5b0c4;
 			float newPitch = pitch - tilt;
-			pitch = newPitch > -(PI_F / 6) ? (newPitch < maxPitch ? newPitch : maxPitch) : -(PI_F / 6);
+			pitch = CLAMPED(newPitch, -(PI_F / 6), maxPitch);
 			Pitch0 -= tilt;
 			SmoothStrafeSpeedZ(tilt, dt);
 			local_bc = 1;
@@ -2868,7 +2868,7 @@ void CameraModeNew3::Update()
 			{
 				// Mac evaluates tan(pitch) once per use, so this clamp was probably a macro.
 				double slope = tan(pitch);
-				slope = slope > 0.2f ? (slope < 2.0 ? slope : 2.0) : 0.2f;
+				slope = CLAMPED(slope, 0.2f, 2.0);
 				float    scale = speed * 0.001f;
 				LHPoint  move(-(scale * Global_00c5b0d4), 0.0f, scale * Global_00c5b0d0 / slope);
 				LHMatrix rotation;
@@ -2887,7 +2887,7 @@ void CameraModeNew3::Update()
 		{
 			PerpDistance0xec = max(CameraExclusion::Margin + 0.1f, zoom + PerpDistance0xec);
 			Length0x1c0 = max(CameraExclusion::Margin + 0.1f, zoom + Length0x1c0);
-			if (zoom != 0.0f && Global_00c5e168)
+			if (zoom != 0.0f && Dragging)
 			{
 				if (PerpDistance0xec == CameraExclusion::Margin + 0.1f || Length0x1c0 == CameraExclusion::Margin + 0.1f)
 				{
@@ -2915,7 +2915,7 @@ void CameraModeNew3::Update()
 
 	if (MouseButtons == CAMERA_MODE_MOUSE_STATUS_LEFT)
 	{
-		if (!(MouseTriconFlags & 3))
+		if (!(MouseTriconFlags & (CAMERA_TRICON_INPUT_ROTATE | CAMERA_TRICON_INPUT_PITCH)))
 		{
 			HandStatus = CAMERA_MODE_HAND_STATUS_GRABBING_LAND;
 		}
@@ -2936,14 +2936,14 @@ void CameraModeNew3::Update()
 				length = sqrt(across.x * across.x + across.y * across.y);
 				if (length > 0.1f)
 				{
-					// TODO: The x delta is scaled by the height and the y delta by the width.
 					across.x /= length;
 					across.y /= length;
 				}
 				HandStatus = CAMERA_MODE_HAND_STATUS_GRABBING_LAND;
 				float alongDrag = drag.x * along.x + drag.y * along.y;
 				float acrossDrag = drag.x * across.x + drag.y * across.y;
-				if ((MouseTriconFlags & 3) == 3)
+				if ((MouseTriconFlags & (CAMERA_TRICON_INPUT_ROTATE | CAMERA_TRICON_INPUT_PITCH)) ==
+				    (CAMERA_TRICON_INPUT_ROTATE | CAMERA_TRICON_INPUT_PITCH))
 				{
 					if ((GetCameraFeatures() & (CAMERA_FEATURE_PITCH | CAMERA_FEATURE_ROTATE)) !=
 					    (CAMERA_FEATURE_PITCH | CAMERA_FEATURE_ROTATE))
@@ -2954,8 +2954,9 @@ void CameraModeNew3::Update()
 						}
 						else
 						{
-							HandStatus =
-								(MouseTriconFlags & 4) ? CAMERA_MODE_HAND_STATUS_0x6 : CAMERA_MODE_HAND_STATUS_TILTING;
+							HandStatus = (MouseTriconFlags & CAMERA_TRICON_INPUT_TOP_EDGE)
+							                 ? CAMERA_MODE_HAND_STATUS_0x6
+							                 : CAMERA_MODE_HAND_STATUS_TILTING;
 						}
 					}
 					else if (fabs(drag.y) < fabs(drag.x))
@@ -2964,11 +2965,12 @@ void CameraModeNew3::Update()
 					}
 					else
 					{
-						HandStatus =
-							(MouseTriconFlags & 4) ? CAMERA_MODE_HAND_STATUS_0x6 : CAMERA_MODE_HAND_STATUS_TILTING;
+						HandStatus = (MouseTriconFlags & CAMERA_TRICON_INPUT_TOP_EDGE)
+						                 ? CAMERA_MODE_HAND_STATUS_0x6
+						                 : CAMERA_MODE_HAND_STATUS_TILTING;
 					}
 				}
-				else if ((MouseTriconFlags & 1) == 1)
+				else if ((MouseTriconFlags & CAMERA_TRICON_INPUT_ROTATE) == CAMERA_TRICON_INPUT_ROTATE)
 				{
 					if ((GetCameraFeatures() & (CAMERA_FEATURE_ROTATE | CAMERA_FEATURE_MOVE)) !=
 					    (CAMERA_FEATURE_ROTATE | CAMERA_FEATURE_MOVE))
@@ -2986,9 +2988,10 @@ void CameraModeNew3::Update()
 						HandStatus = CAMERA_MODE_HAND_STATUS_GRABBING_LAND;
 					}
 				}
-				else if ((MouseTriconFlags & 2) == 2)
+				else if ((MouseTriconFlags & CAMERA_TRICON_INPUT_PITCH) == CAMERA_TRICON_INPUT_PITCH)
 				{
-					HandStatus = (MouseTriconFlags & 4) ? CAMERA_MODE_HAND_STATUS_0x6 : CAMERA_MODE_HAND_STATUS_TILTING;
+					HandStatus = (MouseTriconFlags & CAMERA_TRICON_INPUT_TOP_EDGE) ? CAMERA_MODE_HAND_STATUS_0x6
+					                                                               : CAMERA_MODE_HAND_STATUS_TILTING;
 				}
 				if (HandStatus == CAMERA_MODE_HAND_STATUS_0x6 || HandStatus == CAMERA_MODE_HAND_STATUS_TILTING)
 				{
@@ -3066,9 +3069,9 @@ void CameraModeNew3::Update()
 				}
 				MousePosPrevious = MousePosCurrent;
 				CHand* hand = GGame::g_game->MyInterface()->GetRenderHand();
-				hand->field_0x486c = MousePosCurrent.x;
-				hand->field_0x4870 = MousePosCurrent.y;
-				hand->field_0x4874 = 1;
+				hand->DrawScreenPos.x = MousePosCurrent.x;
+				hand->DrawScreenPos.y = MousePosCurrent.y;
+				hand->UseDrawScreenPos = true;
 				if (!GGame::g_game->MyInterface()->IsPlayBack(0))
 				{
 					LHSys::TheSystem.mouse.SetPosition(&MousePosCurrent);
@@ -3076,11 +3079,11 @@ void CameraModeNew3::Update()
 				yaw += angle;
 				local_b4 = 1;
 				Yaw0 += angle;
-				MouseTriconFlags = 1;
+				MouseTriconFlags = CAMERA_TRICON_INPUT_ROTATE;
 				field_0x4d = 1;
 				SmoothStrafeSpeedX(angle, dt);
 				strafed = 1;
-				if (Global_00c5e168)
+				if (Dragging)
 				{
 					CameraHelp::CameraHelpCallback(CameraHelpReason_Rotate, originDest, helpFlags);
 				}
@@ -3098,7 +3101,7 @@ void CameraModeNew3::Update()
 		{
 			if (GetCameraFeatures() & CAMERA_FEATURE_PITCH)
 			{
-				if (Global_00c5e168)
+				if (Dragging)
 				{
 					CameraHelp::CameraHelpCallback(CameraHelpReason_Pitching, originDest, helpFlags);
 					field_0x4e = 1;
@@ -3129,14 +3132,14 @@ void CameraModeNew3::Update()
 					}
 				}
 				local_b4 = 1;
-				MouseTriconFlags = 2;
+				MouseTriconFlags = CAMERA_TRICON_INPUT_PITCH;
 			}
 		}
 		else if (HandStatus == CAMERA_MODE_HAND_STATUS_GRABBING_LAND)
 		{
 			if (PerpDistance0xec > 3000.0f)
 			{
-				MouseTriconFlags = 0x10;
+				MouseTriconFlags = CAMERA_TRICON_INPUT_TOO_FAR_AWAY;
 				local_4b = true;
 				field_0x2f0 = 1;
 			}
@@ -3178,12 +3181,12 @@ void CameraModeNew3::Update()
 					}
 					else
 					{
-						MouseTriconFlags = 0x10;
+						MouseTriconFlags = CAMERA_TRICON_INPUT_TOO_FAR_AWAY;
 					}
 				}
 				if (local_b4)
 				{
-					if (Global_00c5e168)
+					if (Dragging)
 					{
 						CameraHelp::CameraHelpCallback(CameraHelpReason_Dragging, originDest, helpFlags);
 					}
@@ -3201,10 +3204,10 @@ void CameraModeNew3::Update()
 						    (Distance0x1a8 < GrabZoomMaxDistance && MouseDelta.y < 0))
 						{
 							double steepness = GrabZoomPitch - fabs(pitch);
-							steepness = steepness > 0.0 ? (steepness < GrabZoomPitch ? steepness : GrabZoomPitch) : 0.0;
+							steepness = CLAMPED(steepness, 0.0, GrabZoomPitch);
 							float factor =
 								exp((float)-MouseDelta.y / LHSys::TheSystem.screen.height * GrabZoomScale * steepness);
-							factor = factor > (1 / 1.03f) ? (factor < 1.13f ? factor : 1.13f) : (1 / 1.03f);
+							factor = CLAMPED(factor, (1 / 1.03f), 1.13f);
 							float change = dt * 200.0f;
 							float minDistance = Distance0x1a8 - change;
 							float maxDistance2 = change + Distance0x1a8;
@@ -3248,7 +3251,7 @@ void CameraModeNew3::Update()
 								float back = 1.0f - t;
 								originDest = originDest - path * back;
 								focusDest = focusDest - path * back;
-								if (Global_00c5e168)
+								if (Dragging)
 								{
 									CameraHelp::CameraHelpCallback(CameraHelpReason_CollideWithGround, originDest, 0);
 								}
@@ -3265,7 +3268,6 @@ void CameraModeNew3::Update()
 	{
 		if (GetCameraFeatures() & CAMERA_FEATURE_DOUBLE_CLICK)
 		{
-			// TODO: Meaning of mouse button flag 0x10 unknown.
 			if (LHSys::TheSystem.mouse.ButtonPressed & 0x10)
 			{
 				LHSys::TheSystem.mouse.ButtonPressed &= ~0x10;
@@ -3365,8 +3367,7 @@ void CameraModeNew3::Update()
 						flyHeading = FindBestAngle(flyHeading, flyDistance, target, flyPitch, NULL);
 					}
 					focusDest = target;
-					flyPitch =
-						flyPitch > EIGHTH_PI_F ? (flyPitch < (PI_F / 2.1f) ? flyPitch : PI_F / 2.1f) : EIGHTH_PI_F;
+					flyPitch = CLAMPED(flyPitch, EIGHTH_PI_F, PI_F / 2.1f);
 					GCamera::SetPointFromPointDistanceHeadingAndPitch(&originDest, focusDest, flyDistance, flyHeading,
 					                                                  flyPitch);
 					local_b4 = 3;
@@ -3376,7 +3377,6 @@ void CameraModeNew3::Update()
 					}
 					if (playSound)
 					{
-						// TODO: Sound effect 0x2e-0x31 is a random camera whoosh; its enumerator is not recovered.
 						GGlobal::Global.audio->PlaySoundEffect(NULL, (GetTickCount() & 3) + 0x2e, 3, 0, 0, 0,
 						                                       AUDIO_SFX_BANK_TYPE_IN_GAME);
 					}
@@ -3405,10 +3405,10 @@ void CameraModeNew3::Update()
 		centre.y += (creature2->GetHeadHeight() + creature1->GetHeadHeight()) * 0.25f;
 		if (zoom != 0.0f)
 		{
-			FightDistance = (creature1->position.GetDistance2D(creature2->position) + creature1->field_0x5228 +
-			                 FightDistance * creature2->field_0x5228 + zoom * 0.3f -
-			                 creature1->position.GetDistance2D(creature2->position) - creature1->field_0x5228) /
-			                creature2->field_0x5228;
+			FightDistance = (creature1->position.GetDistance2D(creature2->position) + creature1->BodyRadius +
+			                 FightDistance * creature2->BodyRadius + zoom * 0.3f -
+			                 creature1->position.GetDistance2D(creature2->position) - creature1->BodyRadius) /
+			                creature2->BodyRadius;
 		}
 		if (FightDistance > FightMaxDistance)
 		{
@@ -3417,8 +3417,8 @@ void CameraModeNew3::Update()
 		FightDistance =
 			FightDistance > 0.0f ? (FightDistance < FightMaxDistance ? FightDistance : FightMaxDistance) : 0.0f;
 		Pitch0 = Pitch0 > (PI_F / 13) ? (Pitch0 < (HALF_PI_F - PI_F / 13) ? Pitch0 : HALF_PI_F - PI_F / 13) : PI_F / 13;
-		float   fightDistance = creature1->position.GetDistance2D(creature2->position) + creature1->field_0x5228 +
-		                        FightDistance * creature2->field_0x5228;
+		float   fightDistance = creature1->position.GetDistance2D(creature2->position) + creature1->BodyRadius +
+		                        FightDistance * creature2->BodyRadius;
 		float   fightYaw = Yaw0;
 		LHPoint direction = creature2->position - creature1->position;
 		float   heading = field_0x210.GetCurrentValue();
@@ -3460,14 +3460,13 @@ void CameraModeNew3::Update()
 		}
 		break;
 	case 1: {
-		pitch = pitch > -(PI_F / 6) ? (pitch < maxPitch ? pitch : maxPitch) : -(PI_F / 6);
+		pitch = CLAMPED(pitch, -(PI_F / 6), maxPitch);
 		LHPoint direction = focusDest - originDest;
 		direction.FastNormalizeInline();
 		direction *= Length0x1c0;
 		direction.Add(originDest);
 		GCamera::SetPointFromPointDistanceHeadingAndPitch(&originDest, Heading0x12c, distance, yaw,
-		                                                  pitch > -(PI_F / 6) ? (pitch < maxPitch ? pitch : maxPitch)
-		                                                                      : -(PI_F / 6));
+		                                                  CLAMPED(pitch, -(PI_F / 6), maxPitch));
 		focusDest = Heading0x12c;
 		if (zoom == 0.0f)
 		{
@@ -3485,14 +3484,13 @@ void CameraModeNew3::Update()
 	case 2: {
 		if (PerpDistance0xec > 3000.0f)
 		{
-			MouseTriconFlags = 0x10;
+			MouseTriconFlags = CAMERA_TRICON_INPUT_TOO_FAR_AWAY;
 			break;
 		}
 		float tanHalfFov = tan(LH3DTech::g_camera.fov * 0.5f);
 		float aspect = LHSys::TheSystem.screen.height * tanHalfFov / LHSys::TheSystem.screen.width;
 		GCamera::SetPointFromPointDistanceHeadingAndPitch(&originDest, Heading0x12c, distance, yaw,
-		                                                  pitch > -(PI_F / 6) ? (pitch < maxPitch ? pitch : maxPitch)
-		                                                                      : -(PI_F / 6));
+		                                                  CLAMPED(pitch, -(PI_F / 6), maxPitch));
 		LHPoint forward = originDest - Heading0x12c;
 		forward.FastNormalizeInline();
 		LHPoint up(0.0f, 1.0f, 0.0f);
@@ -3517,7 +3515,7 @@ void CameraModeNew3::Update()
 		local_86 = false;
 		if (MouseButtons == CAMERA_MODE_MOUSE_STATUS_NONE || autoPitched)
 		{
-			pos.y = LH3DIsland::GetAltitude(LH3DMapCoords(pos.x, pos.z)) + CameraHelp::AutoPitchParam2;
+			pos.y = LH3DIsland::GetAltitude(LH3DMapCoords(pos.x, pos.z)) + CameraHelp::AutoPitchHeight;
 			local_4a = true;
 		}
 	}
@@ -3528,10 +3526,10 @@ void CameraModeNew3::Update()
 		focusDest = originDest + offset;
 		Heading0x12c = focusDest;
 	}
-	if (Global_00c5b100.GetCurrentValue() > 0.01f)
+	if (CameraGrabZoomer.GetCurrentValue() > 0.01f)
 	{
-		originDest = (field_0x1e0 - Origin0x1ec) * Global_00c5b100.GetCurrentValue() + Origin0x1ec;
-		focusDest = (field_0x1f8 - Heading0x204) * Global_00c5b100.GetCurrentValue() + Heading0x204;
+		originDest = (GrabOrigin - GrabStartOrigin) * CameraGrabZoomer.GetCurrentValue() + GrabStartOrigin;
+		focusDest = (GrabFocus - GrabStartFocus) * CameraGrabZoomer.GetCurrentValue() + GrabStartFocus;
 	}
 
 	LHPoint savedOrigin = originDest;
@@ -3579,7 +3577,7 @@ void CameraModeNew3::Update()
 					originDest.x = moved.x;
 					originDest.z = moved.z;
 					pushed = true;
-					if (Global_00c5e168)
+					if (Dragging)
 					{
 						CameraHelp::CameraHelpCallback(CameraHelpReason_CollideWithExcludedArea, originDest, 0);
 					}
@@ -3601,10 +3599,10 @@ void CameraModeNew3::Update()
 			LHPoint local(sin(angle) * ringCos, ringSin, cos(angle) * ringCos);
 			LHPoint world;
 			matrix.SetTranslateOnly(originDest);
-			world = matrix * local;
+			matrix.TransformPoint(world, local);
 			if (GetAltitude(world) > world.y)
 			{
-				if (Global_00c5e168)
+				if (Dragging)
 				{
 					CameraHelp::CameraHelpCallback(CameraHelpReason_CollideWithGround, originDest, 0);
 				}
@@ -3676,8 +3674,8 @@ void CameraModeNew3::Update()
 			Heading0x12c.Add(originDest);
 			focusDest.Add(originDest);
 			local_4b = true;
-			Global_00c5e13c = 0.0f;
-			if (Global_00c5e168)
+			CameraExclusion::DistanceFromInclusionEdge = 0.0f;
+			if (Dragging)
 			{
 				CameraHelp::CameraHelpCallback(CameraHelpReason_CollideWithEdgeOfAllowedArea, originDest, 0);
 			}
@@ -3699,12 +3697,12 @@ void CameraModeNew3::Update()
 		}
 		else
 		{
-			Global_00c5e13c = closest.GetDistance2D(originDest);
+			CameraExclusion::DistanceFromInclusionEdge = closest.GetDistance2D(originDest);
 		}
 	}
 	else
 	{
-		Global_00c5e13c = 1.0e10f;
+		CameraExclusion::DistanceFromInclusionEdge = 1.0e10f;
 	}
 
 	if (local_b4 == 3 && pushed)
@@ -3715,7 +3713,7 @@ void CameraModeNew3::Update()
 		local_4b = true;
 		pushed = true;
 	}
-	if (!GGame::g_game->GetCamera()->field_0x78 && originDest.y < groundAltitude)
+	if (!GGame::g_game->GetCamera()->IgnoreLandHeight && originDest.y < groundAltitude)
 	{
 		originDest.y = groundAltitude;
 		pushed = true;
@@ -3733,7 +3731,7 @@ void CameraModeNew3::Update()
 		}
 		pushed = true;
 		local_4b = true;
-		if (Global_00c5e168)
+		if (Dragging)
 		{
 			CameraHelp::CameraHelpCallback(CameraHelpReason_CollideWithCeiling, originDest, 0);
 		}
@@ -3756,7 +3754,7 @@ void CameraModeNew3::Update()
 			originDest.x *= scale;
 			originDest.z *= scale;
 			local_4b = true;
-			if (Global_00c5e168)
+			if (Dragging)
 			{
 				CameraHelp::CameraHelpCallback(CameraHelpReason_CollideWithEdgeOfAllowedArea, originDest, 0);
 			}
@@ -3767,7 +3765,7 @@ void CameraModeNew3::Update()
 	LHPoint move = originDest - pos;
 	float   moveSq = move.GetNormeSq();
 	float   maxMove = MaxMoveSpeed * HeadingDistance * dt;
-	maxMove = 300.0f > maxMove ? 300.0f : maxMove;
+	maxMove = max(300.0f, maxMove);
 	if (moveSq > maxMove * maxMove && local_b4 != 3 && zoom == 0.0f)
 	{
 		move.Normalise();
@@ -3873,8 +3871,8 @@ skipClick:
 		camera->CameraOriginZoomer.SetDestinationWithTime(originDest, originTime);
 		camera->CameraHeadingZoomer.SetDestinationWithTime(focusDest, focusTime);
 	}
-	this->origin = camera->CameraOriginZoomer.GetCurrentValue();
-	heading = camera->CameraHeadingZoomer.GetCurrentValue();
+	CameraView.Position = camera->CameraOriginZoomer.GetCurrentValue();
+	CameraView.Focus = camera->CameraHeadingZoomer.GetCurrentValue();
 	if (!strafed)
 	{
 		SmoothStrafeSpeedX(0.0f, dt);
@@ -3885,9 +3883,8 @@ skipClick:
 	}
 	if (!GGame::g_game->MyInterface()->IsPlayBack(0))
 	{
-		// TODO: Original name unknown; whether the game was windowed last frame.
 		static bool WasWindowed;
-		if (LHSys::TheSystem.WindowedMode)
+		if (LHSys::TheSystem.TurnOffMouseMove)
 		{
 			MousePosCurrent = MousePosPrevious;
 			LHSys::TheSystem.mouse.SetPosition(&MousePosCurrent);
@@ -3896,7 +3893,7 @@ skipClick:
 		{
 			LHSys::TheSystem.mouse.SetPosition(&MousePosCurrent);
 		}
-		WasWindowed = LHSys::TheSystem.WindowedMode;
+		WasWindowed = LHSys::TheSystem.TurnOffMouseMove;
 	}
 }
 
@@ -3953,15 +3950,15 @@ void CameraExclusion::DrawSphere(LHPoint& centre, float radius, float height, LH
 void ResetCameraModeNew3()
 {
 	CameraExclusion::RemoveAll();
-	CameraExclusion::ResetExclusionFile(0);
+	CameraExclusion::ResetExclusionFile(CAMERA_EXCLUSION_ID_DEFAULT);
 	CameraModeNew3::NoCross = 0;
 	Global_00c5b0c4 = 0.0f;
-	Global_00c5e13c = BigDistance;
+	CameraExclusion::DistanceFromInclusionEdge = BigDistance;
 	Global_00c5b0c8 = 0.0f;
 	Global_00c5b0cc = 0.0f;
 	Global_00c5b0d0 = 0.0f;
 	Global_00c5b0d4 = 0.0f;
-	Global_00c5e168 = false;
+	CameraModeNew3::Dragging = false;
 	Global_00c5b0b8 = 0;
 	Global_00c5b0bc = 0;
 	Global_00c5b0c0 = 0;
@@ -3970,8 +3967,8 @@ void ResetCameraModeNew3()
 	Global_00c5b0b0 = 0;
 	Global_00c5b0b4 = 0;
 	Global_00c5b0f0 = 0;
-	Global_00c5b100.SetPosition(0.0f);
-	Global_00c5b0f4 = 0;
+	CameraGrabZoomer.SetPosition(0.0f);
+	CameraModeNew3::ActiveTricons = 0;
 	memset(Global_00c5b0d8, 0, sizeof(Global_00c5b0d8));
 	Global_00c5b0ac = 0.0f;
 }

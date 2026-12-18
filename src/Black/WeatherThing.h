@@ -13,10 +13,15 @@
 // Forward Declares
 
 class Base;
+class GWeatherInfo;
 class GameOSFile;
 struct LHPoint;
 class GameThing;
 struct MapCoords;
+
+#define WEATHER_SCRIPT_INNER_RADIUS 100.0f
+#define WEATHER_SCRIPT_OUTER_RADIUS 300.0f
+#define WEATHER_SCRIPT_HEIGHT       100.0f
 
 class WeatherThing : public GameThingWithPos
 {
@@ -58,8 +63,14 @@ public:
 	// BW1W120 inlined BW1M119 inlined
 	WeatherThing() {}
 
+	// BW1W120 007741f0 BW1M119 015abb60
+	static WeatherThing* Create(const MapCoords& coords, const GWeatherInfo* info, float inner_radius,
+	                            float outer_radius, float height);
+
 	// Non-virtual methods
 
+	// BW1W120 00774230 BW1M119 010215e0
+	bool32_t Process();
 	// BW1W120 00774400 BW1M119 015ab6e0
 	void SetProperties(float temperature, float rainfall, float snowfall, float overcast, float fall_speed);
 	// BW1W120 00774460 BW1M119 015ab680
@@ -72,6 +83,12 @@ public:
 	void SetMovement(const LHPoint& velocity);
 	// BW1W120 00774550 BW1M119 015ab470
 	void SetMoveTo(const LHPoint& point);
+	// BW1W120 00774340 BW1M119 015ab920
+	void SetSize(float inner_radius, float outer_radius);
+	// BW1W120 00774370 BW1M119 015ab790
+	void UpdateStats();
+	// BW1W120 007745a0 BW1M119 015ab3d0
+	float GetSpeed();
 	// BW1W120 inlined BW1M119 014fd440
 	bool32_t IsFinished() const { return Storm == NULL; }
 };

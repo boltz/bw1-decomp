@@ -7,7 +7,7 @@
 #include <chlasm/AllMeshes.h> /* For enum MESH_LIST */
 #include <chlasm/Enum.h>      /* For enum ABODE_NUMBER, enum ABODE_TYPE */
 
-#include "ObjectInfo.h"  /* For struct GObjectInfo, struct GObjectInfoVftable */
+#include "ObjectInfo.h"  /* For struct GObjectInfo */
 #include "InfoLoaders.h" /* For INFO_DATA_BLOCK */
 
 // Forward Declares
@@ -38,7 +38,7 @@ public:
 	// TODO(#377): The original declared this class in Fixed.h.
 	// Out of line: LoadBinary at 004303d0, Load at 00430360.
 	INFO_DATA_BLOCK(EditorMesh, influence)
-	INFO_DERIVED_LOADERS(GObjectInfo, "Fixed.h", 92)
+	INFO_DERIVED_LOADERS(92, "Fixed.h", GObjectInfo)
 };
 
 #endif /* BW1_DECOMP_MULTI_MAP_FIXED_INFO_INCLUDED_H */

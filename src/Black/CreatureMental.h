@@ -37,6 +37,8 @@ class CreatureInfo;
 class GameThingWithPos;
 class GPlayer;
 
+#define CREATURE_MENTAL_YOUNG_MIND_FILE "temp1"
+
 enum CREATURE_DECISION_TYPE
 {
 	CREATURE_DECISION_NORMAL,
@@ -77,8 +79,13 @@ public:
 	// BW1W120 00c82f58
 	static bool32_t DebugDrawObjectToActOn;
 
+#ifdef VERSION_BW1WCI
+	// BW1WCI 004f8840 BW1MCI119 0128b300
+	void SaveMind(char* path, bool32_t substitute_type = false);
+#else
 	// BW1W120 004e7820 BW1M119 0126dfb0
 	void SaveMind(char* path);
+#endif
 	// BW1W120 004e79d0 BW1M119 0126d750
 	void SaveMind(Archive& archive);
 	// BW1W120 004e7090 BW1M119 null
@@ -101,7 +108,6 @@ public:
 	CreatureExplorationMap                    ExplorationMap;
 	CreaturePreviousActions                   PreviousActions;
 	CreatureLookState                         LookState;
-	uint8_t                                   field_0x1d3f8[0x14];
 	CreatureFaceState                         FaceState;
 	CreatureObjectsInspected                  ObjectsInspected;
 	CreatureBelief*                           ContextBelief;
@@ -171,8 +177,9 @@ public:
 	// BW1W120 004c45c0 BW1M119 012355d0
 	float CalculateDesirabilityOfProposedActivity(CREATURE_DESIRES desire, GameThingWithPos* activity_object);
 	// BW1W120 004c4640 BW1M119 null
-	float FUN004c4640(CREATURE_DESIRES desire, GameThingWithPos* activity_object, CREATURE_ACTION action,
-	                  GameThingWithPos* object_to_act_on, GameThingWithPos* object_to_use);
+	float CalculateDesirabilityOfProposedAction(CREATURE_DESIRES desire, GameThingWithPos* activity_object,
+	                                            CREATURE_ACTION action, GameThingWithPos* object_to_act_on,
+	                                            GameThingWithPos* object_to_use);
 	// BW1W120 004c47d0 BW1M119 null
 	float FUN004c47d0(CREATURE_DESIRES desire, GameThingWithPos* activity_object);
 	// BW1W120 004c4870 BW1M119 null
@@ -219,6 +226,8 @@ public:
 	bool32_t IsObjectSuitableForAction(GameThingWithPos* object, CREATURE_ACTION action);
 	// BW1W120 004d2800 BW1M119 null
 	void EmpathiseWithPlayer(CREATURE_DESIRE_SOURCE source);
+	// BW1W120 004d2860 BW1M119 null
+	bool32_t UnreferencedEmptyFunction();
 	// BW1W120 004c4c80 BW1M119 012364d0
 	CreatureAttitudeToCreature* GetAttitudeToCreature(Creature* other_creature);
 	// BW1W120 004c4d20 BW1M119 012363b0

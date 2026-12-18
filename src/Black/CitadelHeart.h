@@ -51,19 +51,25 @@ struct TempleLeash;
 class Town;
 class WorshipSite;
 
-#define ALIGNMENT_FLOCK_UPDATE_TURNS   100
-#define HEART_BEAT_STAGES              3
-#define DESTRUCTION_VOL_FX_STAGES      4
-#define CITADEL_HEART_MASS             10000
-#define CAMERA_EXCLUSION_ID_CITADEL    2
-#define CITADEL_COLLIDE_SECTORS        7
-#define CITADEL_COLLIDE_RINGS          6
-#define CITADEL_COLLIDE_OBJ_COUNT      34
-#define ALIGNMENT_FLOCK_DOMAIN_RADIUS  30
-#define ALIGNMENT_FLOCK_DISTANCE       15
-#define CITADEL_SPARK_SAMPLE_COUNT     5
-#define CITADEL_SAVE_TEXT_LENGTH       200
-#define CITADEL_SAVE_COORD_TEXT_LENGTH 100
+#define ALIGNMENT_FLOCK_UPDATE_TURNS    100
+#define HEART_BEAT_STAGES               3
+#define DESTRUCTION_VOL_FX_STAGES       4
+#define CITADEL_HEART_MASS              10000
+#define CAMERA_EXCLUSION_ID_CITADEL     2
+#define CITADEL_CAMERA_EXCLUSION_RADIUS 15.0f
+#define CITADEL_COLLIDE_SECTORS         7
+#define CITADEL_SECTOR_ANGLE_OFFSET     3.83f
+#define CITADEL_COLLIDE_RINGS           6
+#define CITADEL_COLLIDE_OBJ_COUNT       34
+#define ALIGNMENT_FLOCK_DOMAIN_RADIUS   30
+#define ALIGNMENT_FLOCK_DISTANCE        15
+#define CITADEL_SPARK_SAMPLE_COUNT      5
+#define CITADEL_SAVE_TEXT_LENGTH        200
+#define CITADEL_SAVE_COORD_TEXT_LENGTH  100
+
+#define CITADEL_HEART_SCRIPT_EXPLODE_FORCE  80.0f
+#define CITADEL_HEART_SCRIPT_EXPLODE_UNUSED 3.0f
+#define CITADEL_HEART_ENTRANCE_EXTRA_POS    15
 
 class LeashObj : public Object
 {
@@ -308,12 +314,5 @@ public:
 	// BW1W120 00468db0 BW1M119 011c4280
 	void UpdateLeashes();
 };
-
-// TODO: placement unproven
-inline void Wrap(float& value, float range)
-{
-	float t = value;
-	value = t - (int)(t / range) * range;
-}
 
 #endif /* BW1_DECOMP_CITADEL_HEART_INCLUDED_H */

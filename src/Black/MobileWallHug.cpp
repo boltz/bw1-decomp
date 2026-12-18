@@ -21,19 +21,10 @@
 
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For operator new(size_t, const char*, uint32_t) */
 
-#if defined(VERSION_BW1W100)
-#define MOBILE_WALL_HUG_FILE "C:\\dev\\black\\MobileWallHug.cpp"
-#elif defined(VERSION_BW1W110)
-#define MOBILE_WALL_HUG_FILE "C:\\dev\\Black\\MobileWallHug.cpp"
-#else
-#define MOBILE_WALL_HUG_FILE "C:\\dev\\MP\\Black\\MobileWallHug.cpp"
-#endif
-
 #ifdef VERSION_BW1W100
+#undef ORIGINAL_LINE
 // 1.00 lacks the villager step rebuild in MoveToObjectPos, so its later lines sit 8 earlier.
-#define MOBILE_WALL_HUG_LINE(line) ((line) < 1080 ? (line) : (line) - 8)
-#else
-#define MOBILE_WALL_HUG_LINE(line) (line)
+#define ORIGINAL_LINE(line) ((line) < 1080 ? (line) : (line) - 8)
 #endif
 
 inline CircleHugStateInfoT::CircleHugStateInfoT() {}
@@ -52,7 +43,7 @@ inline NewCollide::Obj* CircleHugStateInfoT::fetch(MapCoords coords)
 	}
 	LHPoint point;
 	GLandscape::ConvertMapCoordToLandscapePoint(coords, point);
-	NewCollide::Obj* obj = new (MOBILE_WALL_HUG_FILE, 215) NewCollide::Obj(7.2f, &point);
+	NewCollide::Obj* obj = NEW(215) NewCollide::Obj(7.2f, &point);
 	LandscapeBlockers[blockPos] = obj;
 	return obj;
 }
@@ -272,7 +263,7 @@ void CircleHugInfo::FetchObjectFromCircHugInfo(NewCollide::Obj* collide_obj, Res
 
 void CircleHugInfo::SetResolutionInfo(Object* object, int index, const MapCoords& coords)
 {
-	obj = (NewCollide::Obj*)new (MOBILE_WALL_HUG_FILE, 312) ResolutionInfoT;
+	obj = (NewCollide::Obj*)NEW(312) ResolutionInfoT;
 	((ResolutionInfoT*)obj)->object = object;
 	((ResolutionInfoT*)obj)->index = index;
 	((ResolutionInfoT*)obj)->coords = coords;
@@ -355,7 +346,7 @@ void CircleHugInfo::SetObjectPtr(NewCollide::Obj* new_obj, MobileWallHug* mwh, b
 		}
 		else
 		{
-			obj = (NewCollide::Obj*)new (MOBILE_WALL_HUG_FILE, 422) ResolutionInfoT;
+			obj = (NewCollide::Obj*)NEW(422) ResolutionInfoT;
 			FetchObjectFromCircHugInfo(new_obj, *(ResolutionInfoT*)obj);
 		}
 		return;
@@ -541,7 +532,7 @@ int MobileWallHug::MoveToObjectPos()
 	return 38;
 }
 
-void MobileWallHug::MoveTo3D()
+int MobileWallHug::MoveTo3D()
 {
 	if (Pos.Altitude() > goal.Altitude())
 	{
@@ -551,7 +542,7 @@ void MobileWallHug::MoveTo3D()
 	{
 		Pos.altitude += 0.2f;
 	}
-	MoveTo();
+	return MoveTo();
 }
 
 int MobileWallHug::MoveTo()
@@ -731,7 +722,7 @@ int MobileWallHug::MoveTo()
 		}
 		break;
 	}
-	case MOVE_TO_STATES_0xa:
+	case MOVE_TO_STATES_REACHED_DESTINATION:
 		break;
 	default:
 		result = 0;
@@ -780,12 +771,12 @@ void MobileWallHug::SetNewWander(const MapCoords* centre, long min_dist, long ma
 		}
 		else
 		{
-			angle += GRand::GameRand(0x80, MOBILE_WALL_HUG_FILE, MOBILE_WALL_HUG_LINE(1080)) - 0x40;
+			angle += GAME_RAND(1080, 0x80) - 0x40;
 		}
 	}
 	else
 	{
-		angle += GRand::GameRand(0x80, MOBILE_WALL_HUG_FILE, MOBILE_WALL_HUG_LINE(1085)) - 0x40;
+		angle += GAME_RAND(1085, 0x80) - 0x40;
 	}
 	SetTowardsAngle(angle & 0x7ff);
 	RebuildMoveByStep();
@@ -841,16 +832,6 @@ int MobileWallHug::MoveByStep(int& direction)
 	MapCoords pos = Pos;
 	MapCoords next((long)(pos.x + step.x), (long)(pos.z + step.z), pos.Altitude());
 	return MoveMapObject(next);
-}
-
-inline int MobileWallHug::GetDefaultSpeed()
-{
-	return GetInfo()->speed;
-}
-
-inline int MobileWallHug::GetRunningSpeed()
-{
-	return GetInfo()->RunningSpeed;
 }
 
 int MobileWallHug::CollideWithMapCell(uint16_t x, uint16_t z)
@@ -1280,9 +1261,8 @@ uint32_t MobileWallHug::MoveToCircleHugLinearSquareSweep(const MapCoords& coords
 	if (it.IsValid())
 	{
 		float                  length = dir.Normalize();
-		IntersectIntervalLine* nearest =
-			new (MOBILE_WALL_HUG_FILE, MOBILE_WALL_HUG_LINE(1771)) IntersectIntervalLine(it, origin, dir);
-		IntersectIntervalLine* current = new (MOBILE_WALL_HUG_FILE, MOBILE_WALL_HUG_LINE(1772)) IntersectIntervalLine;
+		IntersectIntervalLine* nearest = NEW(1771) IntersectIntervalLine(it, origin, dir);
+		IntersectIntervalLine* current = NEW(1772) IntersectIntervalLine;
 		while (nearest->disc <= 0.0f)
 		{
 			it.Next(coords);
@@ -1470,11 +1450,9 @@ inline uint32_t MobileWallHug_InCircleStuff<clockwise>::MoveToCircleHugCircleSqu
 	}
 	else
 	{
-		IntersectIntervalCircle<clockwise>* nearest =
-			new (MOBILE_WALL_HUG_FILE, MOBILE_WALL_HUG_LINE(1846)) IntersectIntervalCircle<clockwise>;
-		IntersectIntervalCircle<clockwise>* current =
-			new (MOBILE_WALL_HUG_FILE, MOBILE_WALL_HUG_LINE(1846)) IntersectIntervalCircle<clockwise>;
-		Point2DCompare<clockwise> start;
+		IntersectIntervalCircle<clockwise>* nearest = NEW(1846) IntersectIntervalCircle<clockwise>;
+		IntersectIntervalCircle<clockwise>* current = NEW(1846) IntersectIntervalCircle<clockwise>;
+		Point2DCompare<clockwise>           start;
 		if (goalInside)
 		{
 			Point2D goal;
@@ -1643,7 +1621,7 @@ inline uint32_t MobileWallHug_InCircleStuff<clockwise>::MoveToCircleHugCircleSqu
 // 1.00 has no hug editor
 #if !defined(VERSION_BW1W100)
 // BW1W120 0060db30 BW1M119 null
-void EditorHug::PrssKey(LH_KEY key, uint16_t param_2)
+void EditorHug::PrssKey(LH_KEY key, uint16_t modifier)
 {
 	switch (key)
 	{

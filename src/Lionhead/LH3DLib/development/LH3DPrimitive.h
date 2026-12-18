@@ -26,13 +26,6 @@ struct TShadowInfo;
 
 #define LH3D_FOG_TABLE_SIZE 1024
 
-enum LH3D_FOG_COMPONENT
-{
-	LH3D_FOG_COMPONENT_DIFFUSE,
-	LH3D_FOG_COMPONENT_SPECULAR,
-	LH3D_FOG_COMPONENT_LAST,
-};
-
 // GetGridIndex divides the map into cells of LH3D_GRID_CELL_SIZE units, LH3D_GRID_SIZE of them along each side.
 #define LH3D_GRID_SIZE      256
 #define LH3D_GRID_CELL_SIZE 10
@@ -106,7 +99,7 @@ struct LH3DPrimitive
 	// BW1W120 00c392b0 BW1M119 011d0da0 (LHCombined Release)
 	static float g_size_thick_wall;
 	// BW1W120 00c392b4 BW1M119 011d0da4 (LHCombined Release)
-	static int g_draw_depth;
+	static bool32_t g_draw_depth;
 	// BW1W120 00f030e8 BW1M119 012b3778 (LHCombined Release)
 	static LHMatrix g_froz_wiggle_mat;
 	// BW1W120 00f03118 BW1M119 012bf340 (LHCombined Release)
@@ -127,7 +120,7 @@ struct LH3DPrimitive
 	static float g_delta_fog;
 	// Each entry is a brightness to scale the vertex colour by, then the fog colour.
 	// BW1W120 00f03158 BW1M119 012bf3ac (LHCombined Release)
-	static unsigned long g_fog_table[LH3D_FOG_TABLE_SIZE][LH3D_FOG_COMPONENT_LAST];
+	static unsigned long g_fog_table[LH3D_FOG_TABLE_SIZE][2];
 	// BW1W120 00f05158 BW1M119 012bf368 (LHCombined Release)
 	static Vertex3D g_vertex_inside_triangle;
 	// BW1W120 00f05178 BW1M119 012bf39c (LHCombined Release)
@@ -184,10 +177,18 @@ struct LH3DPrimitive
 	void DrawComplex();
 	// BW1W120 0084ce20 BW1M119 0109cd20 (LHCombined Release)
 	void DrawComplexFroz();
+#ifdef VERSION_BW1WCI
+	// BW1WCI 0086ac30 BW1MCI119 0109dd90 (LHCombined Release)
+	void DrawComplexPlasma(float inflate, float explode, float twist, float shatter);
+#endif
 	// BW1W120 0084d2c0 BW1M119 0109ccc0 (LHCombined Release)
 	void DrawComplexSnow();
 	// BW1W120 0084d2d0 BW1M119 0109c4b0 (LHCombined Release)
 	void DrawComplexEnvMapMT();
+#ifdef VERSION_BW1WCI
+	// BW1WCI 0086c150 BW1MCI119 0109cd70 (LHCombined Release)
+	void DrawComplexEnvMapST();
+#endif
 	// BW1W120 0084daa0 BW1M119 0109bc80 (LHCombined Release)
 	void DrawComplexRefMapMT();
 	// BW1W120 0084e200 BW1M119 01038bc0 (LHCombined Release)
@@ -244,6 +245,8 @@ struct LH3DPrimitive
 	void DoMouseCheck();
 	// BW1W120 00858ba0 BW1M119 01092e80 (LHCombined Release)
 	void DrawCutByPlane();
+	// BW1W120 00863240 BW1M119 01043ef0 (LHCombined Release)
+	void DrawForMouse();
 	// BW1W120 00859530 BW1M119 0102d3f0 (LHCombined Release)
 	void DrawWithVerticalTranslation();
 	// BW1W120 00859d90 BW1M119 01092a20 (LHCombined Release)

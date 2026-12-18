@@ -18,7 +18,6 @@ struct LHCoord
 	LHCoord(const LHCoord* other);
 
 	// BW1W120 007e5af0 BW1M119 011458c0 (LHCombined Release)
-	// Defined out-of-line where the screen is in scope (LHWin.cpp); inlined at call sites.
 	void AddMSWindowOffset();
 	// BW1W120 inlined BW1M119 01014140
 	long X() const { return x; }
@@ -29,6 +28,16 @@ struct LHCoord
 	{
 		x = _x;
 		y = _y;
+	}
+	// BW1W120 inlined BW1M119 01144c70 (LHCombined Release)
+	void XSet(long _x) { x = _x; }
+	// BW1W120 inlined BW1M119 01144be0 (LHCombined Release)
+	void YSet(long _y) { y = _y; }
+	// BW1W120 inlined BW1M119 011450f0 (LHCombined Release)
+	void Add(long dx, long dy)
+	{
+		x += dx;
+		y += dy;
 	}
 };
 

@@ -5,26 +5,28 @@
 
 #include <Lionhead/LH3DLib/development/LH3DStorm.h> /* For struct LH3DStorm */
 
-// Forward Declares
+class GWeatherInfo;
 
-struct LHPoint;
-struct WeatherInfo;
+#define WEATHER_HEIGHT 500.0f
 
 class GWeather : public LH3DStorm
 {
 public:
-	// Override methods
+	// BW1W120 00c24758
+	static bool StormCreationActive;
+	// BW1W120 00c24759
+	static bool ClimateActive;
 
-	// BW1W120 0083f900 BW1M119 inlined
-	virtual void Update(float param_1);
-	// BW1W120 0083fc90 BW1M119 inlined
-	virtual void DrawClouds();
-	// BW1W120 008402e0 BW1M119 inlined
-	virtual void DebugDraw();
-	// BW1W120 008400e0 BW1M119 inlined
-	virtual void CalcAtmos(LHPoint* param_1, WeatherInfo* param_2);
-	// BW1W120 00770e80 BW1M119 015aa3f0
-	virtual ~GWeather();
+	uint32_t field_0x3c0;
+	uint32_t field_0x3c4;
+
+	// BW1W120 00770e50 BW1M119 inlined
+	GWeather(StormInfo& info);
+	// BW1W120 00770f10 BW1M119 015a9f90
+	static GWeather* CreateWeather(StormInfo& info);
+	// BW1W120 00770ea0 BW1M119 015aa040
+	static GWeather* CreateWeather(LHPoint pos, float inner_radius, float outer_radius, float time,
+	                               const GWeatherInfo* info);
 };
 
 #endif /* BW1_DECOMP_WEATHER_INCLUDED_H */

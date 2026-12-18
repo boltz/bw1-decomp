@@ -66,6 +66,16 @@ public:
 
 	// BW1W120 004df9c0 BW1M119 01265230
 	void PrecalculateMap();
+	// BW1W120 inlined BW1M119 0116fda0
+	LH3DMapCoords& GetRegionHighestPos(short region_x, short region_z)
+	{
+		return Regions[region_x][region_z].HighestPos;
+	}
+	// BW1W120 inlined BW1M119 inlined
+	float GetRegionHighestAltitude(short region_x, short region_z)
+	{
+		return Regions[region_x][region_z].HighestAltitude;
+	}
 	// BW1W120 004dfa10 BW1M119 012650c0
 	void CalculateMaxAltitudeForRegion(short region_x, short region_z);
 	// BW1W120 004dfb50 BW1M119 01264cf0
@@ -77,7 +87,7 @@ static_assert(sizeof(CreatureGlobalExplorationMap) == 0x1c00c, "Data type is of 
 class CreatureExplorationMap : public Base
 {
 public:
-	uint32_t  field_0x8;
+	uint32_t  Unused;
 	MapCoords Pos;
 	uint8_t   KnownRegions[EXPLORATION_MAP_REGIONS][EXPLORATION_MAP_REGION_BYTES];
 	uint8_t   VisitedRegions[EXPLORATION_MAP_REGIONS][EXPLORATION_MAP_REGION_BYTES];

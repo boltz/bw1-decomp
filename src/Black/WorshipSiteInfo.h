@@ -34,12 +34,11 @@ public:
 	// Override methods
 
 	// BW1W120 0077a8b0 BW1M119 015bab80
-	virtual GBaseInfo* GetBaseInfo(uint32_t& info_count);
-
-	// Static data
-
-	// BW1W120 00dcbd30
-	static GWorshipSiteInfo Infos[WORSHIP_SITE_INFO_LAST];
+	virtual GBaseInfo* GetBaseInfo(uint32_t& info_count)
+	{
+		info_count = WORSHIP_SITE_INFO_LAST;
+		return Infos;
+	}
 
 	// Static methods
 
@@ -51,10 +50,15 @@ public:
 	// BW1W120 0077a950 BW1M119 inlined
 	float GetChantsToReserveForMaintaining() const;
 
+	// Static data
+
+	// BW1W120 00dcbd30
+	static GWorshipSiteInfo Infos[WORSHIP_SITE_INFO_LAST];
+
 	// TODO(#377): The original declared this class in Worship.h.
 	// Out of line: LoadBinary at 0042f170, Load at 0042f0d0.
 	INFO_DATA_BLOCK(RadiusFromCitadel, ArtifactPowerupMultiplier)
-	INFO_DERIVED_LOADERS(GCitadelPartInfo, "Worship.h", 41)
+	INFO_DERIVED_LOADERS(41, "Worship.h", GCitadelPartInfo)
 };
 
 #endif /* BW1_DECOMP_WORSHIP_SITE_INFO_INCLUDED_H */

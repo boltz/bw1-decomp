@@ -21,14 +21,6 @@
 #include <float.h>  /* For FLT_MAX */
 #include <string.h> /* For strcpy */
 
-#if defined(VERSION_BW1W100)
-#define FILEPATH "C:\\dev\\black\\Dance.cpp"
-#elif defined(VERSION_BW1W110)
-#define FILEPATH "C:\\dev\\Black\\Dance.cpp"
-#else
-#define FILEPATH "C:\\dev\\MP\\Black\\Dance.cpp"
-#endif
-
 #define MAP_COORDS_HALF_CELL 0x8000
 
 const float DanceTownMaxDistance = FLT_MAX;
@@ -88,7 +80,7 @@ void Dance::Initialise(const char* file_name, DANCE_INFO type, const MapCoords& 
 	State = DANCE_STATE_WAITING;
 	Target = target;
 	DanceGroups.DeleteAll();
-	DanceGroup* group = new (FILEPATH, 127) DanceGroup();
+	DanceGroup* group = NEW(127) DanceGroup();
 	group->Dancer = this;
 	group->behaviour = this;
 	group->Index = 0;
@@ -384,7 +376,7 @@ bool32_t Dance::AddFootpath(GFootpath* footpath)
 {
 	if (GetFootpathLink() == NULL)
 	{
-		FootpathLink = new (FILEPATH, 724) GFootpathLink();
+		FootpathLink = NEW(724) GFootpathLink();
 	}
 	GetFootpathLink()->AddFootpath(footpath);
 	return true;

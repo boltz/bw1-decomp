@@ -60,14 +60,65 @@ unsigned long LH3DTech::g_cache_flags[LH3D_MAX_POINTS];
 #endif
 unsigned long LH3DLandscape::g_coeff[LH3D_LANDSCAPE_CELL_TEXELS * LH3D_LANDSCAPE_CELL_TEXELS][4];
 
-volatile bool LH3DP3::IsPentium;
-volatile bool LH3DP3::IsPentiumPro;
-volatile bool LH3DP3::IsPentiumIII;
-volatile bool LH3DP3::IsPentium4;
-volatile int  LH3DP3::HasCMOV;
-volatile int  LH3DP3::HasMMX;
-volatile int  LH3DP3::HasSSE;
-volatile int  LH3DP3::HasSSE2;
+volatile bool     IsPentium;
+volatile bool     IsPentiumPro;
+volatile bool     IsPentiumIII;
+volatile bool     IsPentium4;
+volatile bool32_t HasCMOV;
+volatile bool32_t HasMMX;
+volatile bool32_t HasSSE;
+bool32_t          HasSSE2;
+
+// BW1W120 007a1400 BW1M119 null
+extern "C" long __cdecl _ftol();
+
+// clang-format off
+extern "C" __declspec(naked) long __cdecl _ftol()
+{
+	__asm mov       eax, HasSSE2
+	__asm lea       ecx, [esp - 8]
+	__asm and       ecx, 0xfffffff8
+	__asm test      eax, eax
+	__asm je        x87
+	__asm fstp      qword ptr [ecx]
+	__asm movsd     xmm0, qword ptr [ecx]
+	__asm cvttsd2si eax, xmm0
+	__asm ret
+x87:
+	__asm sub       esp, 0x10
+	__asm fld       st(0)
+	__asm fistp     qword ptr [ecx]
+	__asm fild      qword ptr [ecx]
+	__asm mov       edx, [ecx + 4]
+	__asm mov       eax, [ecx]
+	__asm test      eax, eax
+	__asm je        integer_qnan_or_zero
+not_integer_qnan:
+	__asm fsubp     st(1), st
+	__asm test      edx, edx
+	__asm jns       positive
+	__asm fstp      dword ptr [ecx]
+	__asm mov       ecx, [ecx]
+	__asm add       esp, 0x10
+	__asm xor       ecx, 0x80000000
+	__asm add       ecx, 0x7fffffff
+	__asm adc       eax, 0
+	__asm ret
+positive:
+	__asm fstp      dword ptr [ecx]
+	__asm mov       ecx, [ecx]
+	__asm add       esp, 0x10
+	__asm add       ecx, 0x7fffffff
+	__asm sbb       eax, 0
+	__asm ret
+integer_qnan_or_zero:
+	__asm test      edx, 0x7fffffff
+	__asm jne       not_integer_qnan
+	__asm fcompp
+	__asm add       esp, 0x10
+	__asm ret
+}
+// clang-format on
 
 #ifndef VERSION_BW1W100
 void LH3DP3::Init()
@@ -88,10 +139,10 @@ __declspec(cpu_specific(generic)) void LH3DP3::CheckCPU()
 	IsPentiumPro = false;
 	IsPentiumIII = false;
 	IsPentium4 = false;
-	HasCMOV = 0;
-	HasMMX = 0;
-	HasSSE = 0;
-	HasSSE2 = 0;
+	HasCMOV = false;
+	HasMMX = false;
+	HasSSE = false;
+	HasSSE2 = false;
 }
 
 __declspec(cpu_specific(pentium)) void LH3DP3::CheckCPU()
@@ -100,10 +151,10 @@ __declspec(cpu_specific(pentium)) void LH3DP3::CheckCPU()
 	IsPentiumPro = false;
 	IsPentiumIII = false;
 	IsPentium4 = false;
-	HasCMOV = 0;
-	HasMMX = 0;
-	HasSSE = 0;
-	HasSSE2 = 0;
+	HasCMOV = false;
+	HasMMX = false;
+	HasSSE = false;
+	HasSSE2 = false;
 }
 
 __declspec(cpu_specific(pentium_pro)) void LH3DP3::CheckCPU()
@@ -112,10 +163,10 @@ __declspec(cpu_specific(pentium_pro)) void LH3DP3::CheckCPU()
 	IsPentiumPro = true;
 	IsPentiumIII = false;
 	IsPentium4 = false;
-	HasCMOV = 1;
-	HasMMX = 0;
-	HasSSE = 0;
-	HasSSE2 = 0;
+	HasCMOV = true;
+	HasMMX = false;
+	HasSSE = false;
+	HasSSE2 = false;
 }
 
 __declspec(cpu_specific(pentium_mmx)) void LH3DP3::CheckCPU()
@@ -124,10 +175,10 @@ __declspec(cpu_specific(pentium_mmx)) void LH3DP3::CheckCPU()
 	IsPentiumPro = false;
 	IsPentiumIII = false;
 	IsPentium4 = false;
-	HasCMOV = 0;
-	HasMMX = 1;
-	HasSSE = 0;
-	HasSSE2 = 0;
+	HasCMOV = false;
+	HasMMX = true;
+	HasSSE = false;
+	HasSSE2 = false;
 }
 
 __declspec(cpu_specific(pentium_ii)) void LH3DP3::CheckCPU()
@@ -136,10 +187,10 @@ __declspec(cpu_specific(pentium_ii)) void LH3DP3::CheckCPU()
 	IsPentiumPro = true;
 	IsPentiumIII = false;
 	IsPentium4 = false;
-	HasCMOV = 1;
-	HasMMX = 1;
-	HasSSE = 0;
-	HasSSE2 = 0;
+	HasCMOV = true;
+	HasMMX = true;
+	HasSSE = false;
+	HasSSE2 = false;
 }
 
 __declspec(cpu_specific(pentium_iii)) void LH3DP3::CheckCPU()
@@ -149,10 +200,10 @@ __declspec(cpu_specific(pentium_iii)) void LH3DP3::CheckCPU()
 	IsPentiumPro = false;
 	IsPentiumIII = true;
 	IsPentium4 = false;
-	HasCMOV = 1;
-	HasMMX = 1;
-	HasSSE = 1;
-	HasSSE2 = 0;
+	HasCMOV = true;
+	HasMMX = true;
+	HasSSE = true;
+	HasSSE2 = false;
 }
 
 __declspec(cpu_specific(pentium_4)) void LH3DP3::CheckCPU()
@@ -162,10 +213,10 @@ __declspec(cpu_specific(pentium_4)) void LH3DP3::CheckCPU()
 	IsPentiumPro = false;
 	IsPentiumIII = false;
 	IsPentium4 = true;
-	HasCMOV = 1;
-	HasMMX = 1;
-	HasSSE = 1;
-	HasSSE2 = 1;
+	HasCMOV = true;
+	HasMMX = true;
+	HasSSE = true;
+	HasSSE2 = true;
 }
 
 void __fastcall LH3DP3::Intersect(uint32_t mask, uint16_t inside, uint16_t outside, uint16_t out_index)
@@ -2369,7 +2420,7 @@ void LandBlock::CreateListPolyP3(LandMeshLOD lod)
 
 	LandCell* cell = &Cells[0][0];
 	LH3DTech::g_clip_with_double_sided = false;
-	if (MeshLodZone == 0)
+	if (MeshLodZone == LAND_MESH_ZONE_NEAR)
 	{
 		for (int x = startX; x < endX; x++, cell++)
 		{
@@ -2526,7 +2577,7 @@ void LandBlock::CreateListPolyUnclippedP3(LandMeshLOD lod)
 
 	LandCell* cell = &Cells[0][0];
 	LH3DTech::g_clip_with_double_sided = false;
-	if (MeshLodZone == 0)
+	if (MeshLodZone == LAND_MESH_ZONE_NEAR)
 	{
 		for (int x = startX; x < endX; x++, cell++)
 		{
@@ -2934,13 +2985,13 @@ void __fastcall LH3DP3::BlendCountry(uint16_t* dest, unsigned long dest_pitch, u
 
 void __fastcall LH3DP3::DrawTShadowAlpha(int unused)
 {
-	int    vmax = (int)LH3DTShadow::VMAX;
-	__m128 zero = _mm_setzero_ps();
+	int vmax = (int)LH3DTShadow::VMAX;
 	for (int i = 0; i < LH3DTShadow::g_pitch; i++)
 	{
 		LH3DTShadow::ScanLine& line = LH3DTShadow::g_list_scan_line[i];
 		if (line.Used)
 		{
+			__m128 zero = _mm_setzero_ps();
 			int    x = line.Min;
 			int    end = line.Max;
 			__m128 u = _mm_load_ss(&line.MinU);
@@ -3154,7 +3205,7 @@ LHMatrix* LH3DMesh::GetCurrentMatrix()
 
 bool32_t LH3DSubMesh::HasBones()
 {
-	return flags_ & LH3D_SUB_MESH_FLAGS_SKINNED;
+	return Skinned;
 }
 
 int LH3DVertexGroup::GetBoneIndex()

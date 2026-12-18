@@ -22,16 +22,19 @@ public:
 
 	// Override methods
 
+	// BW1W120 00527480 BW1M119 010d61a0
+	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_PLANNED_FEATURE; }
 	// BW1W120 00527490 BW1M119 010d61e0
-	virtual char* GetDebugText();
+	virtual char* GetDebugText() { return "PlannedFeature:"; }
 	// BW1W120 00527580 BW1M119 010d5980
 	virtual bool32_t Load(GameOSFile& file);
 	// BW1W120 00527550 BW1M119 010d5a10
 	virtual bool32_t Save(GameOSFile& file);
-	// BW1W120 00527480 BW1M119 010d61a0
-	virtual uint32_t GetSaveType();
 	// BW1W120 005274d0 BW1M119 010d5aa0
-	virtual MultiMapFixed* CreatePlanned(float param_1);
+	virtual MultiMapFixed* CreatePlanned(float percent_built);
+
+	// BW1W120 005274c0 BW1M119 010d5bb0
+	const GFeatureInfo* GetInfo();
 
 	// BW1W120 inlined BW1M119 inlined
 	PlannedFeature() {}

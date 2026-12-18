@@ -15,11 +15,8 @@
 #include "GestureSystemDataList.h"
 
 #include "GestureConstants.h"
-
-enum
-{
-	GESTURE_DEBUG_CATEGORY = 10
-};
+#include "PSysModifiers.h" /* For the rule base classes */
+#include "PSysRules.h"     /* For UR_GesturingRecognised::TransformedRegion */
 
 static char* GestureNames[] = {
 	"None",
@@ -48,6 +45,7 @@ static char* GestureNames[] = {
 	"Square Wave",
 };
 
+#ifndef VERSION_BW1W100
 void GestureSystem::fn_0057A9C0(LHRegion* rect, long start, long end)
 {
 	LHRegionF region;
@@ -57,7 +55,13 @@ void GestureSystem::fn_0057A9C0(LHRegion* rect, long start, long end)
 	float size = max(width, height);
 	float offsetX = (size - width) * 0.5f;
 	float offsetY = (size - height) * 0.5f;
-	LHSys::GetDraw().Box(rect->start.x, rect->start.y, rect->end.x, rect->end.y, LHColor(0xff, 0xf4, 0xff));
+	LHSys::GetDraw().Box(*rect, LHColor(0xff, 0xf4, 0xff));
+	LHRegion transformedRegion;
+	transformedRegion.start.x = (long)UR_GesturingRecognised::TransformedRegion.start.x;
+	transformedRegion.start.y = (long)UR_GesturingRecognised::TransformedRegion.start.y;
+	transformedRegion.end.x = (long)UR_GesturingRecognised::TransformedRegion.end.x;
+	transformedRegion.end.y = (long)UR_GesturingRecognised::TransformedRegion.end.y;
+	LHSys::GetDraw().Box(transformedRegion, LHColor(0xff, 0xf4, 0xff), LH_DRAW_STYLE_SOLID);
 	float lastY = (float)start;
 	float lastX = lastY;
 	for (long i = (long)lastY; i < PointCount && i <= end; i++)
@@ -66,7 +70,7 @@ void GestureSystem::fn_0057A9C0(LHRegion* rect, long start, long end)
 		if (fabs(position->x) > GESTURE_POSITION_EPSILON || fabs(position->y) > GESTURE_POSITION_EPSILON ||
 		    fabs(position->z) > GESTURE_POSITION_EPSILON)
 		{
-			float x = position->x - region.start.x;
+			float x = position->x - region.start.X();
 			if (x < 0.0f)
 			{
 				x = 0.0f;
@@ -75,8 +79,8 @@ void GestureSystem::fn_0057A9C0(LHRegion* rect, long start, long end)
 			{
 				x = size;
 			}
-			float screenX = (x + offsetX) * (rect->end.x - rect->start.x + 1) / size + rect->start.x;
-			float y = position->z - region.start.y;
+			float screenX = (x + offsetX) * rect->Width() / size + rect->X1();
+			float y = position->z - region.start.Y();
 			if (y < 0.0f)
 			{
 				y = 0.0f;
@@ -85,25 +89,25 @@ void GestureSystem::fn_0057A9C0(LHRegion* rect, long start, long end)
 			{
 				y = size;
 			}
-			float screenY = (y + offsetY) * (rect->end.y - rect->start.y + 1) / size + rect->start.y;
+			float screenY = (y + offsetY) * rect->Height() / size + rect->Y1();
 			float dx = lastX - screenX;
 			float dy = lastY - screenY;
-			if (i != start && (fabs(dx) > 2.0f || fabs(dy) > 2.0f))
+			if (i != start && (fabsf(dx) > 2.0f || fabsf(dy) > 2.0f))
 			{
-				long x0 = (long)lastX;
-				long y0 = (long)lastY;
-				LHSys::GetDraw().Line(x0, y0, (long)screenX, (long)screenY, LHColor(0x9b, 0x9b, 0x9b), 1);
-				LHSys::GetDraw().Box16(x0 - 1, y0 - 1, x0 + 1, y0 + 1, LHPixel16(LHColor(0x00, 0x00, 0x00)), 1);
-				LHSys::GetDraw().Pixel(x0, y0, LHColor(0xff, 0xf4, 0xff), 1);
+				LHSys::GetDraw().Line((long)lastX, (long)lastY, (long)screenX, (long)screenY, LHColor(0x9b, 0x9b, 0x9b),
+				                      LH_DRAW_STYLE_SOLID, LHSys::GetScreen().backAddress,
+				                      LHSys::GetScreen().backPixelPitch);
+				LHSys::TheSystem.draw.Box16((long)lastX - 1, (long)lastY - 1, (long)lastX + 1, (long)lastY + 1,
+				                            LHColor(0x00, 0x00, 0x00), LH_DRAW_STYLE_SOLID);
+				LHSys::GetDraw().Pixel((long)lastX, (long)lastY, LHColor(0xff, 0xf4, 0xff), LH_DRAW_STYLE_SOLID);
 			}
 			if (i == end)
 			{
-				long x1 = (long)screenX;
-				long y1 = (long)screenY;
-				LHSys::GetDraw().Box16(x1 - 1, y1 - 1, x1 + 1, y1 + 1, LHPixel16(LHColor(0x00, 0x00, 0x00)), 1);
-				LHSys::GetDraw().Pixel(x1, y1, LHColor(0xff, 0xf4, 0xff), 1);
+				LHSys::TheSystem.draw.Box16((long)screenX - 1, (long)screenY - 1, (long)screenX + 1, (long)screenY + 1,
+				                            LHColor(0x00, 0x00, 0x00), LH_DRAW_STYLE_SOLID);
+				LHSys::GetDraw().Pixel((long)screenX, (long)screenY, LHColor(0xff, 0xf4, 0xff), LH_DRAW_STYLE_SOLID);
 			}
-			if (fabs(dx) > 2.0f || fabs(dy) > 2.0f)
+			if (fabsf(dx) > 2.0f || fabsf(dy) > 2.0f)
 			{
 				lastX = screenX;
 				lastY = screenY;
@@ -116,27 +120,9 @@ void GestureSystem::fn_0057A9C0(LHRegion* rect, long start, long end)
 	}
 }
 
-int LHDraw::Box(long left, long top, long right, long bottom, LHColor color)
-{
-	if (LHSys::GetScreen().depth == 16)
-	{
-		return Box16(left, top, right, bottom, LHPixel16(color));
-	}
-	return Box24(left, top, right, bottom, color);
-}
-
-int LHDraw::Box(long left, long top, long right, long bottom, LHColor color, unsigned long style)
-{
-	if (LHSys::GetScreen().depth == 16)
-	{
-		return Box16(left, top, right, bottom, LHPixel16(color), style);
-	}
-	return Box24(left, top, right, bottom, color, style);
-}
-
 void GestureSystem::fn_0057B0E0(LHRegion* rect, GestureSystemData* data)
 {
-	LHSys::GetDraw().Box(rect->start.x, rect->start.y, rect->end.x, rect->end.y, LHColor(0xff, 0xf4, 0xff));
+	LHSys::GetDraw().Box(*rect, LHColor(0xff, 0xf4, 0xff));
 	if (data == NULL)
 	{
 		return;
@@ -146,42 +132,22 @@ void GestureSystem::fn_0057B0E0(LHRegion* rect, GestureSystemData* data)
 	for (int i = 0; i < data->SampleCount; i++)
 	{
 		GestureSampleBase* sample = &data->Samples[i];
-		float              x = (rect->end.x - rect->start.x + 1) * sample->Position.x + rect->start.x;
-		float              y = (rect->end.y - rect->start.y + 1) * sample->Position.z + rect->start.y;
+		float              x = rect->Width() * sample->Position.x + rect->X1();
+		float              y = rect->Height() * sample->Position.z + rect->Y1();
 		if (i != 0)
 		{
-			long x0 = (long)lastX;
-			long y0 = (long)lastY;
-			LHSys::GetDraw().Line(x0, y0, (long)x, (long)y, LHColor(0x9b, 0x9b, 0x9b), 1);
-			LHColor black(0x00, 0x00, 0x00);
-			if (LHSys::GetScreen().depth == 16)
-			{
-				LHPixel16 pixel;
-				pixel.Set(black);
-				LHSys::GetDraw().Box16(x0 - 1, y0 - 1, x0 + 1, y0 + 1, pixel, 1);
-			}
-			else
-			{
-				LHSys::GetDraw().Box24(x0 - 1, y0 - 1, x0 + 1, y0 + 1, black, 1);
-			}
-			LHSys::GetDraw().Pixel(x0, y0, LHColor(0xff, 0xf4, 0xff), 1);
+			LHSys::GetDraw().Line((long)lastX, (long)lastY, (long)x, (long)y, LHColor(0x9b, 0x9b, 0x9b),
+			                      LH_DRAW_STYLE_SOLID, LHSys::GetScreen().backAddress,
+			                      LHSys::GetScreen().backPixelPitch);
+			LHSys::GetDraw().Box((long)lastX - 1, (long)lastY - 1, (long)lastX + 1, (long)lastY + 1,
+			                     LHColor(0x00, 0x00, 0x00), LH_DRAW_STYLE_SOLID);
+			LHSys::GetDraw().Pixel((long)lastX, (long)lastY, LHColor(0xff, 0xf4, 0xff), LH_DRAW_STYLE_SOLID);
 		}
 		if (i >= data->SampleCount - 1)
 		{
-			long    x1 = (long)x;
-			long    y1 = (long)y;
-			LHColor black(0x00, 0x00, 0x00);
-			if (LHSys::GetScreen().depth == 16)
-			{
-				LHPixel16 pixel;
-				pixel.Set(black);
-				LHSys::GetDraw().Box16(x1 - 1, y1 - 1, x1 + 1, y1 + 1, pixel, 1);
-			}
-			else
-			{
-				LHSys::GetDraw().Box24(x1 - 1, y1 - 1, x1 + 1, y1 + 1, black, 1);
-			}
-			LHSys::GetDraw().Pixel(x1, y1, LHColor(0xff, 0xf4, 0xff), 1);
+			LHSys::GetDraw().Box((long)x - 1, (long)y - 1, (long)x + 1, (long)y + 1, LHColor(0x00, 0x00, 0x00),
+			                     LH_DRAW_STYLE_SOLID);
+			LHSys::GetDraw().Pixel((long)x, (long)y, LHColor(0xff, 0xf4, 0xff), LH_DRAW_STYLE_SOLID);
 		}
 		lastX = x;
 		lastY = y;
@@ -203,7 +169,13 @@ void GestureSystem::fn_0057B4B0(LHRegion* rect)
 {
 	float screenWidth = LHSys::GetScreen().width - 1 + 1.0f;
 	float screenHeight = LHSys::GetScreen().height - 1 + 1.0f;
-	LHSys::GetDraw().Box(rect->start.x, rect->start.y, rect->end.x, rect->end.y, LHColor(0xff, 0xf4, 0xff));
+	LHSys::GetDraw().Box(*rect, LHColor(0xff, 0xf4, 0xff));
+	LHRegion transformedRegion;
+	transformedRegion.start.x = (long)UR_GesturingRecognised::TransformedRegion.start.x;
+	transformedRegion.start.y = (long)UR_GesturingRecognised::TransformedRegion.start.y;
+	transformedRegion.end.x = (long)UR_GesturingRecognised::TransformedRegion.end.x;
+	transformedRegion.end.y = (long)UR_GesturingRecognised::TransformedRegion.end.y;
+	LHSys::GetDraw().Box(transformedRegion, LHColor(0xff, 0xf4, 0xff), LH_DRAW_STYLE_SOLID);
 	float lastX = 0.0f;
 	float lastY = 0.0f;
 	long  first = 0;
@@ -213,26 +185,26 @@ void GestureSystem::fn_0057B4B0(LHRegion* rect)
 		if (fabs(position->x) > GESTURE_POSITION_EPSILON || fabs(position->y) > GESTURE_POSITION_EPSILON ||
 		    fabs(position->z) > GESTURE_POSITION_EPSILON)
 		{
-			float screenX = (rect->end.x - rect->start.x + 1) * position->x / screenWidth + rect->start.x;
-			float screenY = (rect->end.y - rect->start.y + 1) * position->z / screenHeight + rect->start.y;
+			float screenX = rect->Width() * position->x / screenWidth + rect->X1();
+			float screenY = rect->Height() * position->z / screenHeight + rect->Y1();
 			float dx = lastX - screenX;
 			float dy = lastY - screenY;
-			if (i != first && (fabs(dx) > 2.0f || fabs(dy) > 2.0f))
+			if (i != first && (fabsf(dx) > 2.0f || fabsf(dy) > 2.0f))
 			{
-				long x0 = (long)lastX;
-				long y0 = (long)lastY;
-				LHSys::GetDraw().Line(x0, y0, (long)screenX, (long)screenY, LHColor(0x9b, 0x9b, 0x9b), 1);
-				LHSys::GetDraw().Box16(x0 - 1, y0 - 1, x0 + 1, y0 + 1, LHPixel16(LHColor(0x00, 0x00, 0x00)), 1);
-				LHSys::GetDraw().Pixel(x0, y0, LHColor(0xff, 0xf4, 0xff), 1);
+				LHSys::GetDraw().Line((long)lastX, (long)lastY, (long)screenX, (long)screenY, LHColor(0x9b, 0x9b, 0x9b),
+				                      LH_DRAW_STYLE_SOLID, LHSys::GetScreen().backAddress,
+				                      LHSys::GetScreen().backPixelPitch);
+				LHSys::TheSystem.draw.Box16((long)lastX - 1, (long)lastY - 1, (long)lastX + 1, (long)lastY + 1,
+				                            LHColor(0x00, 0x00, 0x00), LH_DRAW_STYLE_SOLID);
+				LHSys::GetDraw().Pixel((long)lastX, (long)lastY, LHColor(0xff, 0xf4, 0xff), LH_DRAW_STYLE_SOLID);
 			}
 			if (i == PointCount - 1)
 			{
-				long x1 = (long)screenX;
-				long y1 = (long)screenY;
-				LHSys::GetDraw().Box16(x1 - 1, y1 - 1, x1 + 1, y1 + 1, LHPixel16(LHColor(0x00, 0x00, 0x00)), 1);
-				LHSys::GetDraw().Pixel(x1, y1, LHColor(0xff, 0xf4, 0xff), 1);
+				LHSys::TheSystem.draw.Box16((long)screenX - 1, (long)screenY - 1, (long)screenX + 1, (long)screenY + 1,
+				                            LHColor(0x00, 0x00, 0x00), LH_DRAW_STYLE_SOLID);
+				LHSys::GetDraw().Pixel((long)screenX, (long)screenY, LHColor(0xff, 0xf4, 0xff), LH_DRAW_STYLE_SOLID);
 			}
-			if (fabs(dx) > 2.0f || fabs(dy) > 2.0f)
+			if (fabsf(dx) > 2.0f || fabsf(dy) > 2.0f)
 			{
 				lastX = screenX;
 				lastY = screenY;
@@ -258,3 +230,4 @@ void fn_0057B980()
 		}
 	}
 }
+#endif

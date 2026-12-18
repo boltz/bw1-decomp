@@ -43,9 +43,9 @@ struct Zoomer3d;
 
 struct CallbackData
 {
-	int           Visible;
+	bool32_t      Visible;
 	unsigned long SubMesh;
-	int           Highlighted;
+	bool32_t      Highlighted;
 	float         U0;
 	float         V0;
 	float         U1;
@@ -62,11 +62,9 @@ static_assert(sizeof(ControlDescriptionData) == 0x40, "Data type is of wrong siz
 
 struct InnerRoom
 {
-	uint32_t     field_0x0;
-	uint32_t     field_0x4;
-	uint32_t     field_0x8;
-	float        field_0xc;
-	uint8_t      field_0x10;
+	LHPoint      Position;
+	float        Radius;
+	bool         HasFloor;
 	LH3DMesh*    Mesh;
 	LH3DObject*  Object;
 	uint32_t     field_0x1c;
@@ -87,6 +85,10 @@ struct InnerRoom
 	void DrawFloor(int alpha);
 	// BW1W120 00795310 BW1M119 01544630
 	void Draw(bool reflection, SubMeshDrawData* sub_mesh_data, int num_sub_meshes);
+	// BW1W120 00794e30 BW1M119 015450c0
+	static void SetDoorMatrices();
+	// BW1W120 00794f70 BW1M119 01544f90
+	static void FastCloseDoor();
 };
 
 class TempleRoom
@@ -100,6 +102,12 @@ public:
 	static KEYALIGN ToolTipAlign;
 	// BW1W120 00e36138
 	static GatheringText* ScrollFont;
+	// BW1W120 00e36120
+	static bool32_t RotateNameScrolls;
+	// BW1W120 00e360b8
+	static LHPoint HandUp;
+	// BW1W120 00e360c8
+	static LHPoint HandPos;
 
 	// Virtual methods
 
@@ -116,7 +124,7 @@ public:
 	// BW1W120 00799e60 BW1M119 015468c0
 	virtual void Update();
 	// BW1W120 0079a3a0 BW1M119 01545990
-	virtual void UpdateMouse(LHCoord coord, INTERFACE_MESSAGE_TYPES message);
+	virtual bool32_t UpdateMouse(LHCoord coord, INTERFACE_MESSAGE_TYPES message);
 	// BW1W120 0079a5a0 BW1M119 01545900
 	virtual void UpdateKeyboard(LH_KEY key, uint16_t modifiers);
 	// BW1W120 0079a290 BW1M119 015461a0
@@ -136,7 +144,7 @@ public:
 	// BW1W120 0079a800 BW1M119 015453c0
 	virtual void OnEnterRoom();
 #ifdef VERSION_BW1WCI
-	// BW1WCI 0079a1d0 BW1M119 null
+	// BW1WCI 0079a1d0 BW1MCI119 01130e90
 	virtual void DrawPostDoor() {}
 #endif
 
@@ -155,10 +163,10 @@ public:
 	int32_t          field_0xc8;
 	uint8_t          field_0xcc[0x4];
 	LHPoint          field_0xd0;
-	uint32_t         field_0xdc;
+	bool32_t         HandOverControl;
 	bool32_t         EngineInitialised;
-	float            field_0xe4;
-	float            field_0xe8;
+	float            FogMin;
+	float            FogMax;
 
 	// Static methods
 
@@ -168,8 +176,14 @@ public:
 	static void EndText(wchar_t* text);
 	// BW1W120 0079a640 BW1M119 01545710
 	static void AddNewLine(wchar_t* text);
+	// BW1W120 0079a680 BW1M119 015456b0
+	static void InitCommon();
+	// BW1W120 0079a8d0 BW1M119 0154adc0
+	static void AddRawText(wchar_t* text, wchar_t* raw_text);
+	// BW1W120 0079c770 BW1M119 015489f0
+	static void SeeIfAnyCuttingUpOfTheTextNeedsDoing(wchar_t* text, wchar_t* new_text);
 #ifdef VERSION_BW1WCI
-	// BW1WCI 007b3120 BW1M119 null
+	// BW1WCI 007b3120 BW1MCI119 0157c280
 	static void AddText(wchar_t* text, unsigned long help_text, unsigned long param_3, Creature* creature = NULL);
 #else
 	// BW1W120 0079a910 BW1M119 01549350

@@ -9,6 +9,7 @@
 #include <Lionhead/LH3DLib/development/LHMatrix.h>  /* For struct LHMatrix */
 #include <Lionhead/LH3DLib/development/LHPoint.h>   /* For struct LHPoint */
 #include <Lionhead/LHLib/ver5.0/LHLinkedList.h>     /* For class LHLinkedList */
+#include <Lionhead/LHLib/ver5.0/LHWin.h>            /* For NEW */
 
 #include "CalculateDrawPosInfo.h" /* For class CalculateDrawPosInfo */
 #include "GJBaseUtils.h"          /* For GJArray, GJDoubleLinkList */
@@ -30,16 +31,6 @@ class PSysSound;
 class PSysSoundAction;
 class RenderParticle;
 
-#define PSYS_MAX_ALPHA 255.0f
-
-#if defined(VERSION_BW1W100)
-#define PSYS_ATOM_CORE_HEADER_FILE "C:\\dev\\black\\PSysAtomCore.h"
-#elif defined(VERSION_BW1W110)
-#define PSYS_ATOM_CORE_HEADER_FILE "C:\\dev\\Black\\PSysAtomCore.h"
-#else
-#define PSYS_ATOM_CORE_HEADER_FILE "C:\\dev\\MP\\Black\\PSysAtomCore.h"
-#endif
-
 class AtomCollection : public PSysBase
 {
 public:
@@ -50,22 +41,34 @@ public:
 	float                                        BirthTime;
 	PSysManager*                                 Manager;
 	long                                         Group;
-	uint8_t                                      InGlobalCoords : 1;
-	uint8_t                                      InterpolateDrawPos : 1;
-	uint8_t                                      field_0x38 : 6;
-	uint8_t                                      field_0x39;
-	uint8_t                                      field_0x3a;
-	uint8_t                                      field_0x3b;
-	AtomCore*                                    ParentAtom;
-	GJDoubleLinkList<AtomCore>                   Atoms;
-	Chain*                                       ParticleChain;
-	bool32_t                                     TransmitsTransform;
-	uint8_t                                      Alpha;
+	union {
+		struct
+		{
+			uint8_t InGlobalCoords : 1;
+			uint8_t InterpolateDrawPos : 1;
+			uint8_t ShouldBeEmitting : 1;
+		};
+		uint8_t Flags;
+	};
+	uint8_t                    field_0x39;
+	uint8_t                    field_0x3a;
+	uint8_t                    field_0x3b;
+	AtomCore*                  ParentAtom;
+	GJDoubleLinkList<AtomCore> Atoms;
+	Chain*                     ParticleChain;
+	bool32_t                   TransmitsTransform;
+	uint8_t                    Alpha;
 
-	// BW1W120 00674890 BW1M119 013eac80
+	// BW1W120 006749a0 BW1M119 013eac80
 	virtual ~AtomCollection();
 	// BW1W120 00674880 BW1M119 0142cb40
 	virtual char* GetDebugText();
+	// BW1W120 00694b30 BW1M119 01425ed0
+	virtual bool32_t Load(GameOSFile& file);
+	// BW1W120 006cb680 BW1M119 0148cc30
+	virtual bool32_t Save(GameOSFile& file);
+	// BW1W120 00699d00 BW1M119 01420960
+	virtual void ResolveLoad();
 	// BW1W120 00674870 BW1M119 0142cb00
 	virtual uint32_t GetSaveType();
 
@@ -80,6 +83,8 @@ public:
 	const LHPoint* GetCurrentParentPos();
 	// BW1W120 00674bb0 BW1M119 0108c7a0
 	const LHPoint* GetCurrentParentVel();
+	// BW1W120 00674b10 BW1M119 013eaa50
+	void GetCurrentParentPosInLocals(LHPoint* pos);
 	// BW1W120 006751d0 BW1M119 013e8b70
 	void LocalToGlobal(LHPoint* pos) const;
 	// BW1W120 00675410 BW1M119 0101bd00
@@ -96,6 +101,18 @@ public:
 	AtomCore* GetParentAtom() const { return ParentAtom; }
 	// BW1W120 inlined BW1M119 013e9d50
 	bool IsInGlobalCoords() { return InGlobalCoords; }
+	// BW1W120 inlined BW1M119 013eabc0
+	void SetParentAtom(AtomCore* parent);
+	// BW1W120 006798b0 BW1M119 01054310
+	void DoDrawLoopDrawing(float interpolation);
+	// BW1W120 006751a0 BW1M119 010544a0
+	void CalculateDrawPos(const CalculateDrawPosInfo* parent_info);
+	// BW1W120 00674e50 BW1M119 01065520
+	bool IsThereAModifierOfType(long flags);
+	// BW1W120 00674970 BW1M119 inlined
+	void Init();
+	// BW1W120 00675010 BW1M119 inlined
+	void RemoveAllModifiers();
 
 	template <class T> void FindModifier(const T*& modifier) const
 	{
@@ -122,7 +139,7 @@ public:
 				return;
 			}
 		}
-		data = new (PSYS_ATOM_CORE_HEADER_FILE, 206) T(modifier);
+		data = NEW(206) T(modifier);
 		ModifierData.InsertIntoList(data);
 	}
 };
@@ -130,6 +147,15 @@ static_assert(offsetof(AtomCollection, ModifierData) == 0x24, "Data member is at
 static_assert(offsetof(AtomCollection, Manager) == 0x30, "Data member is at wrong offset");
 static_assert(offsetof(AtomCollection, Atoms) == 0x40, "Data member is at wrong offset");
 static_assert(sizeof(AtomCollection) == 0x54, "Data type is of wrong size");
+
+#define ATOM_CORE_RANDOM_SEED_COUNT 0x100
+
+enum DRAW_POS_STATE
+{
+	DRAW_POS_STATE_NEW = 0x0,
+	DRAW_POS_STATE_FIRST_UPDATE = 0x1,
+	DRAW_POS_STATE_READY = 0x2,
+};
 
 class AtomCore : public PSysBase
 {
@@ -147,28 +173,33 @@ public:
 	float                                  StretchHeight;
 	LHPoint                                LocalPos;
 	LH3DColor                              Colour;
-	LH3DColor                              Specular;
-	uint8_t                                Flag0 : 1;
-	uint8_t                                Flag1 : 1;
-	uint8_t                                Flag2 : 1;
-	uint8_t                                HasBeenDeflected : 1;
-	uint8_t                                InUse : 1;
-	uint8_t                                field_0x95;
-	uint16_t                               field_0x96;
-	CalculateDrawPosInfo                   DrawPosInfo;
-	CalculateDrawPosInfo                   LastDrawPosInfo;
-	float                                  field_0x108;
-	float                                  FrameTime;
-	PSysAnimInfo                           AnimInfo;
-	float                                  GravityScale;
-	AtomCollection*                        Collection;
-	DrawOffset*                            Offset;
-	RenderParticle*                        Particle;
-	uint8_t                                RandomSeed;
+	uint32_t                               Specular;
+	union {
+		struct
+		{
+			uint8_t DrawOnFirstUpdate : 1;
+			uint8_t DrawPosState : 2;
+			uint8_t HasBeenDeflected : 1;
+			uint8_t InUse : 1;
+			uint8_t field_0x95;
+		};
+		uint16_t Flags;
+	};
+	uint16_t             field_0x96;
+	CalculateDrawPosInfo DrawPosInfo;
+	CalculateDrawPosInfo LastDrawPosInfo;
+	float                PreviousFrameTime;
+	float                FrameTime;
+	PSysAnimInfo         AnimInfo;
+	float                GravityScale;
+	AtomCollection*      Collection;
+	DrawOffset*          Offset;
+	RenderParticle*      Particle;
+	uint8_t              RandomSeed;
 
 	// Override methods
 
-	// BW1W120 006739f0 BW1M119 010941f0
+	// BW1W120 00673a20 BW1M119 010941f0
 	virtual ~AtomCore();
 	// BW1W120 00673c70 BW1M119 013ed030
 	virtual float GetRadius();
@@ -191,6 +222,16 @@ public:
 
 	// Non-virtual methods
 
+	// BW1W120 00673db0 BW1M119 01054b70
+	void CompLocalMatrix(LHMatrix* matrix) const;
+	// BW1W120 00673ea0 BW1M119 01054540
+	void CalculateDrawPos(const CalculateDrawPosInfo* parent_info);
+	// BW1W120 00673b20 BW1M119 01094520
+	void DeleteSubCollections();
+	// BW1W120 00673ca0 BW1M119 013ecfc0
+	long GetIndexInCollection();
+	// BW1W120 00673d20 BW1M119 010899a0
+	void PostMultTransToTop(LHMatrix* matrix) const;
 	// BW1W120 00673af0 BW1M119 013ed2e0
 	void SetDrawOffset(DrawOffset* offset);
 	// BW1W120 00673b70 BW1M119 0108aa60
@@ -205,6 +246,11 @@ public:
 	void SetAtomAge(float age);
 	// BW1W120 00673d00 BW1M119 013ece30
 	void LocalToGlobal(LHPoint* pos) const;
+	void LocalToGlobal(LHPoint position, LHPoint* globalPosition) const
+	{
+		*globalPosition = position;
+		LocalToGlobal(globalPosition);
+	}
 	// BW1W120 00673d40 BW1M119 0101bc90
 	void GlobalToLocal(LHPoint* pos) const;
 	// BW1W120 00673d80 BW1M119 013ec870
@@ -213,10 +259,16 @@ public:
 	void CalculateGlobalPos(LHMatrix* matrix) const;
 	// BW1W120 00673e60 BW1M119 013ec4c0
 	void GetRandomSurfacePos(LHPoint* pos) const;
+	// BW1W120 006740e0 BW1M119 013ec210
+	long GetFrame() const;
 	// BW1W120 00674100 BW1M119 0101d050
 	void SetFrame(long frame);
 	// BW1W120 00674120 BW1M119 013ebdb0
 	void SetRotationMatrix(const LHMatrix& matrix);
+	// BW1W120 00674150 BW1M119 013ebc30
+	void SetMatrix(const LHMatrix& matrix);
+	// BW1W120 00674200 BW1M119 013eb940
+	void SetAngleXYZ(float angle_x, float angle_y, float angle_z);
 	// BW1W120 00674360 BW1M119 013eb870
 	void SetAngleY(float angle);
 	// BW1W120 006743a0 BW1M119 013eb7a0
@@ -269,6 +321,8 @@ public:
 		*(uint32_t*)&Colour &= 0x00ffffff;
 		*(uint32_t*)&Colour |= alpha << 24;
 	}
+	// BW1W120 00679920 BW1M119 01054d50
+	void DoDrawLoopDrawing(float interpolation);
 
 	// Finds the data this atom keeps for the modifier, creating it on first use.
 	template <class T> void GetModifierData(const AtomCollectionModifier* modifier, T*& data)
@@ -281,7 +335,7 @@ public:
 				return;
 			}
 		}
-		data = new (PSYS_ATOM_CORE_HEADER_FILE, 506) T(modifier);
+		data = NEW(506) T(modifier);
 		ModifierData.InsertIntoList(data);
 	}
 };
@@ -292,6 +346,20 @@ static_assert(offsetof(AtomCore, AnimInfo) == 0x110, "Data member is at wrong of
 static_assert(offsetof(AtomCore, Collection) == 0x120, "Data member is at wrong offset");
 static_assert(sizeof(AtomCore) == 0x130, "Data type is of wrong size");
 
-#undef PSYS_ATOM_CORE_HEADER_FILE
+inline void AtomCollection::SetParentAtom(AtomCore* parent)
+{
+	ParentAtom = parent;
+	if (parent != NULL)
+	{
+		parent->SubCollections.InsertIntoList(this);
+	}
+	for (AtomCore* atom = parent; atom != NULL; atom = atom->GetParentAtom())
+	{
+		if (atom->Collection->TransmitsTransform)
+		{
+			InGlobalCoords = false;
+		}
+	}
+}
 
 #endif /* BW1_DECOMP_P_SYS_ATOM_CORE_INCLUDED_H */

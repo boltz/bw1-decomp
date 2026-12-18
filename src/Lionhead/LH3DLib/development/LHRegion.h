@@ -28,6 +28,8 @@ struct LHRegion
 	}
 
 	// Non-virtual methods
+	// BW1W120 inlined BW1M119 01144cd0 (LHCombined Release)
+	LHCoord* GetStartCoord();
 
 	// BW1W120 inlined BW1M119 0142d050
 	long X1() const { return start.x; }
@@ -41,6 +43,12 @@ struct LHRegion
 	long Width() const { return X2() - X1() + 1; }
 	// BW1W120 inlined BW1M119 01344950
 	long Height() const { return Y2() - Y1() + 1; }
+	// BW1W120 inlined BW1M119 013e81c0
+	void Set(long x, long y, unsigned long width, unsigned long height)
+	{
+		start.Set(x, y);
+		end.Set(x + width - 1, y + height - 1);
+	}
 	// BW1W120 007deab0 BW1M119 0114cbe0 (LHCombined Release)
 	int CoordInRegion(const LHCoord& coord) const;
 	// BW1W120 007deae0 BW1M119 0114cb00 (LHCombined Release)

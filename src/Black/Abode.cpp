@@ -1,48 +1,63 @@
-#include "GameTimeConstants.h"
+#include "InterfaceMessageBuffer.h"
 #include "Abode.h"
-
+#include "PlannedAbode.h"
 #include "Lionhead/LH3DLib/development/LH3DSmoke.h"
-
 #include <Lionhead/LH3DLib/development/LH3DMesh.h> /* For struct LH3DMesh */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>           /* For operator new(size_t, const char*, uint32_t) */
 #include <Lionhead/LH3DLib/development/PhysOb.h>   /* For struct PhysOb */
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <math.h>
-
-#include "AbodeInfo.h"
 #include "Alignment.h"
-
 #include "MapCoords.h"
 #include "MultiMapFixedInfo.h"
 #include "Player.h"
 #include "Villager.h"
 #include "chlasm/Enum.h"
-#include "ColourConstants.h" /* For White */
 #include "Creche.h"
 #include "EditorPhysics.h"
+#ifdef VERSION_BW1WCI
+#include "AbodeInfo.h"
+#endif
 #include "Field.h"
+#if defined(VERSION_BW1W100) || defined(VERSION_BW1W110)
+#include "AbodeInfo.h"
+#endif
 #include "FieldTypeInfo.h"
-#include "Football.h"
 #include "FootpathNode.h"
-#include "Game.h"
 #include "GameOSFile.h"
 #include "Game3DObject.h"
-#include "GameStats.h"
 #include "GraveYard.h"
 #include "InterfaceStatus.h"
-#include "Landscape.h"          /* For GoolooGooloo */
-#include "LandscapeConstants.h" /* For LandscapeExtent */
-#include "PlannedAbode.h"
+#include "Landscape.h" /* For GoolooGooloo */
 #include "Rand.h"
 #include "Scaffold.h"
 #include "CitadelHeartInfo.h"
-#include "Creature.h"
 #include "PhysicsObject.h"
 #include "MobileStaticInfo.h"
+#include "AbodeInfo.h"
 #include "StreetLantern.h"
+#include "SingleMapFixedInfo.h"
 #include "ScriptHighlightInfo.h"
 #include "ScriptHighlight.h"
 #include "SoundGuidance.h"
+#ifndef VERSION_BW1W100
+#pragma data_seg(".CRT$XCU")
+static void* CrtPad[15] = {0};
+#pragma data_seg()
+#endif
+#include "MapCellConstants.h"
+#include "GameTimeConstants.h"
+#include "LandscapeConstants.h"
+#include "TimerConstants.h"
+#include "HelpTextDataBase.h"
+#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
+#include "ColourConstants.h"
+#endif
+#include "HelpText.h"
+#include "Creature.h"
+#include "Football.h"
+#include "Game.h"
+#include "GameStats.h"
 #include "EffectValues.h"
 #include "Camera.h"
 #include "ControlHand.h"
@@ -50,6 +65,7 @@
 #include "Audio.h"
 #include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h>
 #include <chlasm/LHSample.h> /* For LH_SAMPLE_G_WINDMILL, LH_SAMPLE_G_KNOCKROOFMULTI_01 */
+#include <Lionhead/LH3DLib/development/HowManyPeople.h>
 #include <Lionhead/LHLib/ver5.0/LHCollide.h>
 #include "Setup.h"
 #include "SoundTag.h"
@@ -71,37 +87,47 @@
 
 #define M_PI 3.14159265358979323846
 
-#if defined(VERSION_BW1W100)
-#define ABODE_FILE "C:\\dev\\black\\Abode.cpp"
-#elif defined(VERSION_BW1W110)
-#define ABODE_FILE "C:\\dev\\Black\\Abode.cpp"
-#else
-#define ABODE_FILE "C:\\dev\\MP\\Black\\Abode.cpp"
-#endif
-
-#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
-#define ABODE_LINE(line) (line)
-#else
+#if defined(VERSION_BW1WCI)
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line)                                                                                            \
+	((line) + ((line) < 1019   ? 4                                                                                     \
+	           : (line) < 1359 ? -2                                                                                    \
+	           : (line) < 1856 ? -60                                                                                   \
+	           : (line) < 2210 ? -67                                                                                   \
+	           : (line) < 2378 ? -56                                                                                   \
+	                           : -53))
+#elif !defined(VERSION_BW1W120) && !defined(VERSION_BW1W130)
+#undef ORIGINAL_LINE
 // 1.10 and 1.00 lack the 1.20 win conditions, so their lines sit earlier.
-#define ABODE_LINE(line)                                                                                               \
+#define ORIGINAL_LINE(line)                                                                                            \
 	((line) - ((line) < 1019 ? 1 : (line) < 1359 ? 13 : (line) < 1856 ? 71 : (line) < 2210 ? 78 : 83))
 #endif
+
+// BW1W120 00404ab0 BW1M119 null
+uint32_t GetMaxInfosPerTribe();
+// BW1W120 00405040 BW1M119 null
+Object* GetAbodeAt(const MapCoords& coords);
+// BW1W120 00405020 BW1M119 null
+bool32_t IsAbodeAt(const MapCoords& coords);
 
 inline float GCamera::GetDistance(const LHPoint& point)
 {
 	LHPoint pos;
 	GetPosition(pos);
-	return pos.GetDistance(point);
+	float dx = pos.x - point.x;
+	float dy = pos.y - point.y;
+	float dz = pos.z - point.z;
+	return sqrt((dz * dz) + (dy * dy) + (dx * dx));
 }
 
 GAbodeInfo GAbodeInfo::AbodeInfos[ABODE_INFO_LAST];
 
-LH3DObject* Windmill::Sails;
-float       Windmill::SailsAngle;
-float       Windmill::WindPhase;
-
-Town*      Abode::KnockedTown;
-static int KnockSample;
+static int  Unused = 0;
+Town*       Abode::KnockedTown = NULL;
+LH3DObject* Windmill::Sails = NULL;
+float       Windmill::SailsAngle = 0.0f;
+float       Windmill::WindPhase = 0.0f;
+static int  KnockSample = 0;
 
 // Process turns an empty abode stands before it loses life.
 #define ABODE_NEGLECT_TURNS 1000
@@ -117,26 +143,8 @@ static int KnockSample;
 #define ABODE_SCRIPT_SCALE    1000.0f
 #define WORKSHOP_SMOKE_COLOUR 0x00808080
 
-// Index of the sails mesh in the packed mesh list; AllMeshes.h is numbered for a different list.
-static const MESH_LIST WindmillSailsMesh = (MESH_LIST)133;
 // The hand animation for knocking on an abode.
 static const long KnockAnimation = 0x39;
-
-GBaseInfo* GAbodeInfo::GetBaseInfo(uint32_t& num_infos)
-{
-	num_infos = ABODE_INFO_LAST;
-	return &AbodeInfos[0];
-}
-
-Abode* Abode::CastAbode()
-{
-	return this;
-}
-
-Town* Abode::GetTown()
-{
-	return town.Get();
-}
 
 Abode::Abode(const MapCoords& coords, const GAbodeInfo* info, Town* _town, float y_angle, float scale, float food,
              int wood)
@@ -148,6 +156,12 @@ Abode::Abode(const MapCoords& coords, const GAbodeInfo* info, Town* _town, float
 		_town->AddStructureToTown(this);
 		index = town->AbodeList.count - 1;
 	}
+#ifdef VERSION_BW1WCI
+	else
+	{
+		GGame::g_game->GameLists.abodes.Add(this);
+	}
+#endif
 	GGame::g_game->map.Dirty = true;
 	SetNearestWaterPos(200.0f);
 }
@@ -241,7 +255,7 @@ void Abode::SetUpPhysOb(PhysOb* obj)
 {
 	if (DestructionMesh != NULL)
 	{
-		DestructionMesh->LastHitter = 0;
+		DestructionMesh->LastHitter = NULL;
 	}
 	obj->SetUpConstants(2000.0f, &EditorPhysics::PhysicsConstants[GetPhysicsConstantsType()], 0);
 	obj->BuildFromVertices();
@@ -315,7 +329,7 @@ void Abode::Init(int unused, uint32_t food_amount, uint32_t wood_amount)
 Abode* Abode::CreateWithoutSpecial(const MapCoords& coords, const GAbodeInfo* info, Town* town, float y_angle,
                                    float scale, float food, int wood)
 {
-	Abode* result = new (ABODE_FILE, ABODE_LINE(316)) Abode(coords, info, town, y_angle, scale, food, wood);
+	Abode* result = NEW(316) Abode(coords, info, town, y_angle, scale, food, wood);
 	if (result != NULL)
 	{
 		result->CallVirtualFunctionsForCreation(coords);
@@ -326,8 +340,9 @@ Abode* Abode::CreateWithoutSpecial(const MapCoords& coords, const GAbodeInfo* in
 void Abode::CallVirtualFunctionsForCreation(const MapCoords& coords_)
 {
 	MultiMapFixed::CallVirtualFunctionsForCreation(coords_);
-	LHPoint chimney_pos;
-	if (Game3dObject->GetChimneyPos(&chimney_pos))
+	LHPoint  chimney_pos;
+	bool32_t hasChimney = Game3dObject->GetChimneyPos(&chimney_pos);
+	if (hasChimney)
 	{
 		smoke = LH3DSmoke::Create(NULL);
 		if (smoke != NULL)
@@ -340,15 +355,21 @@ void Abode::CallVirtualFunctionsForCreation(const MapCoords& coords_)
 		}
 	}
 
-	if (!Game3dObject->IsStaticMorphable())
+	bool32_t isStatic = Game3dObject->IsStaticMorphable();
+	if (!isStatic)
 	{
-		float minAltitude = min(-(Get2DRadius() * 0.2f), -0.8f);
+		float minAltitude = min(-(Get2DRadius() / 5.0f), -0.8f);
 		Pos.altitude = max(Game3dObject->GetAltitudeFondation(), minAltitude);
 	}
-	float   scale = GetScale();
-	float   yAngle = GetYAngle();
-	LHPoint position;
-	Game3dObject->LH3DObject::SetPosition(*GLandscape::ConvertMapCoordToLandscapePoint(Pos, position), yAngle, scale);
+	float            scale = GetScale();
+	float            yAngle = GetYAngle();
+	const MapCoords& pos = Pos;
+	LH3DObject*      object3d = Game3dObject;
+	{
+		LHPoint position;
+		GLandscape::ConvertMapCoordToLandscapePoint(pos, position);
+		object3d->LH3DObject::SetPosition(position, yAngle, scale);
+	}
 }
 
 struct NewEPEntry
@@ -377,7 +398,8 @@ bool32_t Abode::GetNewEp(ABODE_EPP index, LHPoint* point)
 			{
 				if (ep->entries[i].id == index)
 				{
-					*point = ep->entries[i].matrix.GetPos();
+					NewEPEntry* entry = &ep->entries[i];
+					*point = entry->matrix.GetPos();
 					LHMatrix matrix;
 					GetWorldMatrix(&matrix);
 					matrix.TransformPoint(*point);
@@ -427,7 +449,7 @@ void Abode::CreateAbodeSurroundingObjects()
 	if (GetInfo()->DidYouKnow != 0 && GetNewEp(ABODE_EPP_SCRIPT_HIGHLIGHT, &point))
 	{
 		ScriptHighlight* highlight = ScriptHighlight::Create(
-			MapCoords(point), &GScriptHighlightInfo::GetInfo()[SCRIPT_HIGHLIGHT_INFO_SCRIPT_SILVER], 0, 0.0f, 1.0f);
+			MapCoords(point), &GScriptHighlightInfo::GetInfo()[SCRIPT_HIGHLIGHT_INFO_SCRIPT_BRONZE], 0, 0.0f, 1.0f);
 		if (highlight != NULL)
 		{
 			highlight->SetScriptId(GetInfo()->DidYouKnow, GetInfo()->DykCategory);
@@ -441,7 +463,11 @@ void Abode::CreateAbodeSurroundingObjects()
 		if (!GStreetLantern::IsALaternWithinDistance(coords, 40.0f))
 		{
 			coords.altitude = 0.0f;
+#ifdef VERSION_BW1WCI
+			GStreetLantern::Create(coords, &GMobileStaticInfo::GetInfo()[MOBILE_STATIC_INFO_STREET_LANTERN], 1.0f);
+#else
 			GStreetLantern::Create(coords, &GMobileStaticInfo::GetInfo()[MOBILE_STATIC_INFO_STREET_LANTERN]);
+#endif
 		}
 	}
 }
@@ -674,7 +700,11 @@ bool32_t Abode::MoveAbodeToPlannedAbodes()
 	Town* town = GetTown();
 	if (town != NULL)
 	{
+#ifdef VERSION_BW1WCI
+		if (!GetShouldNotBeAddedToPlanned() && GetNewPlannedAbode(this) != NULL)
+#else
 		if (!GetShouldNotBeAddedToPlanned() && PlannedAbode::Create(this) != NULL)
+#endif
 		{
 			return true;
 		}
@@ -682,6 +712,13 @@ bool32_t Abode::MoveAbodeToPlannedAbodes()
 	}
 	return false;
 }
+
+#ifdef VERSION_BW1WCI
+PlannedAbode* Abode::GetNewPlannedAbode(Abode* abode)
+{
+	return PlannedAbode::Create(abode);
+}
+#endif
 
 void Abode::RemoveAllVillagersFromAbode()
 {
@@ -815,7 +852,7 @@ void Abode::MakeFunctional()
 
 		if (town->GetStoragePit() && town->GetStoragePit() != this && GGame::g_game->data.GameTurn > 0)
 		{
-			GFootpath*  footpath = new (ABODE_FILE, ABODE_LINE(1019)) GFootpath(NULL, NULL);
+			GFootpath*  footpath = NEW(1019) GFootpath(NULL, NULL);
 			MapCoords   town_coords = GetArrivePos();
 			StoragePit* storage_pit = town->GetStoragePit();
 			MapCoords   pit_coords = storage_pit->GetArrivePos();
@@ -896,6 +933,25 @@ MESH_LIST Abode::GetMesh() const
 	return GetInfo()->GetMesh();
 }
 
+uint32_t GetMaxInfosPerTribe()
+{
+	uint32_t most = 0;
+	uint16_t count[TRIBE_TYPE_LAST];
+	memset(count, 0, sizeof(count));
+	for (GAbodeInfo* info = &GAbodeInfo::AbodeInfos[0]; info < &GAbodeInfo::AbodeInfos[ABODE_INFO_LAST]; info++)
+	{
+		count[info->tribe_type]++;
+	}
+	for (int i = 0; i < TRIBE_TYPE_LAST; i++)
+	{
+		if (count[i] > most)
+		{
+			most = count[i];
+		}
+	}
+	return most;
+}
+
 uint32_t GAbodeInfo::IsOkToCreateAtPos(const MapCoords& coords, float y_angle, float scale, Town* town) const
 {
 	return coords.IsSuitableForFixedAbodeInTown(GetMesh(), town, y_angle, scale) != 0;
@@ -912,14 +968,7 @@ float Abode::CalculateScoreForAddingVillagerToAbode(Villager* villager)
 			return 0.0f;
 		}
 		float child_ratio = (float)ChildCount / (float)max_children;
-		if (child_ratio < 1.0f)
-		{
-			score = child_ratio;
-		}
-		else
-		{
-			score = 1.0f;
-		}
+		score = min(child_ratio, 1.0f);
 	}
 	else
 	{
@@ -928,14 +977,7 @@ float Abode::CalculateScoreForAddingVillagerToAbode(Villager* villager)
 		{
 			return 0.0f;
 		}
-		if ((float)AdultCount / (float)max_adults < 1.0f)
-		{
-			score = (float)AdultCount / (float)max_adults;
-		}
-		else
-		{
-			score = 1.0f;
-		}
+		score = min((float)AdultCount / (float)max_adults, 1.0f);
 	}
 	score = 1.0f - score;
 	if (score > 0.0f)
@@ -1053,6 +1095,16 @@ uint32_t Abode::DoResourceRemoving(RESOURCE_TYPE type, uint32_t amount, GInterfa
 	return removed;
 }
 
+bool32_t IsAbodeAt(const MapCoords& coords)
+{
+	return GetAbodeAt(coords) != NULL;
+}
+
+Object* GetAbodeAt(const MapCoords& coords)
+{
+	return coords.FindType(OBJECT_TYPE_ABODE, NULL);
+}
+
 PlannedMultiMapFixed* Abode::ConvertToPlanned()
 {
 	PlannedAbode* result = PlannedAbode::Create(this);
@@ -1082,20 +1134,20 @@ void PlannedAbode::Init(Town* town_)
 PlannedAbode* PlannedAbode::CreateNoInit(const MapCoords& coords, const GAbodeInfo* info, Town* town, float y_angle,
                                          float scale)
 {
-	return new (ABODE_FILE, ABODE_LINE(1359)) PlannedAbode(coords, info, town, y_angle, scale);
+	return NEW(1359) PlannedAbode(coords, info, town, y_angle, scale);
 }
 
 PlannedAbode* PlannedAbode::Create(const MapCoords& coords, const GAbodeInfo* info, Town* town, float y_angle,
                                    float scale)
 {
-	PlannedAbode* abode = new (ABODE_FILE, ABODE_LINE(1367)) PlannedAbode(coords, info, town, y_angle, scale);
+	PlannedAbode* abode = NEW(1367) PlannedAbode(coords, info, town, y_angle, scale);
 	abode->Init(town);
 	return abode;
 }
 
 PlannedAbode* PlannedAbode::Create(Abode* abode)
 {
-	PlannedAbode* planned = new (ABODE_FILE, ABODE_LINE(1376)) PlannedAbode(abode);
+	PlannedAbode* planned = NEW(1376) PlannedAbode(abode);
 	planned->FootpathLink = abode->FootpathLink;
 	abode->FootpathLink = NULL;
 	planned->Init(abode->GetTown());
@@ -1116,19 +1168,9 @@ GAbodeInfo* PlannedAbode::GetInfo()
 	return (GAbodeInfo*)info.Get();
 }
 
-Town* PlannedAbode::GetTown()
+void PlannedAbode::SetPlannedScale(float scale_)
 {
-	return town.Get();
-}
-
-uint32_t PlannedAbode::GetSaveType()
-{
-	return GAME_THING_TYPE_PLANNED_ABODE;
-}
-
-char* PlannedAbode::GetDebugText()
-{
-	return "Planned Abode";
+	scale = scale_;
 }
 
 bool32_t PlannedAbode::IsAbodeTypeInMask(int abode_type_mask)
@@ -1167,8 +1209,9 @@ MultiMapFixed* PlannedAbode::CreatePlannedNoFixedCheck(float food)
 
 uint32_t PlannedAbode::IsOkToBuild()
 {
+	float       yAngle = YAngle;
 	GAbodeInfo* info = GetInfo();
-	return Pos.IsSuitableForFixed(info->GetMesh(), YAngle, GetScale() * 1.25);
+	return Pos.IsSuitableForPlannedFixed(info->GetMesh(), yAngle, GetScale() * 1.25);
 }
 
 bool32_t PlannedAbode::Save(GameOSFile& file)
@@ -1194,22 +1237,12 @@ bool32_t PlannedAbode::Load(GameOSFile& file)
 Windmill* Windmill::Create(const MapCoords& coords, const GAbodeInfo* info, Town* town, float y_angle, float scale,
                            float food, int wood)
 {
-	Windmill* windmill = new (ABODE_FILE, ABODE_LINE(1476)) Windmill(coords, info, town, y_angle, scale, food, wood);
+	Windmill* windmill = NEW(1476) Windmill(coords, info, town, y_angle, scale, food, wood);
 	if (windmill != NULL)
 	{
 		windmill->CallVirtualFunctionsForCreation(coords);
 	}
 	return windmill;
-}
-
-uint32_t Windmill::GetSaveType()
-{
-	return GAME_THING_TYPE_WINDMILL;
-}
-
-char* Windmill::GetDebugText()
-{
-	return "Windmill:";
 }
 
 void Windmill::CallVirtualFunctionsForCreation(const MapCoords& coords)
@@ -1224,7 +1257,7 @@ void Windmill::CallVirtualFunctionsForCreation(const MapCoords& coords)
 void Windmill::Open()
 {
 	Sails = LH3DObject::Create(LH3DObject::STATIC);
-	Sails->SetMesh(LH3DMesh::GetPackedMesh(WindmillSailsMesh), NULL, NULL);
+	Sails->SetMesh(LH3DMesh::GetPackedMesh(MSH_B_GREK_SAIL), NULL, NULL);
 	Sails->SetDynamicLighting(true);
 }
 
@@ -1240,7 +1273,7 @@ void Windmill::Close()
 void Windmill::PreDraw()
 {
 	float time = (int)LH3DTech::g_game_time_inc;
-	float step = fabs(cos(WindPhase)) * 0.1 + time * (1.0f / 444.0f);
+	float step = fabs(cos(WindPhase)) * 0.1f + time * (1.0f / 444.0f);
 	SailsAngle -= step;
 	WindPhase += time * (1.0f / 1332.0f);
 	while (WindPhase > 2.0f * (float)M_PI)
@@ -1251,7 +1284,28 @@ void Windmill::PreDraw()
 
 const char* GAbodeInfo::GetDescription()
 {
+	float unused = MetresPerMapCell * MillisecondsPerSecond;
 	return description;
+}
+
+int GAbodeInfo::GetInfoFromText(char* text)
+{
+	for (uint32_t tribe = 0; tribe < TRIBE_TYPE_LAST; tribe++)
+	{
+		char*  tribeText = GTribeInfo::GetTribeTextArray()[GTribeInfo::GetInfo()[tribe].type];
+		size_t length = strlen(tribeText);
+		if (strnicmp(text, tribeText, length) == 0 && text[length] == '_')
+		{
+			for (uint32_t number = 0; number < ABODE_NUMBER_LAST; number++)
+			{
+				if (stricmp(&text[length + 1], GetInfo()[tribe * ABODE_NUMBER_LAST + number].GetDescription()) == 0)
+				{
+					return tribe * ABODE_NUMBER_LAST + number;
+				}
+			}
+		}
+	}
+	return -1;
 }
 
 GAbodeInfo* GAbodeInfo::Find(TRIBE_TYPE tribe_type, ABODE_NUMBER abode_number)
@@ -1311,6 +1365,11 @@ uint32_t Abode::SaveObject(LHOSFile& file, const MapCoords* coords)
 	return saved;
 }
 
+bool32_t Abode::Destroyed()
+{
+	return true;
+}
+
 float Abode::ReduceLife(float value, GPlayer* player)
 {
 	float    oldLife = GetLife();
@@ -1350,11 +1409,6 @@ float Abode::ReduceLife(float value, GPlayer* player)
 		}
 	}
 	return life;
-}
-
-int Abode::Destroyed()
-{
-	return 1;
 }
 
 float Abode::IncreaseLife(float value)
@@ -1400,6 +1454,16 @@ void Abode::ArriveHome()
 void Abode::LeaveHome()
 {
 	--PresentAtHome;
+}
+
+bool32_t Abode::GetNearestWaterPos(MapCoords& coords)
+{
+	if (HasDrinkingWater)
+	{
+		coords = DrinkingWater;
+		return true;
+	}
+	return false;
 }
 
 bool32_t Abode::IsCivic()
@@ -1470,6 +1534,13 @@ bool Abode::ChecksVerticesVObjects()
 
 static float AbodeFloatRand(float max);
 
+static inline void ScalePoint(LHPoint& result, const LHPoint& point, float scale)
+{
+	result.x = point.x * scale;
+	result.y = point.y * scale;
+	result.z = point.z * scale;
+}
+
 void Abode::ReactToPhysicsImpact(PhysicsObject* physics, bool transferred_damage)
 {
 	PhysicsObject* hitter = physics->WhoHitMe;
@@ -1488,10 +1559,18 @@ void Abode::ReactToPhysicsImpact(PhysicsObject* physics, bool transferred_damage
 	{
 		return;
 	}
-	float vx = hitter->Physics.Velocity.x;
-	float vy = hitter->Physics.Velocity.y;
-	float vz = hitter->Physics.Velocity.z;
-	float impact = (float)sqrt(vz * vz + vy * vy + vx * vx) * hitter->Physics.Mass;
+#ifdef VERSION_BW1WCI
+	if (Flags & GAME_THING_WITH_POS_FLAG_INDESTRUCTIBLE)
+	{
+		return;
+	}
+#endif
+	bool32_t playSound = false;
+	long     sound[5];
+	float    vx = hitter->Physics.Velocity.x;
+	float    vy = hitter->Physics.Velocity.y;
+	float    vz = hitter->Physics.Velocity.z;
+	float    impact = (float)sqrt(vz * vz + vy * vy + vx * vx) * hitter->Physics.Mass;
 	if (impact > ABODE_DAMAGING_IMPACT)
 	{
 		if (IsBuilt())
@@ -1502,9 +1581,9 @@ void Abode::ReactToPhysicsImpact(PhysicsObject* physics, bool transferred_damage
 				if (built >= 0.2f && built != 1.0f)
 				{
 					delete DestructionMesh;
-					DestructionMesh = new (ABODE_FILE, ABODE_LINE(1912)) FragMesh(Game3dObject);
+					DestructionMesh = NEW(1912) FragMesh(Game3dObject);
 				}
-				else if (DestructionMesh->LastHitter == (uint32_t)hitterObject)
+				else if (DestructionMesh->LastHitter == hitterObject)
 				{
 					if (impact > ABODE_LINKING_IMPACT && physics->object == this)
 					{
@@ -1514,14 +1593,15 @@ void Abode::ReactToPhysicsImpact(PhysicsObject* physics, bool transferred_damage
 				}
 				else
 				{
-					DestructionMesh->LastHitter = (uint32_t)hitterObject;
+					DestructionMesh->LastHitter = hitterObject;
 				}
 			}
 			else
 			{
-				DestructionMesh = new (ABODE_FILE, ABODE_LINE(1917)) FragMesh(Game3dObject);
+				DestructionMesh = NEW(1917) FragMesh(Game3dObject);
 			}
-			LHPoint velocity = hitter->Physics.Velocity * 0.3f;
+			LHPoint velocity;
+			ScalePoint(velocity, hitter->Physics.Velocity, 0.3f);
 			LHPoint pos = hitter->Physics.Matrix.GetPos();
 			if (transferred_damage)
 			{
@@ -1551,39 +1631,39 @@ void Abode::ReactToPhysicsImpact(PhysicsObject* physics, bool transferred_damage
 #if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 		SmashedByCreature = false;
 #endif
-		return;
 	}
-
-	long sound[5];
-	if (impact > ABODE_MEDIUM_IMPACT_SOUND)
+	else if (impact > ABODE_MEDIUM_IMPACT_SOUND)
 	{
 		sound[0] = IMPACT_SOUND_LEVEL_MEDIUM;
+		sound[2] = IMPACT_SOUND_HITTER_STONE;
+		sound[3] = IMPACT_SOUND_TARGET_GROUND;
+		playSound = true;
 	}
 	else if (impact > ABODE_LIGHT_IMPACT_SOUND)
 	{
 		sound[0] = IMPACT_SOUND_LEVEL_LIGHT;
+		sound[2] = IMPACT_SOUND_HITTER_STONE;
+		sound[3] = IMPACT_SOUND_TARGET_GROUND;
+		playSound = true;
 	}
-	else
+	if (playSound)
 	{
-		return;
-	}
-	sound[2] = IMPACT_SOUND_HITTER_STONE;
-	sound[3] = IMPACT_SOUND_TARGET_GROUND;
-	LHPoint pos;
-	pos = Pos.GetLHPoint();
-	if (GGame::g_game->GetCamera() != NULL)
-	{
-		float distance = GGame::g_game->GetCamera()->GetDistance(pos);
-		sound[1] = 0;
-		sound[4] = IMPACT_SOUND_EVENT_COLLISION;
-		GGlobal::Global.audio->SamplePlayAnimEffect(
-			this, distance, sound, 0, GGlobal::Global.audio->GetBank(AUDIO_SFX_BANK_TYPE_EDITOR), 0, 0.0f, 0.0f);
+		LHPoint pos;
+		pos = Pos.GetLHPoint();
+		if (GGame::g_game->GetCamera() != NULL)
+		{
+			float distance = GGame::g_game->GetCamera()->GetDistance(pos);
+			sound[1] = 0;
+			sound[4] = IMPACT_SOUND_EVENT_COLLISION;
+			GGlobal::Global.audio->SamplePlayAnimEffect(
+				this, distance, sound, 0, GGlobal::Global.audio->GetBank(AUDIO_SFX_BANK_TYPE_EDITOR), 0, 0.0f, 0.0f);
+		}
 	}
 }
 
 static float AbodeFloatRand(float max)
 {
-	return GRand::GameFloatRand(max, ABODE_FILE, ABODE_LINE(1856));
+	return GAME_FLOAT_RAND(1856, max);
 }
 
 void Abode::ApplyEffectsDueToPhysicalDestruction(Object* object, GPlayer* player)
@@ -1601,7 +1681,7 @@ void Abode::ApplyEffectsDueToPhysicalDestruction(Object* object, GPlayer* player
 		if (DestructionMesh != NULL)
 		{
 			float remaining = DestructionMesh->FractionRemaining;
-			if (remaining < 0.4f)
+			if (remaining < DestroyBuildingGuidanceFraction)
 			{
 				GInterfaceStatus* status = GGame::g_game->MyInterfaceStatus();
 				if (player != NULL && player->IsMemberOfThisPlayer(status))
@@ -1626,10 +1706,12 @@ bool32_t Abode::CanBecomeAPhysicsObject()
 	return false;
 }
 
+#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 SCRIPT_OBJECT_TYPE Abode::GetScriptObjectType()
 {
 	return SCRIPT_OBJECT_TYPE_ABODE;
 }
+#endif
 
 uint32_t Abode::InterfaceValidToTap(GInterfaceStatus* status)
 {
@@ -1673,8 +1755,21 @@ uint32_t Abode::InterfaceTap(GInterfaceStatus* status)
 	return 1;
 }
 
+#if !defined(VERSION_BW1W120) && !defined(VERSION_BW1W130)
+SCRIPT_OBJECT_TYPE Abode::GetScriptObjectType()
+{
+	return SCRIPT_OBJECT_TYPE_ABODE;
+}
+#endif
+
 float Abode::GetDesireToBeRepaired()
 {
+#ifdef VERSION_BW1WCI
+	if (GetTown() == NULL)
+	{
+		return 0.0f;
+	}
+#endif
 	if (GetPercentRepaired() <= GetTown()->GetInfo()->RepairDesireThreshold &&
 	    ((GetInfo()->AbodeType & ABODE_TYPE_LIVING_QUARTERS) == 0 || villagers.count != 0))
 	{
@@ -1741,19 +1836,28 @@ bool32_t Abode::Load(GameOSFile& file)
 		file.ReadSafe(hasDestructionMesh);
 		if (hasDestructionMesh)
 		{
-			DestructionMesh =
-				new (ABODE_FILE, ABODE_LINE(2210)) FragMesh(file, LH3DMesh::GetPackedMesh(GetInfo()->GetMesh()));
+#ifdef VERSION_BW1WCI
+			if (IsFootball())
+			{
+				if (Football::Mesh == NULL)
+				{
+					uint32_t length;
+					LHFileLength(".\\data\\football.l3d", &length);
+					void* data = LH3DMem::Alloc(length);
+					LHLoadData(".\\data\\football.l3d", data, length, NULL);
+					Football::Mesh = LH3DMesh::Create(data, false);
+					LH3DMem::Free(data);
+				}
+				DestructionMesh = NEW(2210) FragMesh(file, Football::Mesh);
+			}
+			else
+			{
+				DestructionMesh = NEW(2213) FragMesh(file, LH3DMesh::GetPackedMesh(GetInfo()->GetMesh()));
+			}
+#else
+			DestructionMesh = NEW(2210) FragMesh(file, LH3DMesh::GetPackedMesh(GetInfo()->GetMesh()));
+#endif
 		}
-		return true;
-	}
-	return false;
-}
-
-bool32_t Abode::GetNearestWaterPos(MapCoords& coords)
-{
-	if (HasDrinkingWater)
-	{
-		coords = DrinkingWater;
 		return true;
 	}
 	return false;
@@ -1824,6 +1928,15 @@ bool32_t Abode::IsInteractable()
 	return GameThingWithPos::IsInteractable();
 }
 
+MapCoords Abode::GetResourcePos(RESOURCE_TYPE type, uint32_t index)
+{
+	if (type == RESOURCE_TYPE_WOOD && building_site != NULL)
+	{
+		return building_site->GetResourcePosAndYAngle(RESOURCE_TYPE_WOOD, 0, NULL);
+	}
+	return Pos;
+}
+
 bool32_t Abode::CanBeHiddenIn()
 {
 	return IsFunctional();
@@ -1840,14 +1953,23 @@ float Abode::GetInfluence()
 	return (GetNumAdultsInAbode() + ChildCount + 1.0f) * influence;
 }
 
+struct ArrivePos : public MapCoords
+{
+	ArrivePos(const LH3DMapCoords& other)
+	{
+		SetWholeX(other.WholeX());
+		SetWholeZ(other.WholeZ());
+		SetAltitude(other.altitude);
+	}
+};
+
 MapCoords Abode::GetPosOutside(float divisions, float min_dist, float rand_dist)
 {
-	MapCoords pos;
-	pos = GetArrivePos();
-	float angle = (GRand::GameFloatRand(2.0f * (float)M_PI / divisions, ABODE_FILE, ABODE_LINE(2378))) -
-	              2.0f * (float)M_PI / (divisions + divisions);
-	angle += GUtils::Get3DAngleFromXZ(Pos, pos);
-	float dist = (GRand::GameFloatRand(rand_dist, ABODE_FILE, ABODE_LINE(2379))) + min_dist;
+	ArrivePos pos(GetArrivePos());
+	float     angle =
+		((GAME_FLOAT_RAND(2378, 2.0f * (float)M_PI / divisions)) - 2.0f * (float)M_PI / (divisions + divisions)) +
+		GUtils::Get3DAngleFromXZ(Pos, pos);
+	float dist = (GAME_FLOAT_RAND(2379, rand_dist)) + min_dist;
 	pos += GUtils::GetPosFromAngle(angle, dist);
 	return pos;
 }

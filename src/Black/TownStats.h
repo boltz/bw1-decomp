@@ -10,7 +10,6 @@
 
 // Forward Declares
 
-struct BaseVftable;
 class Abode;
 class BuildingSite;
 class GPlayer;
@@ -32,7 +31,7 @@ public:
 	uint32_t NumPlannedCivicBuildings;
 	uint32_t NumPlannedWonders;
 	uint32_t NumWonderSites;
-	uint32_t TotalSpaceLeftInAbodes;
+	int      TotalSpaceLeftInAbodes;
 	int      MaxVillagersInAbodes;
 	uint32_t RecentDeaths;
 	uint32_t NumChildrenAdded;
@@ -72,6 +71,8 @@ public:
 	TownStats() { SetToZero(); }
 
 	// Non-virtual methods
+	// BW1W120 00749be0 BW1M119 010730b0
+	float GetAverageAbodeSize();
 
 	// BW1W120 inlined BW1M119 null
 	uint32_t GetVillagerSpaceLeftInAbodes() const { return VillagerSpaceLeftInAbodes; }

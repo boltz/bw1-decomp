@@ -14,6 +14,7 @@
 // Forward Declares
 
 class Base;
+class WorshipSite;
 class GDanceInfo;
 class GFootpath;
 class GFootpathLink;
@@ -117,6 +118,8 @@ public:
 	bool32_t HasDanceProperlyStarted();
 	// BW1W120 0050c440 BW1M119 012ac050
 	uint32_t GetGameTurnsActiveFor();
+	// BW1W120 inlined BW1M119 inlined
+	uint32_t GetDuration() const { return Duration; }
 	// BW1W120 0050c460 BW1M119 012abe30
 	GDanceInfo* GetInfo();
 	// BW1W120 0050c340 BW1M119 012ac220
@@ -132,6 +135,8 @@ public:
 	// BW1W120 0050c3d0 BW1M119 012ac0d0
 	Living* FindLiving(int(__cdecl* callback)(GameThingWithPos*, SCRIPT_OBJECT_TYPE, uint32_t), SCRIPT_OBJECT_TYPE type,
 	                   uint32_t subtype);
+	// BW1W120 0050c150 BW1M119 null
+	void ValidateDancers(WorshipSite* site);
 };
 
 #endif /* BW1_DECOMP_DANCE_INCLUDED_H */

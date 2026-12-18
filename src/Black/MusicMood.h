@@ -1,45 +1,35 @@
 #ifndef BW1_DECOMP_MUSIC_MOOD_INCLUDED_H
 #define BW1_DECOMP_MUSIC_MOOD_INCLUDED_H
 
-struct MusicEmotion
-{
-	float Mood;
-	float field_0x4;
-	void  Reset()
-	{
-		field_0x4 = 0.0f;
-		Mood = 0.0f;
-	}
-};
+#define MUSIC_MOOD_CD_PLAY_TO_POSITION 5100000
 
-struct MusicMoodPacket
-{
-	unsigned int field_0x0;
-	unsigned int field_0x4;
-	unsigned int field_0x8;
-	MusicEmotion Emotion;
-	// BW1W120 0054b910 BW1M119 0101b3a0
-	MusicMoodPacket();
-};
+struct MusicEmotion;
 
-class Archive;
+// BW1W120 00633ae0 BW1M119 01114840
+bool redbook_status(unsigned int device_id);
+// BW1W120 00633b30 BW1M119 011147d0
+unsigned int redbook_gettrack(unsigned int device_id);
+// BW1W120 00633b60 BW1M119 01114720
+bool redbook_play(unsigned int device_id, int track);
+// BW1W120 00633bd0 BW1M119 011146c0
+bool redbook_stop(unsigned int device_id);
+// BW1W120 00633bf0 BW1M119 01114650
+unsigned int redbook_numtracks(unsigned int device_id);
 
-class MusicMoodController
+struct MusicMood
 {
-public:
-	// Descriptive name for the CreatureMusicMood option.
-	// BW1W120 00d06438
-	static unsigned int CreatureMusicMoodEnabled;
-	// BW1W120 00634040 BW1M119 011142a0
-	static void Close();
-	// BW1W120 00633ef0 BW1M119 01090dc0
-	static void UpdateOnGameTurn(float delta_time, bool reset);
-	// BW1W120 00634370 BW1M119 01113bf0
-	static MusicEmotion* GetCurrentMusicEmotion();
-	// BW1W120 00634230 BW1M119 01113d80
-	static void WriteDatabase(Archive* archive);
-	// BW1W120 006340e0 BW1M119 01113ef0
-	static void ReadDatabase(Archive* archive, bool local_player);
+	unsigned long MusicID;
+	unsigned long LastPlayed;
+	int           NumTracks;
+	MusicEmotion* Emotions;
+	MusicMood*    Next;
+
+	// BW1W120 00633df0 BW1M119 null
+	MusicMood();
+	// BW1W120 00633de0 BW1M119 null
+	~MusicMood();
+	// BW1W120 00633d50 BW1M119 null
+	void SetNumTracks(int num_tracks);
 };
 
 #endif /* BW1_DECOMP_MUSIC_MOOD_INCLUDED_H */

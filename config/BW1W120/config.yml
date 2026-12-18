@@ -7,38 +7,151 @@ splits: config/BW1W120/splits.txt
 generate_imports: true
 
 block_relocations:
-# A 0x009C009B in .data that reads as a pointer into the import lookup tables.
-  - source: 0x00C3107C
-# Text in Creature3D.cpp's .data that reads as code addresses: "tic" of PhysicalActionNames' "StartStatic" and
-# "l3d" of "Data\eyelid.l3d".
-  - source: 0x009D077C
-  - source: 0x009D1148
 # Abode::CallVirtualFunctionsForCreation's workshop smoke colour 0x808080 is an immediate, like SetupColourPicker's.
   - source: 0x00403267
+# 0x800000 (a flag, and the float bits of 1.0e-38) and deflate's 0x800020/0x800080 configuration words read as
+# addresses inside ComputeFlags (LH3DIsland).
+  - source: 0x004035C4
+  - source: 0x0054452D
+  - source: 0x0054453B
+  - source: 0x00544568
+  - source: 0x00574070
+  - source: 0x00577151
+  - source: 0x0061AE7C
+  - source: 0x006201C8
+  - source: 0x00762AD4
+  - source: 0x008185F6
+  - source: 0x00818611
+  - source: 0x008187AD
+  - source: 0x00836298
+  - source: 0x0083629E
+  - source: 0x0083DB09
+  - source: 0x0083DB15
+  - source: 0x008A26AC
+  - source: 0x008A26ED
+  - source: 0x0099F8FC
+  - source: 0x0099F910
+  - source: 0x00C392C0
+  - source: 0x00C3C640
+  - source: 0x00C3C644
+  - source: 0x00C3C648
+  - source: 0x00C3C64C
+  - source: 0x00FC075C
+# SetupBox's IME candidate list control ID 0x85b680 is an immediate, not a pointer into
+# LH3DPrimitive::DrawInShadowTnL.
+  - source: 0x00408133
+  - source: 0x004087FD
+  - source: 0x0040C26D
+  - source: 0x0040C2FE
+  - source: 0x0040CD4B
+
+  - source: 0x0086BC60
+# SetupColourPicker's grey colour 0x808080 is an immediate, not a pointer into LH3DPrimitive::ComputeBoundingBox.
+  - source: 0x00410B14
 # CitadelHeart::DrawCreaturePen's sprite colour 0xc18119 is an immediate, not a pointer into g_scriptFunctionTable.
   - source: 0x00466A04
+# Config::ProcessOneGameTurn's LH3DMapCoords(2193.0f, 2359.0f) folds to the 16.16 immediates 0xdb4ccc and 0xebe666,
+# not pointers into GVillagerInfo::InfoList and g_list.
+  - source: 0x0046B343
+  - source: 0x0046B34B
+# GGame::Init's RAND_SEED 0x88f89f is an immediate, not a pointer into the GameSpy SDK's code.
+  - source: 0x0054F4B0
+# GatheringInterface: player colour 0xafefff and special user IDs 9999998..10000015 are immediates.
+  - source: 0x00573F19
+  - source: 0x00573F21
+  - source: 0x00573FCF
+  - source: 0x00574398
+# HelpDude::Draw's evil smoke tint 0x7F1F1F is an immediate, not a pointer into LHDraw::ScaledSprite24.
+  - source: 0x005C0C26
+# LoadBMPSymbol's BitBlt raster operation SRCCOPY 0xcc0020 is an immediate, not a pointer into DanceShapePoints.
+  - source: 0x005DE54D
+
+# pingdraw's colour arithmetic subtracts 0x600000, an immediate, not a pointer into LandscapeVortex::Save.
+  - source: 0x0061A8DF
+# D2A_IncomingChatString's local-player chat colour 0xc8c8c8 is an immediate, not a pointer into CreatureDesireSourceTable.
+  - source: 0x00620157
+# start_system's low resolution texture threshold 13000000 is an immediate.
+  - source: 0x00643039
+# start_system's OBJECT_HEAP_SIZE 0xc00000 is an immediate, not a pointer into PlayerSubStateTableEntry::SubStateTable.
+  - source: 0x00643147
+# SecretCreature's TIMER_VALUE_KEY 0x00440041004E0044 is a pair of immediates, not pointers into code.
+  - source: 0x00711A63
+  - source: 0x00711A69
+# build_inv_sqrt_table's mantissa mask 0x7fe000 is an immediate, not a pointer into PhysOb::UpdateForces.
+  - source: 0x0074F5EF
+  - source: 0x0074F5FA
 # WS_OVERLAPPEDWINDOW immediates, not pointers into GGlobal::Global.
   - source: 0x007DBAD7
   - source: 0x007DBB1D
   - source: 0x007DCA45
   - source: 0x007DDDA9
-# SetupColourPicker's grey colour 0x808080 is an immediate, not a pointer into LH3DPrimitive::ComputeBoundingBox.
-  - source: 0x00410B14
-# The country code "DEC\0" in getqloc's locale tables reads as 0x00434544, inside LoadIt<GFurnitureInfo>.
-  - source: 0x00C30B04
+# LHScreen::ResetDisplay's DEVMODE field mask 0x580000 is an immediate, not a pointer into GJBaseUtils.cpp's code.
+  - source: 0x007DD075
+  - source: 0x007DD0AD
+# LH3DObject::Create's frozen colour 0x6090ff is an immediate, not a pointer into MobileStatic.
+  - source: 0x0080B652
+# Packed RGB immediates used by EclairagePublic::DrawAllFinal.
+  - source: 0x0082361E
+  - source: 0x00823640
+# SmokyStuff::Process's smoke colours 0x68503d and 0x808080 are immediates, not pointers into
+# UR_Articulate::ModifyAtomCollection and LH3DPrimitive::ComputeBoundingBox.
+  - source: 0x00823FF1
+  - source: 0x00824012
+# The citadel textures' DDSCAPS flags 0x401808 (Save/LoadTextureCitadel) are an immediate, not a pointer into
+# GameThing::RemoveDance.
+  - source: 0x0082A959
+  - source: 0x0082ABE8
+# LH3DTexture::CreateBufferSurcfaces's surface caps 0x401808 are an immediate, not a pointer into
+# GameThing::RemoveDance.
+  - source: 0x00839745
+# LH3DLandscape::ProcessTextureInBackground's surface caps 0x401808 are an immediate, not a pointer into GameThing::RemoveDance.
+  - source: 0x0087214F
+# libjpeg rgb_ycc_start's CBCR_OFFSET + ONE_HALF-1 (0x807fff) is an immediate, not a pointer into LH3DPrimitive::ComputeBoundingBox.
+  - source: 0x0089EBB8
+# GDebug::ObjectTypeNames' "dry\0" and "Pot\0" and GDebug::AnimalTypeNames' "Pig\0" read as addresses
+# inside .text.
+  - source: 0x008D7620
+  - source: 0x008D77DC
+  - source: 0x008D7F9C
+# String tails ("Pot\0", "Pit\0", " %s\0"), credit names in wide characters, MPFEData::TeamColors' grey and
+# the puzzle game's character grids read as addresses inside library code.
+  - source: 0x00900A38
+  - source: 0x0093AA5C
+  - source: 0x0093AA80
+  - source: 0x00BF456C
+# libcpmt's wlocale.obj relocates nothing here: its bytes only read as an address.
+  - source: 0x0099F5E0
+# The import descriptors, lookup tables and hint/name table, and the export directory, hold RVAs
+# and names that read as addresses.
+  - source: 0x009BF6E8
+    end: 0x009BF88C
+  - source: 0x009BF8A0
+    end: 0x009C0248
+  - source: 0x009C0248
+    end: 0x009C51E0
+  - source: 0x009C51E0
+    end: 0x009C5563
 # GInfoFileTable::InfoFiles entries ending in "txt\0" read as 0x00747874, inside Town::ProcessTownEmergency.
   - source: 0x009CB6CC
   - source: 0x009CB730
   - source: 0x009CB794
   - source: 0x009CB7F8
   - source: 0x009CB864
-# The script keyword "..._DEPTH" ends in "PTH\0", which reads as 0x00485450, inside LH3DCreature::StateSwitch.
-  - source: 0x00C34C5C
-# GatheringInterface: player colour 0xafefff and special user IDs 9999998..10000015 are immediates.
-  - source: 0x00573F19
-  - source: 0x00573F21
-  - source: 0x00573FCF
-  - source: 0x00574398
+# BWGameSpy's L"Username already in use." and MPFEMessageObject's type descriptor name contain
+# words that read as code addresses; they are text, not pointers.
+  - source: 0x009CD8AC
+  - source: 0x009CD8B0
+  - source: 0x009CD8B8
+  - source: 0x009CD8BC
+  - source: 0x009CD8FC
+
+# Text in Creature3D.cpp's .data that reads as code addresses: "tic" of PhysicalActionNames' "StartStatic" and
+# "l3d" of "Data\eyelid.l3d".
+  - source: 0x009D077C
+  - source: 0x009D1148
+# ExplorationRegionTypeInfo::Table's "Citadel" ends in "del\0", which reads as 0x006C6564, inside
+# TemplateIntegerArrayProperty<AddSubCollectionsToAtom>::GetAsString.
+  - source: 0x00BDF61C
 # UTF-16 text ("Pl", "pl", "tl", "dl") reads as 0x006C00xx, inside PSysProperties'
 # static ModifierCreate_UR_Trail; these words are not pointers.
   - source: 0x00BE8E40
@@ -47,9 +160,10 @@ block_relocations:
   - source: 0x00BEF0D8
   - source: 0x00C27BB4
   - source: 0x00C28048
-# Import-name bytes "\0\0l\0" read as 0x006C0000, inside the static
-# ModifierCreate_UR_CreatureSpellCompassion.
-  - source: 0x009C1038
+# GameInfo's SeasonStartDay entries 79 and 171 read as 0x00AB004F, inside AttributeAbodeType::ValueNames.
+  - source: 0x00BEC960
+# Noise::PermTable's permutation values 0x5c, 0x64, 0xf5, 0x00 read as an address inside NewCols.
+  - source: 0x00BEFEB0
 # Script strings whose tails read as .text addresses ("TON\0" ending IS_SKELETON reads as
 # 0x004E4F54): ScriptFind's "Not implemented", the command names after g_scriptFunctionTable
 # and ScriptGFX's model paths.
@@ -65,161 +179,435 @@ block_relocations:
   - source: 0x00C20310
   - source: 0x00C20530
 
-# BWGameSpy's L"Username already in use." and MPFEMessageObject's type descriptor name contain
-# words that read as code addresses; they are text, not pointers.
-  - source: 0x009CD8AC
-  - source: 0x009CD8B0
-  - source: 0x009CD8B8
-  - source: 0x009CD8FC
-
+# Utils' arctangent and sigmoid tables hold 16-bit and float values that read as addresses.
+  - source: 0x00C2307C
+    end: 0x00C23328
 # mbctype's code page table holds 0x005BA2E8, which reads as an address inside HelpDude::UpdateHoverZ.
   - source: 0x00C302DC
-# HelpDude::Draw's evil smoke tint 0x7F1F1F is an immediate, not a pointer into LHDraw::ScaledSprite24.
-  - source: 0x005C0C26
-
-# 0x800000 (a flag, and the float bits of 1.0e-38) and deflate's 0x800020/0x800080 configuration words read as
-# addresses inside ComputeFlags (LH3DIsland).
-  - source: 0x004035C4
-  - source: 0x008185F6
-  - source: 0x00818611
-  - source: 0x008187AD
-  - source: 0x008A26AC
-  - source: 0x008A26ED
-  - source: 0x0099F8FC
-  - source: 0x0099F910
-  - source: 0x00C392C0
-  - source: 0x00C3C640
-  - source: 0x00C3C644
-  - source: 0x00C3C648
-  - source: 0x00C3C64C
-  - source: 0x00FC075C
+# The country code "DEC\0" in getqloc's locale tables reads as 0x00434544, inside LoadIt<GFurnitureInfo>.
+  - source: 0x00C30B04
+# LHSystem's IntArcTan2_2048 table holds 16-bit values whose pairs read as code addresses.
+  - source: 0x00C30F74
+    end: 0x00C31176
+# The script keyword "..._DEPTH" ends in "PTH\0", which reads as 0x00485450, inside LH3DCreature::StateSwitch.
+  - source: 0x00C34C5C
 # MeshLodInfo's triangle tables (LH3DIsland) hold pairs of vertex indices that read as code addresses.
   - source: 0x00C37230
     end: 0x00C37BF0
-# SetupBox's IME candidate list control ID 0x85b680 is an immediate, not a pointer into
-# LH3DPrimitive::DrawInShadowTnL.
-  - source: 0x00408133
-  - source: 0x004087FD
-  - source: 0x0040C26D
-  - source: 0x0040C2FE
-  - source: 0x0040CD4B
+# LHSelfMod's code templates: bit masks and instruction bytes that read as addresses.
+  - source: 0x00FC1034
+  - source: 0x00FC1080
+  - source: 0x00FC10B4
+  - source: 0x00FC10D4
+  - source: 0x00FC10F8
+  - source: 0x00FC1100
+  - source: 0x00FC1108
+  - source: 0x00FC16C0
 add_relocations:
-# LH3DRender's tilling helpers: the stage's D3DTSS_ADDRESS cache entry (dtk leaves the displacement unrelocated).
-  - source: 0x0082FEE3
+# Game code calls strnicmp by its old name (OLDNAMES maps it onto _strnicmp): libcmt's strnicmp comes in
+# only through its own members, 209th of its first pass.
+  - source: 0x00405AAC
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x0042AB3A
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x0042ABCD
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x0043E14E
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x005F33D4
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x005F33F2
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x005F3462
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x005F3490
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x005F3501
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x005F352B
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x005F375A
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x005F3789
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x005F3915
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x005F393A
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x0062DE03
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x0063D937
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x00663C08
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x00717ADA
+    type: x86_rel32
+    target: '_strnicmp'
+  - source: 0x00751A1C
+    type: x86_rel32
+    target: '_strnicmp'
+# Abode and AnimatedStatic call stricmp by its old name (OLDNAMES maps it onto _stricmp): libcmt's
+# stricmp comes in after Balance's getenv, so Balance made the first direct call.
+  - source: 0x00405AD1
+    type: x86_rel32
+    target: '_stricmp'
+  - source: 0x00422618
+    type: x86_rel32
+    target: '_stricmp'
+# GAbodeInfo::GetInfoFromText compares against GTribeInfo::Infos one past its last entry.
+  - source: 0x00405AFC
     type: x86_abs32
-    target: '?g_texture_stage_state@LH3DRender@@2PAY0BAA@IA'
+    target: '?Infos@GTribeInfo@@2PAV1@A'
+    addend: 0x10C
+# GAbodeInfo::Find compares against AbodeInfos' tribe_type field one past the end.
+  - source: 0x00405B61
+    type: x86_abs32
+    target: '?AbodeInfos@GAbodeInfo@@2PAV1@A'
+    addend: 0x10730
+  - source: 0x00409600
+    type: x86_abs32
+    target: '?ShadowColour@SetupThing@@2ULH3DColor@@A'
+  - source: 0x00409644
+    type: x86_abs32
+    target: '?SelectedColour@SetupThing@@2ULH3DColor@@A'
+  - source: 0x00409677
+    type: x86_abs32
+    target: '?ShadowColour@SetupThing@@2ULH3DColor@@A'
+  - source: 0x004096A4
+    type: x86_abs32
+    target: '?SelectedColour@SetupThing@@2ULH3DColor@@A'
+  - source: 0x00409784
+    type: x86_abs32
+    target: '?Draw@SetupStaticText@@UAEX_N0@Z'
+    addend: 0x178
+  - source: 0x00409788
+    type: x86_abs32
+    target: '?Draw@SetupStaticText@@UAEX_N0@Z'
+    addend: 0x286
+  - source: 0x0040978C
+    type: x86_abs32
+    target: '?Draw@SetupStaticText@@UAEX_N0@Z'
+    addend: 0x244
+  - source: 0x00409790
+    type: x86_abs32
+    target: '?Draw@SetupStaticText@@UAEX_N0@Z'
+    addend: 0x1BB
+  - source: 0x00409794
+    type: x86_abs32
+    target: '?Draw@SetupStaticText@@UAEX_N0@Z'
+    addend: 0x1BB
+# Animal.cpp's GAnimalStateTableInfo::Infos destructor loop starts from the end of the array, the end of the unit's .bss.
+  - source: 0x00416E57
+    type: x86_abs32
+    target: '?Infos@GAnimalStateTableInfo@@2PAV1@A'
+    addend: 0x2618
+# Animal.cpp's CallSaveStateFunction and CallLoadStateFunction: the lea of the state's SaveState and LoadState
+# member pointers in Animal::StateTable (dtk leaves the displacement unrelocated).
+  - source: 0x0041B9CA
+    type: x86_abs32
+    target: '?StateTable@Animal@@2PAUAnimalStateTableEntry@@A'
     addend: 0x30
-  - source: 0x0082FF1C
+  - source: 0x0041BA3A
     type: x86_abs32
-    target: '?g_texture_stage_state@LH3DRender@@2PAY0BAA@IA'
-    addend: 0x30
-  - source: 0x0082FF5C
-    type: x86_abs32
-    target: '?g_texture_stage_state@LH3DRender@@2PAY0BAA@IA'
-    addend: 0x30
-# LH3DTech's front-facing tests: the triangle's g_cache_t_points entries (dtk leaves the lea displacement
-# unrelocated).
-  - source: 0x0081A9CC
-    type: x86_abs32
-    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
-  - source: 0x0081A9D2
-    type: x86_abs32
-    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
-  - source: 0x0081A9E9
-    type: x86_abs32
-    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
-  - source: 0x0081AA3E
-    type: x86_abs32
-    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
-  - source: 0x0081AA44
-    type: x86_abs32
-    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
-  - source: 0x0081AA5B
-    type: x86_abs32
-    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
-  - source: 0x0081BF09
-    type: x86_abs32
-    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
-  - source: 0x0081BF18
-    type: x86_abs32
-    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
-  - source: 0x0081BF27
-    type: x86_abs32
-    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
-  - source: 0x0081C4D1
-    type: x86_abs32
-    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
-  - source: 0x0081C4E0
-    type: x86_abs32
-    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
-  - source: 0x0081C4EF
-    type: x86_abs32
-    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
-  - source: 0x0081CBD2
-    type: x86_abs32
-    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
-  - source: 0x0081CBE1
-    type: x86_abs32
-    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
-  - source: 0x0081CBF0
-    type: x86_abs32
-    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
-# LH3DRender::Close2TexStuff and ResetAllState: loop bounds one past the end of an array.
-  - source: 0x0082C675
-    type: x86_abs32
-    target: '?g_stateblock2tex@LH3DRender@@2PAULH3DStateBlock2Tex@@A'
+    target: '?StateTable@Animal@@2PAUAnimalStateTableEntry@@A'
     addend: 0x40
-  - source: 0x0082C9A3
+# Artifact.cpp's TownArtifact::SetVillagerActivity: the lea of the dance info in GDanceInfo::Infos (dtk leaves the
+# displacement unrelocated).
+  - source: 0x004264C9
     type: x86_abs32
-    target: '?g_original_render_states@@3PAIA'
-    addend: 0x400
-# LH3DRender::FinishFrame: loop bounds one past the end of an array (dtk reads them as the next symbol).
-  - source: 0x0082F5C9
+    target: '?Infos@GDanceInfo@@2PAV1@A'
+# audiotag.cpp's AudioTag::Parse: the end-of-array compares of the HelpDude::AnimNames and
+# EmotionNames name searches (one past the end, which dtk resolves to the next symbol).
+  - source: 0x0042AB4F
     type: x86_abs32
-    target: '?g_list_vertex@BackgroundBox@@2PAUVertex3D@@A'
-    addend: 0x88
-  - source: 0x0082F64C
+    target: '?AnimNames@HelpDude@@2PAPBDA'
+    addend: 0x140
+  - source: 0x0042ABE2
     type: x86_abs32
-    target: '?g_list_vertex@BackgroundBox@@2PAUVertex3D@@A'
-    addend: 0x88
-  - source: 0x0082F770
+    target: '?EmotionNames@HelpDude@@2PAPBDA'
+    addend: 0x20
+# Balance: the info-array loops compare against each array's one-past-end, not the next unit's data.
+  - source: 0x0042B456
     type: x86_abs32
-    target: '?cache@FontCache@@2PAUCacheEntry@@A'
-    addend: 0x4000
-  - source: 0x0082F7B1
+    target: '?Infos@GMagicInfo@@2PAPAV1@A'
+    addend: 0xA8
+  - source: 0x0042C24E
     type: x86_abs32
-    target: '?page@FontCache@@2PAUCachePage@@A'
-    addend: 0x4B9
+    target: '?Infos@GMagicInfo@@2PAPAV1@A'
+    addend: 0xA8
+  - source: 0x0042C288
+    type: x86_abs32
+    target: '?Infos@GMagicEffectInfo@@2PAV1@A'
+    addend: 0x2E98
+  - source: 0x0042C2A7
+    type: x86_abs32
+    target: '?Infos@GSpellSeedInfo@@2PAV1@A'
+    addend: 0x2EE0
+  - source: 0x0042C30A
+    type: x86_abs32
+    target: '?Infos@GMagicEffectInfo@@2PAV1@A'
+    addend: 0x2E98
+  - source: 0x0042C362
+    type: x86_abs32
+    target: '?Infos@GSpellSeedInfo@@2PAV1@A'
+    addend: 0x2EE0
+  - source: 0x0042C3CA
+    type: x86_abs32
+    target: '?Infos@GAnimalInfo@@2PAV1@A'
+    addend: 0x56B4
+  - source: 0x0042C3EF
+    type: x86_abs32
+    target: '?Infos@GAnimalInfo@@2PAV1@A'
+    addend: 0x56B4
+  - source: 0x0042C40E
+    type: x86_abs32
+    target: '?Infos@CreatureInfo@@2PAV1@A'
+    addend: 0x3CD4
+  - source: 0x0042C471
+    type: x86_abs32
+    target: '?Infos@CreatureInfo@@2PAV1@A'
+    addend: 0x3CD4
+  - source: 0x0042C4C7
+    type: x86_abs32
+    target: '?Infos@DifferentCreatureInfo@@2PAV1@A'
+    addend: 0x72C
+  - source: 0x0042C4F1
+    type: x86_abs32
+    target: '?Infos@DifferentCreatureInfo@@2PAV1@A'
+    addend: 0x72C
+  - source: 0x0042C522
+    type: x86_abs32
+    target: '?InitialIncreaseTime@CreatureDesireForType@@2PAV1@A'
+    addend: 0xD20
+  - source: 0x0042C541
+    type: x86_abs32
+    target: '?Infos@CreatureDevelopmentPhaseEntry@@2PAV1@A'
+    addend: 0x738
+  - source: 0x0042C5A2
+    type: x86_abs32
+    target: '?InitialIncreaseTime@CreatureDesireForType@@2PAV1@A'
+    addend: 0xD20
+  - source: 0x0042C5FA
+    type: x86_abs32
+    target: '?Infos@CreatureDevelopmentPhaseEntry@@2PAV1@A'
+    addend: 0x738
+  - source: 0x0042C660
+    type: x86_abs32
+    target: '?Infos@CreatureDevelopmentDurationEntry@@2PAV1@A'
+    addend: 0x4C8
+  - source: 0x0042C682
+    type: x86_abs32
+    target: '?Infos@CreatureDevelopmentDurationEntry@@2PAV1@A'
+    addend: 0x4C8
+  - source: 0x0042C6F2
+    type: x86_abs32
+    target: '?Infos@GCitadelInfo@@2PAV1@A'
+    addend: 0x54
+  - source: 0x0042C74A
+    type: x86_abs32
+    target: '?Infos@GCitadelHeartInfo@@2PAV1@A'
+    addend: 0x158
+  - source: 0x0042C786
+    type: x86_abs32
+    target: '?Infos@GCreaturePenInfo@@2PAV1@A'
+    addend: 0x654
+  - source: 0x0042C7E9
+    type: x86_abs32
+    target: '?Infos@GCreaturePenInfo@@2PAV1@A'
+    addend: 0x654
+  - source: 0x0042C845
+    type: x86_abs32
+    target: '?Infos@GWorshipSiteInfo@@2PAV1@A'
+    addend: 0xC60
+  - source: 0x0042C872
+    type: x86_abs32
+    target: '?Infos@GWorshipSiteInfo@@2PAV1@A'
+    addend: 0xC60
+  - source: 0x0042C891
+    type: x86_abs32
+    target: '?Infos@GSpellIconInfo@@2PAV1@A'
+    addend: 0x258
+  - source: 0x0042C8F4
+    type: x86_abs32
+    target: '?Infos@GSpellIconInfo@@2PAV1@A'
+    addend: 0x258
+  - source: 0x0042C950
+    type: x86_abs32
+    target: '?AbodeInfos@GAbodeInfo@@2PAV1@A'
+    addend: 0x105D8
+  - source: 0x0042C97D
+    type: x86_abs32
+    target: '?AbodeInfos@GAbodeInfo@@2PAV1@A'
+    addend: 0x105D8
+  - source: 0x0042C99C
+    type: x86_abs32
+    target: '?InfoList@GVillagerInfo@@2PAV1@A'
+    addend: 0x131D0
+  - source: 0x0042C9FF
+    type: x86_abs32
+    target: '?InfoList@GVillagerInfo@@2PAV1@A'
+    addend: 0x131D0
+  - source: 0x0042CA55
+    type: x86_abs32
+    target: '?Infos@GSpecialVillagerInfo@@2PAV1@A'
+    addend: 0x1200
+  - source: 0x0042CA7F
+    type: x86_abs32
+    target: '?Infos@GSpecialVillagerInfo@@2PAV1@A'
+    addend: 0x1200
+  - source: 0x0042CA9E
+    type: x86_abs32
+    target: '?Infos@GTreeInfo@@2PAV1@A'
+    addend: 0x1CC0
+  - source: 0x0042CB01
+    type: x86_abs32
+    target: '?Infos@GTreeInfo@@2PAV1@A'
+    addend: 0x1CC0
+  - source: 0x0042CB5D
+    type: x86_abs32
+    target: '?Infos@GSingleMapFixedInfo@@2PAV1@A'
+    addend: 0x410
+  - source: 0x0042CB8A
+    type: x86_abs32
+    target: '?Infos@GSingleMapFixedInfo@@2PAV1@A'
+    addend: 0x410
+  - source: 0x0042CBA9
+    type: x86_abs32
+    target: '?Infos@GScriptHighlightInfo@@2PAV1@A'
+    addend: 0x440
+  - source: 0x0042CC0C
+    type: x86_abs32
+    target: '?Infos@GScriptHighlightInfo@@2PAV1@A'
+    addend: 0x440
+  - source: 0x0042CC64
+    type: x86_abs32
+    target: '?Infos@GMapShieldInfo@@2PAV1@A'
+    addend: 0x210
+  - source: 0x0042CC91
+    type: x86_abs32
+    target: '?Infos@GMapShieldInfo@@2PAV1@A'
+    addend: 0x210
+  - source: 0x0042CCFC
+    type: x86_abs32
+    target: '?Info@GBallInfo@@2V1@A'
+    addend: 0x140
+# Bookmark::SetBookMark and SetCameraToBookMark address Bookmarks[index].Pos and CameraOffset (dtk leaves the lea
+# displacements unrelocated).
+  - source: 0x00439EBF
+    type: x86_abs32
+    target: '?Bookmarks@Bookmark@@2PAV1@A'
+    addend: 0x8
+  - source: 0x00439F0F
+    type: x86_abs32
+    target: '?Bookmarks@Bookmark@@2PAV1@A'
+    addend: 0x18
+  - source: 0x00439FC1
+    type: x86_abs32
+    target: '?Bookmarks@Bookmark@@2PAV1@A'
+    addend: 0x8
+  - source: 0x0043A014
+    type: x86_abs32
+    target: '?Bookmarks@Bookmark@@2PAV1@A'
+    addend: 0x18
+  - source: 0x0043A15B
+    type: x86_abs32
+    target: '?Bookmarks@Bookmark@@2PAV1@A'
+    addend: 0x8
+# BWGameSpy::Connect keeps a pointer one past the colon of ChatServer, inside the buffer.
+  - source: 0x0043E3D6
+    type: x86_abs32
+    target: '?ChatServer@BWGameSpy@@2PADA'
+    addend: 0x1
+# BWGameSpy::Think indexes Bans[NumBans - 1] from one element before the array.
+  - source: 0x0043E7B0
+    type: x86_abs32
+    target: '?Bans@BWGameSpy@@2PAY0CA@DA'
+    addend: -0x20
+  - source: 0x0074FF93
+    type: x86_abs32
+    target: '?StateTable@VillagerStateTableEntry@@2PAU1@A'
+    addend: 0x80
+  - source: 0x0074FFDB
+    type: x86_abs32
+    target: '?StateTable@VillagerStateTableEntry@@2PAU1@A'
+    addend: 0x80
+  - source: 0x00750148
+    type: x86_abs32
+    target: '?StateTable@VillagerStateTableEntry@@2PAU1@A'
+    addend: 0x60
+  - source: 0x007548BA
+    type: x86_abs32
+    target: '?StateTable@VillagerStateTableEntry@@2PAU1@A'
+    addend: 0x30
+  - source: 0x0075492A
+    type: x86_abs32
+    target: '?StateTable@VillagerStateTableEntry@@2PAU1@A'
+    addend: 0x40
+  - source: 0x007565A7
+    type: x86_abs32
+    target: '?StateTable@VillagerStateTableEntry@@2PAU1@A'
+    addend: 0x70
+  - source: 0x00756659
+    type: x86_abs32
+    target: '?StateTable@VillagerStateTableEntry@@2PAU1@A'
+    addend: 0x70
+  - source: 0x0074F8D7
+    type: x86_abs32
+    target: '?InfoList@GVillagerInfo@@2PAV1@A'
+    addend: 0x131D0
+  - source: 0x0075116A
+    type: x86_abs32
+    target: '?InfoList@GVillagerInfo@@2PAV1@A'
+    addend: 0x131D0
+  - source: 0x00752679
+    type: x86_abs32
+    target: '?InfoList@GVillagerInfo@@2PAV1@A'
+    addend: 0x133CC
+  - source: 0x006FC4CC
+    type: x86_abs32
+    target: '?CurrentRoom@@3W4TempleRoomsEnum@@A'
+  - source: 0x006FC4D7
+    type: x86_abs32
+    target: '?CurrentRoom@@3W4TempleRoomsEnum@@A'
+  - source: 0x006FE589
+    type: x86_abs32
+    target: '__real@4@4007b400000000000000'
+  - source: 0x006FE611
+    type: x86_abs32
+    target: '__real@4@3ff98efa350000000000'
+
 # CarriedObject::Reset: loop bound one past the end of Objects (dtk reads it as the next address).
   - source: 0x004628EC
     type: x86_abs32
     target: '?Objects@CarriedObject@@2PAPAVLH3DObject@@A'
     addend: 0x40
-# LH3DIsland: loop bounds one past the end of an array (dtk reads them as the next symbol).
-  - source: 0x007FF560
+# MOV ESI is the end of GContainerInfo::Definitions for its destructor loop, not ControlHand's data.
+  - source: 0x0046B867
     type: x86_abs32
-    target: '?g_darkness_to_color@LandCell@@2PAKA'
-    addend: 0x402
-  - source: 0x0080188D
-    type: x86_abs32
-    target: '?g_list_material@LH3DLandscape@@2PAPAUMaterial@1@A'
-    addend: 0xC8
-  - source: 0x008018A2
-    type: x86_abs32
-    target: '?g_list_country@LH3DLandscape@@2PAPAUCountry@1@A'
-    addend: 0xC8
-  - source: 0x00801A12
-    type: x86_abs32
-    target: '?g_list_material@LH3DLandscape@@2PAPAUMaterial@1@A'
-    addend: 0xC8
-  - source: 0x00801C2A
-    type: x86_abs32
-    target: '?g_index_block@LH3DIsland@@2PAY0CA@EA'
-    addend: 0x400
-  - source: 0x008046AB
-    type: x86_abs32
-    target: '?g_list_country@LH3DLandscape@@2PAPAUCountry@1@A'
-    addend: 0xC8
+    target: '?Definitions@GContainerInfo@@2PAV1@A'
+    addend: 0x50
+# Game code calls wcsdup by its old name (OLDNAMES maps it onto _wcsdup): libcmt's wcsdup comes in its second pass,
+# after AMaths.
+  - source: 0x0047958E
+    type: x86_rel32
+    target: '_wcsdup'
 # LH3DCreature::StateAction's jump table (dtk misses it): one entry per case block.
   - source: 0x0048752C
     type: x86_abs32
@@ -402,335 +790,353 @@ add_relocations:
     type: x86_abs32
     target: '?UpdateMotion@LH3DCreature@@QAEXXZ'
     addend: 0x316
-# The catch handler in the istream exception table is inside operator>>(unsigned long&).
-  - source: 0x009BC3A4
+# AttributeCreatureWhatHeIsCarrying::ValueName indexes GDebug::ObjectTypeNames by an immediate.
+  - source: 0x004D3DE8
     type: x86_abs32
-    target: '??5?$basic_istream@DU?$char_traits@D@std@@@std@@QAEAAV01@AAK@Z'
-    addend: 0x177
-# istream::operator>>(unsigned long&) EH funclet: mov eax, <its exception-state table>.
-  - source: 0x008A6591
+    target: '?ObjectTypeNames@GDebug@@2QAY0EA@$$CBDA'
+# Switch table for CreatureMental::SetCheatDominantDesire.
+  - source: 0x004DCEE8
     type: x86_abs32
-    target: '$T99795'
-# istream::operator>>(unsigned long&) returns the address of its catch continuation.
-  - source: 0x006C70FD
+    target: '?SetCheatDominantDesire@CreatureMental@@QAEXW4CREATURE_DESIRES@@MH@Z'
+    addend: 0x63
+  - source: 0x004DCEEC
     type: x86_abs32
-    target: '??5?$basic_istream@DU?$char_traits@D@std@@@std@@QAEAAV01@AAK@Z'
-    addend: 0x1A2
-# GAbodeInfo::Find compares against AbodeInfos' tribe_type field one past the end.
-  - source: 0x00405B61
+    target: '?SetCheatDominantDesire@CreatureMental@@QAEXW4CREATURE_DESIRES@@MH@Z'
+    addend: 0x5E
+  - source: 0x004DCEF0
     type: x86_abs32
-    target: '?AbodeInfos@GAbodeInfo@@2PAV1@A'
-    addend: 0x10730
-  - source: 0x00409600
+    target: '?SetCheatDominantDesire@CreatureMental@@QAEXW4CREATURE_DESIRES@@MH@Z'
+    addend: 0x6B
+# The atexit thunks of CreatureMentalMisc's static arrays start from one past their last entry.
+  - source: 0x004E2D97
     type: x86_abs32
-    target: '?ShadowColour@SetupThing@@2ULH3DColor@@A'
-  - source: 0x00409644
+    target: '?NormalActionKnownAboutInfo@CreatureActionKnownAboutEntry@@2PAV1@A'
+    addend: 0x270
+  - source: 0x004E2E37
     type: x86_abs32
-    target: '?SelectedColour@SetupThing@@2ULH3DColor@@A'
-  - source: 0x00409677
+    target: '?MagicActionKnownAboutInfo@CreatureMagicActionKnownAboutEntry@@2PAV1@A'
+    addend: 0x1260
+# Creature::ProcessSpellsReceived walks CreatureReceiveSpellEntry::Table by its Sound members: the loop ends one entry
+# past the table.
+  - source: 0x004F4AE3
     type: x86_abs32
-    target: '?ShadowColour@SetupThing@@2ULH3DColor@@A'
-  - source: 0x004096A4
+    target: '?Table@CreatureReceiveSpellEntry@@2PAU1@A'
+    addend: 0x6E0
+# CreatureSubActions.cpp's SubStateInitiateFaceDownSlope walks MapXZDirections8 by its z members: the loop ends two bytes
+# past the array.
+  - source: 0x00504250
     type: x86_abs32
-    target: '?SelectedColour@SetupThing@@2ULH3DColor@@A'
-  - source: 0x00409784
+    target: '?MapXZDirections8@@3PAUJustMapXZ@@A'
+    addend: 0x22
+# GData::InitialiseShapes compares against DanceShapeInfos' function pointer field one past the end.
+  - source: 0x0050F991
     type: x86_abs32
-    target: '?Draw@SetupStaticText@@UAEX_N0@Z'
-    addend: 0x178
-  - source: 0x00409788
+    target: '?DanceShapeInfos@@3QBUDanceShapeInfo@@B'
+    addend: 0x17F8
+# MakeShape loops address DanceShapePoints through a pointer biased by the first point's z field.
+  - source: 0x0050FE87
     type: x86_abs32
-    target: '?Draw@SetupStaticText@@UAEX_N0@Z'
-    addend: 0x286
-  - source: 0x0040978C
+    target: '?DanceShapePoints@@3PAY0BAA@VJustXZ@@A'
+    addend: 0x4
+  - source: 0x0050FED7
     type: x86_abs32
-    target: '?Draw@SetupStaticText@@UAEX_N0@Z'
-    addend: 0x244
-  - source: 0x00409790
+    target: '?DanceShapePoints@@3PAY0BAA@VJustXZ@@A'
+    addend: 0x404
+  - source: 0x0050FFB6
     type: x86_abs32
-    target: '?Draw@SetupStaticText@@UAEX_N0@Z'
-    addend: 0x1BB
-  - source: 0x00409794
+    target: '?DanceShapePoints@@3PAY0BAA@VJustXZ@@A'
+    addend: 0x4
+  - source: 0x0050FFF9
     type: x86_abs32
-    target: '?Draw@SetupStaticText@@UAEX_N0@Z'
-    addend: 0x1BB
-# CMP EDX compares against PacketTimeHistory's one-past-end, not the next array.
-  - source: 0x0054CE1E
+    target: '?DanceShapePoints@@3PAY0BAA@VJustXZ@@A'
+    addend: 0x2AC
+  - source: 0x00510043
     type: x86_abs32
-    target: '?PacketTimeHistory@GGame@@2PAHA'
-    addend: 0x28
+    target: '?DanceShapePoints@@3PAY0BAA@VJustXZ@@A'
+    addend: 0x554
+  - source: 0x005100A4
+    type: x86_abs32
+    target: '?DanceShapePoints@@3PAY0BAA@VJustXZ@@A'
+    addend: 0x4
+  - source: 0x005100F6
+    type: x86_abs32
+    target: '?DanceShapePoints@@3PAY0BAA@VJustXZ@@A'
+    addend: 0x154
+  - source: 0x0051016F
+    type: x86_abs32
+    target: '?DanceShapePoints@@3PAY0BAA@VJustXZ@@A'
+    addend: 0x2AC
+  - source: 0x005101B9
+    type: x86_abs32
+    target: '?DanceShapePoints@@3PAY0BAA@VJustXZ@@A'
+    addend: 0x554
+# GData::GData stops its loops at the ends of GRankInfo::Infos and GSquadInfo::Infos, and GGame::SetupDataTables at the
+# end of GObjectInfo::Definitions.
+  - source: 0x005105CE
+    type: x86_abs32
+    target: '?Infos@GRankInfo@@2PAV1@A'
+    addend: 0xA0
+  - source: 0x005105F4
+    type: x86_abs32
+    target: '?Infos@GSquadInfo@@2PAV1@A'
+    addend: 0x64
+  - source: 0x00510640
+    type: x86_abs32
+    target: '?Definitions@GObjectInfo@@2PAV1@A'
+    addend: 0x2D10
+# DeadTree::DeadTree's call to FireEffect::MoveFromObjectToObject (dtk leaves it unrelocated).
+  - source: 0x00510943
+    type: x86_rel32
+    target: '?MoveFromObjectToObject@FireEffect@@SAXPAVObject@@0@Z'
+# AnimEdit::PrssKey's absolute operands and its two-level switch table (dtk leaves them unrelocated).
+  - source: 0x0051E154
+    type: x86_abs32
+    target: '??_C@_0BP@EKGC@C?3?2dev?2MP?2Black?2EditorAnim?4cpp?$AA@'
+  - source: 0x0051E20B
+    type: x86_abs32
+    target: '?g_game@GGame@@2PAV1@A'
+  - source: 0x0051E237
+    type: x86_abs32
+    target: '?g_game@GGame@@2PAV1@A'
+  - source: 0x0051E24D
+    type: x86_abs32
+    target: '__real@4@4000c90fdb0000000000'
+  - source: 0x0051E25B
+    type: x86_abs32
+    target: '?g_game@GGame@@2PAV1@A'
+  - source: 0x0051E278
+    type: x86_abs32
+    target: '__real@4@3fffc90fdb0000000000'
+  - source: 0x0051E286
+    type: x86_abs32
+    target: '?g_game@GGame@@2PAV1@A'
+  - source: 0x0051E2A3
+    type: x86_abs32
+    target: '__real@4@3fffc90fdb0000000000'
+  - source: 0x0051E2B8
+    type: x86_abs32
+    target: '?g_game@GGame@@2PAV1@A'
+  - source: 0x0051E2D4
+    type: x86_abs32
+    target: '?g_game@GGame@@2PAV1@A'
+  - source: 0x0051E31C
+    type: x86_abs32
+    target: '?PrssKey@AnimEdit@@UAEXW4LH_KEY@@G@Z'
+    addend: 0x4CE
+  - source: 0x0051E320
+    type: x86_abs32
+    target: '?PrssKey@AnimEdit@@UAEXW4LH_KEY@@G@Z'
+    addend: 0x316
+  - source: 0x0051E324
+    type: x86_abs32
+    target: '?PrssKey@AnimEdit@@UAEXW4LH_KEY@@G@Z'
+    addend: 0x439
+  - source: 0x0051E328
+    type: x86_abs32
+    target: '?PrssKey@AnimEdit@@UAEXW4LH_KEY@@G@Z'
+    addend: 0x48F
+  - source: 0x0051E32C
+    type: x86_abs32
+    target: '?PrssKey@AnimEdit@@UAEXW4LH_KEY@@G@Z'
+    addend: 0x3E9
+  - source: 0x0051E330
+    type: x86_abs32
+    target: '?PrssKey@AnimEdit@@UAEXW4LH_KEY@@G@Z'
+    addend: 0x464
+  - source: 0x0051E334
+    type: x86_abs32
+    target: '?PrssKey@AnimEdit@@UAEXW4LH_KEY@@G@Z'
+    addend: 0x67
+  - source: 0x0051E338
+    type: x86_abs32
+    target: '?PrssKey@AnimEdit@@UAEXW4LH_KEY@@G@Z'
+    addend: 0x40E
+  - source: 0x0051E33C
+    type: x86_abs32
+    target: '?PrssKey@AnimEdit@@UAEXW4LH_KEY@@G@Z'
+    addend: 0x3C3
+  - source: 0x0051E340
+    type: x86_abs32
+    target: '?PrssKey@AnimEdit@@UAEXW4LH_KEY@@G@Z'
+    addend: 0x2E2
+  - source: 0x0051E344
+    type: x86_abs32
+    target: '?PrssKey@AnimEdit@@UAEXW4LH_KEY@@G@Z'
+    addend: 0x4DF
+# GEffectInfo::Infos' destructor loop ends one past the array, not at the next unit's data.
+  - source: 0x00524DB7
+    type: x86_abs32
+    target: '?Infos@GEffectInfo@@2PAV1@A'
+    addend: 0x270
+# GMagicEffectInfo::Infos' destructor loop ends one past the array, not at the next unit's data.
+  - source: 0x00524E77
+    type: x86_abs32
+    target: '?Infos@GMagicEffectInfo@@2PAV1@A'
+    addend: 0x2E98
+# BWCheckFeatureIsEnabled's FeatureTable walk: start of the table and its one-past-the-end pointer.
+  - source: 0x00525A19
+    type: x86_abs32
+    target: _FeatureTable
+    addend: 0x505
+  - source: 0x00525A2E
+    type: x86_abs32
+    target: _FeatureTable
+# GFeatureInfo::Infos' destructor loop and Feature::GetInfoFromText end at the end of the array, the end of the unit's
+# .bss, not at the next unit's data. GFlowersInfo::Infos' destructor loop starts from its end, not at the guard of
+# GFeatureInfo::Infos.
+  - source: 0x005272F7
+    type: x86_abs32
+    target: '?Infos@GFeatureInfo@@2PAV1@A'
+    addend: 0x56B0
+  - source: 0x0052776C
+    type: x86_abs32
+    target: '?Infos@GFeatureInfo@@2PAV1@A'
+    addend: 0x56B0
+  - source: 0x005278E7
+    type: x86_abs32
+    target: '?Infos@GFlowersInfo@@2PAV1@A'
+    addend: 0x250
+# GFieldInfo::Infos' destructor loop starts from the end of the array, the end of the unit's .bss.
+  - source: 0x00527C97
+    type: x86_abs32
+    target: '?Infos@GFieldInfo@@2PAV1@A'
+    addend: 0x298
 # MOV ESI is the end of GSingleMapFixedInfo::Infos for its destructor loop, not the next unit's data.
   - source: 0x0052DD27
     type: x86_abs32
     target: '?Infos@GSingleMapFixedInfo@@2PAV1@A'
     addend: 0x410
-# MOV ESI is the end of GMobileObjectInfo::InfoList for its destructor loop, not g_MobileObjectCheckSum.
-  - source: 0x00606DE7
+# Game code calls wcsicmp by its old name (OLDNAMES maps it onto _wcsicmp): libcmt's wcsicmp comes in its second pass,
+# after AMaths.
+  - source: 0x0053EA76
+    type: x86_rel32
+    target: '_wcsicmp'
+  - source: 0x0054D573
+    type: x86_rel32
+    target: '_wcsicmp'
+  - source: 0x0054D5A9
+    type: x86_rel32
+    target: '_wcsicmp'
+# frontend.cpp's std::wstring::_Copy: the catch funclet's continuation address and the catch handler entry in its
+# .xdata$x handler table point inside the function (dtk leaves both unrelocated).
+  - source: 0x00545B3D
     type: x86_abs32
-    target: '?InfoList@GMobileObjectInfo@@2PAV1@A'
-    addend: 0x2280
-# MOV ESI is the end of GContainerInfo::Definitions for its destructor loop, not ControlHand's data.
-  - source: 0x0046B867
+    target: '?_Copy@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@AAEXI@Z'
+    addend: 0x82
+  - source: 0x009BBD14
     type: x86_abs32
-    target: '?Definitions@GContainerInfo@@2PAV1@A'
-    addend: 0x50
-# CMP is the end of GMagicInfo::Infos for Town::SaveObject's loop over the town's magic types.
-  - source: 0x0073BDF8
+    target: '?_Copy@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@AAEXI@Z'
+    addend: 0x5E
+# Game code calls fileno by its old name (OLDNAMES maps it onto _fileno): libcmt's fileno comes in its second pass,
+# after AMaths.
+  - source: 0x00548360
+    type: x86_rel32
+    target: '_fileno'
+  - source: 0x006262C0
+    type: x86_rel32
+    target: '_fileno'
+  - source: 0x00626392
+    type: x86_rel32
+    target: '_fileno'
+  - source: 0x0062CED9
+    type: x86_rel32
+    target: '_fileno'
+  - source: 0x0062CF9B
+    type: x86_rel32
+    target: '_fileno'
+  - source: 0x0062D0BC
+    type: x86_rel32
+    target: '_fileno'
+  - source: 0x00632A53
+    type: x86_rel32
+    target: '_fileno'
+  - source: 0x00634F6F
+    type: x86_rel32
+    target: '_fileno'
+  - source: 0x007131B1
+    type: x86_rel32
+    target: '_fileno'
+  - source: 0x00713300
+    type: x86_rel32
+    target: '_fileno'
+  - source: 0x0071421E
+    type: x86_rel32
+    target: '_fileno'
+# Game code calls filelength by its old name (OLDNAMES maps it onto _filelength): libcmt's filelength comes in its second pass,
+# after AMaths.
+  - source: 0x00548366
+    type: x86_rel32
+    target: '_filelength'
+  - source: 0x006262C6
+    type: x86_rel32
+    target: '_filelength'
+  - source: 0x00626398
+    type: x86_rel32
+    target: '_filelength'
+  - source: 0x0062CEDF
+    type: x86_rel32
+    target: '_filelength'
+  - source: 0x0062CFA1
+    type: x86_rel32
+    target: '_filelength'
+  - source: 0x0062D0C2
+    type: x86_rel32
+    target: '_filelength'
+  - source: 0x00632A59
+    type: x86_rel32
+    target: '_filelength'
+  - source: 0x00634F75
+    type: x86_rel32
+    target: '_filelength'
+  - source: 0x007131B7
+    type: x86_rel32
+    target: '_filelength'
+  - source: 0x00713306
+    type: x86_rel32
+    target: '_filelength'
+  - source: 0x00714224
+    type: x86_rel32
+    target: '_filelength'
+# CheckSquareFunction's row pointer starts at LandAvoid[z - 1], one row before the array.
+  - source: 0x0054B045
     type: x86_abs32
-    target: '?Infos@GMagicInfo@@2PAPAV1@A'
-    addend: 0xA8
-# CMP is the end of GTownDesireInfo::InfoList for Town::CreateTownDesireFlags' loop.
-  - source: 0x0073D837
+    target: '?LandAvoid@@3PAULandAvoidCell@@A'
+    addend: -0x200
+# GWater::InitialiseCircles's loop ends one past GWater::g_circle, inside LH3DExtraDotLight::g_list.
+  - source: 0x0054BA5F
     type: x86_abs32
-    target: '?InfoList@GTownDesireInfo@@2PAV1@A'
-    addend: 0x9C0
-# Balance: the info-array loops compare against each array's one-past-end, not the next unit's data.
-  - source: 0x0042B456
+    target: '?g_circle@GWater@@2PAUCircle@1@A'
+    addend: 0xE018
+# CMP EDX compares against PacketTimeHistory's one-past-end, not the next array.
+  - source: 0x0054CE1E
     type: x86_abs32
-    target: '?Infos@GMagicInfo@@2PAPAV1@A'
-    addend: 0xA8
-  - source: 0x0042C24E
+    target: '?PacketTimeHistory@GGame@@2PAHA'
+    addend: 0x28
+# water_drop_cb's loop ends one past GWater::g_circle, inside LH3DExtraDotLight::g_list.
+  - source: 0x0054EEB3
     type: x86_abs32
-    target: '?Infos@GMagicInfo@@2PAPAV1@A'
-    addend: 0xA8
-  - source: 0x0042C2A7
+    target: '?g_circle@GWater@@2PAUCircle@1@A'
+    addend: 0xE00C
+# GGameInfo::CalcStartTurn and GetDay index MonthEndDay from one or two elements before it, inside the previous unit's
+# data.
+  - source: 0x00557853
     type: x86_abs32
-    target: '?Infos@GSpellSeedInfo@@2PAV1@A'
-    addend: 0x2EE0
-  - source: 0x0042C362
+    target: '_MonthEndDay'
+    addend: -0x4
+  - source: 0x00557A06
     type: x86_abs32
-    target: '?Infos@GSpellSeedInfo@@2PAV1@A'
-    addend: 0x2EE0
-  - source: 0x0042C3CA
+    target: '_MonthEndDay'
+    addend: -0x2
+# GJBaseUtils.cpp's std::string::_Copy: the catch funclet's continuation address and the catch handler entry in its
+# .xdata$x handler table point inside the function (dtk leaves both unrelocated).
+  - source: 0x0057F80B
     type: x86_abs32
-    target: '?Infos@GAnimalInfo@@2PAV1@A'
-    addend: 0x56B4
-  - source: 0x0042C3EF
-    type: x86_abs32
-    target: '?Infos@GAnimalInfo@@2PAV1@A'
-    addend: 0x56B4
-  - source: 0x0042C40E
-    type: x86_abs32
-    target: '?Infos@CreatureInfo@@2PAV1@A'
-    addend: 0x3CD4
-  - source: 0x0042C471
-    type: x86_abs32
-    target: '?Infos@CreatureInfo@@2PAV1@A'
-    addend: 0x3CD4
-  - source: 0x0042C4C7
-    type: x86_abs32
-    target: '?Infos@DifferentCreatureInfo@@2PAV1@A'
-    addend: 0x72C
-  - source: 0x0042C4F1
-    type: x86_abs32
-    target: '?Infos@DifferentCreatureInfo@@2PAV1@A'
-    addend: 0x72C
-  - source: 0x0042C6F2
-    type: x86_abs32
-    target: '?Infos@GCitadelInfo@@2PAV1@A'
-    addend: 0x54
-  - source: 0x0042C74A
-    type: x86_abs32
-    target: '?Infos@GCitadelHeartInfo@@2PAV1@A'
-    addend: 0x158
-  - source: 0x0042C786
-    type: x86_abs32
-    target: '?Infos@GCreaturePenInfo@@2PAV1@A'
-    addend: 0x654
-  - source: 0x0042C7E9
-    type: x86_abs32
-    target: '?Infos@GCreaturePenInfo@@2PAV1@A'
-    addend: 0x654
-  - source: 0x0042C845
-    type: x86_abs32
-    target: '?Infos@GWorshipSiteInfo@@2PAV1@A'
-    addend: 0xC60
-  - source: 0x0042C872
-    type: x86_abs32
-    target: '?Infos@GWorshipSiteInfo@@2PAV1@A'
-    addend: 0xC60
-  - source: 0x0042C891
-    type: x86_abs32
-    target: '?Infos@GSpellIconInfo@@2PAV1@A'
-    addend: 0x258
-  - source: 0x0042C8F4
-    type: x86_abs32
-    target: '?Infos@GSpellIconInfo@@2PAV1@A'
-    addend: 0x258
-  - source: 0x0042C950
-    type: x86_abs32
-    target: '?AbodeInfos@GAbodeInfo@@2PAV1@A'
-    addend: 0x105D8
-  - source: 0x0042C97D
-    type: x86_abs32
-    target: '?AbodeInfos@GAbodeInfo@@2PAV1@A'
-    addend: 0x105D8
-  - source: 0x0042C99C
-    type: x86_abs32
-    target: '?InfoList@GVillagerInfo@@2PAV1@A'
-    addend: 0x131D0
-  - source: 0x0042C9FF
-    type: x86_abs32
-    target: '?InfoList@GVillagerInfo@@2PAV1@A'
-    addend: 0x131D0
-  - source: 0x0042CA55
-    type: x86_abs32
-    target: '?Infos@GSpecialVillagerInfo@@2PAV1@A'
-    addend: 0x1200
-  - source: 0x0042CA7F
-    type: x86_abs32
-    target: '?Infos@GSpecialVillagerInfo@@2PAV1@A'
-    addend: 0x1200
-  - source: 0x0042CA9E
-    type: x86_abs32
-    target: '?Infos@GTreeInfo@@2PAV1@A'
-    addend: 0x1CC0
-  - source: 0x0042CB01
-    type: x86_abs32
-    target: '?Infos@GTreeInfo@@2PAV1@A'
-    addend: 0x1CC0
-  - source: 0x0042CB5D
-    type: x86_abs32
-    target: '?Infos@GSingleMapFixedInfo@@2PAV1@A'
-    addend: 0x410
-  - source: 0x0042CB8A
-    type: x86_abs32
-    target: '?Infos@GSingleMapFixedInfo@@2PAV1@A'
-    addend: 0x410
-  - source: 0x0042CBA9
-    type: x86_abs32
-    target: '?Infos@GScriptHighlightInfo@@2PAV1@A'
-    addend: 0x440
-  - source: 0x0042CC0C
-    type: x86_abs32
-    target: '?Infos@GScriptHighlightInfo@@2PAV1@A'
-    addend: 0x440
-  - source: 0x0042CC64
-    type: x86_abs32
-    target: '?Infos@GMapShieldInfo@@2PAV1@A'
-    addend: 0x210
-  - source: 0x0042CC91
-    type: x86_abs32
-    target: '?Infos@GMapShieldInfo@@2PAV1@A'
-    addend: 0x210
-  - source: 0x0042CCFC
-    type: x86_abs32
-    target: '?Infos@GBallInfo@@2PAV1@A'
-    addend: 0x140
-# BWGameSpy::Connect keeps a pointer one past the colon of ChatServer, inside the buffer.
-  - source: 0x0043E3D6
-    type: x86_abs32
-    target: '?ChatServer@BWGameSpy@@2PADA'
-    addend: 0x1
-# BWGameSpy::Think indexes Bans[NumBans - 1] from one element before the array.
-  - source: 0x0043E7B0
-    type: x86_abs32
-    target: '?Bans@BWGameSpy@@2PAY0CA@DA'
-    addend: -0x20
-  - source: 0x0074FF93
-    type: x86_abs32
-    target: '?StateTable@VillagerStateTableEntry@@2PAU1@A'
+    target: '?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXI@Z'
     addend: 0x80
-  - source: 0x0074FFDB
+  - source: 0x009BBDC4
     type: x86_abs32
-    target: '?StateTable@VillagerStateTableEntry@@2PAU1@A'
-    addend: 0x80
-  - source: 0x00750148
-    type: x86_abs32
-    target: '?StateTable@VillagerStateTableEntry@@2PAU1@A'
-    addend: 0x60
-  - source: 0x007548BA
-    type: x86_abs32
-    target: '?StateTable@VillagerStateTableEntry@@2PAU1@A'
-    addend: 0x30
-  - source: 0x0075492A
-    type: x86_abs32
-    target: '?StateTable@VillagerStateTableEntry@@2PAU1@A'
-    addend: 0x40
-  - source: 0x007565A7
-    type: x86_abs32
-    target: '?StateTable@VillagerStateTableEntry@@2PAU1@A'
-    addend: 0x70
-  - source: 0x00756659
-    type: x86_abs32
-    target: '?StateTable@VillagerStateTableEntry@@2PAU1@A'
-    addend: 0x70
-  - source: 0x0074F8D7
-    type: x86_abs32
-    target: '?InfoList@GVillagerInfo@@2PAV1@A'
-    addend: 0x131D0
-  - source: 0x0075116A
-    type: x86_abs32
-    target: '?InfoList@GVillagerInfo@@2PAV1@A'
-    addend: 0x131D0
-  - source: 0x00752679
-    type: x86_abs32
-    target: '?InfoList@GVillagerInfo@@2PAV1@A'
-    addend: 0x133CC
-
-# ScriptFunctions: string literals and dispatch-table entries dtk leaves as raw immediates.
-  - source: 0x006F7CD1
-    type: x86_abs32
-    target: '??_C@_0CG@KGKI@This?5is?5not?5multiplayer?5friendly@'
-  - source: 0x006F7DAE
-    type: x86_abs32
-    target: '??_C@_0CG@KGKI@This?5is?5not?5multiplayer?5friendly@'
-  - source: 0x006F7EB0
-    type: x86_abs32
-    target: '??_C@_0BE@OJJG@Jonty?5?9?5Invalid?5ptr?$AA@'
-  - source: 0x006F7ED0
-    type: x86_abs32
-    target: '??_C@_0CG@KGKI@This?5is?5not?5multiplayer?5friendly@'
-  - source: 0x006F7FC9
-    type: x86_abs32
-    target: '??_C@_0BE@OJJG@Jonty?5?9?5Invalid?5ptr?$AA@'
-  - source: 0x006F7FE9
-    type: x86_abs32
-    target: '??_C@_0CG@KGKI@This?5is?5not?5multiplayer?5friendly@'
-  - source: 0x006F8073
-    type: x86_abs32
-    target: '??_C@_0CG@KGKI@This?5is?5not?5multiplayer?5friendly@'
-  - source: 0x006F8143
-    type: x86_abs32
-    target: '??_C@_0CG@KGKI@This?5is?5not?5multiplayer?5friendly@'
-  - source: 0x006F83E2
-    type: x86_abs32
-    target: '?g_scriptObjectDispatch@GScript@@2PAUScriptObjectDispatch@@A'
-    addend: -4
-  - source: 0x006F83FE
-    type: x86_abs32
-    target: '??_C@_0BJ@FPLG@No?5Loop?5funtion?5for?5type?$AA@'
-  - source: 0x006F857B
-    type: x86_abs32
-    target: '?g_scriptObjectDispatch@GScript@@2PAUScriptObjectDispatch@@A'
-    addend: -4
-  - source: 0x006F8598
-    type: x86_abs32
-    target: '??_C@_0BJ@FPLG@No?5Loop?5funtion?5for?5type?$AA@'
-  - source: 0x006F86BA
-    type: x86_abs32
-    target: '?g_scriptObjectDispatch@GScript@@2PAUScriptObjectDispatch@@A'
-    addend: -4
-  - source: 0x006F86D7
-    type: x86_abs32
-    target: '??_C@_0BJ@FPLG@No?5Loop?5funtion?5for?5type?$AA@'
-  - source: 0x006F8804
-    type: x86_abs32
-    target: '?g_scriptObjectDispatch@GScript@@2PAUScriptObjectDispatch@@A'
-    addend: -4
-  - source: 0x006F8821
-    type: x86_abs32
-    target: '??_C@_0BJ@FPLG@No?5Loop?5funtion?5for?5type?$AA@'
-  - source: 0x006F911A
-    type: x86_abs32
-    target: '??_C@_0BG@KIOP@Thing?5no?5longer?5valid?$AA@'
-  - source: 0x006F916C
-    type: x86_abs32
-    target: '?g_scriptObjectDispatch@GScript@@2PAUScriptObjectDispatch@@A'
-    addend: -4
-  - source: 0x006F9235
-    type: x86_abs32
-    target: '??_C@_0BB@CNII@Thing?5not?5found?$CB?$AA@'
-
+    target: '?_Copy@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AAEXI@Z'
+    addend: 0x5F
 # HelpDude::ApplyLipSync's switch jump table follows a cmp/fstp/ja sequence that dtk does not trace, so neither
 # the table nor the case block it alone reaches (0x005BCF33) gets relocations.
   - source: 0x005BD098
@@ -758,6 +1164,1644 @@ add_relocations:
   - source: 0x005BCFE6
     type: x86_abs32
     target: '__real@4@3fff8000000000000000'
+
+# HelpProfile::Draw compares against the end of HelpEventNames, which is the start of its first string.
+  - source: 0x005C47DD
+    type: x86_abs32
+    target: '_HelpEventNames'
+    addend: 0xC4
+
+# HelpSystem::ProcessInterfaceMessageSets compares against the end of InterfaceMessageSets, which is the start of the next table.
+  - source: 0x005C89D2
+    type: x86_abs32
+    target: '_InterfaceMessageSets'
+    addend: 0x38
+
+# CalculateHandState indexes the array of member function pointers by action state.
+  - source: 0x005D7E8A
+    type: x86_abs32
+    target: '?HandStates@@3PAUActionToHandState@@A'
+
+# InterfaceImmersion compares against Immersion's GUIDs.
+  - source: 0x005D850A
+    type: x86_abs32
+    target: '_GUID_Feelit_SawtoothUp'
+  - source: 0x005D8551
+    type: x86_abs32
+    target: '_GUID_Feelit_SawtoothDown'
+  - source: 0x005D8598
+    type: x86_abs32
+    target: '_GUID_Feelit_Sine'
+  - source: 0x005D85DB
+    type: x86_abs32
+    target: '_GUID_Feelit_Square'
+# Intro::Create's switch jump table follows a cmp/fmul/ja sequence that dtk does not trace, so neither the table
+# nor the case blocks it alone reaches get relocations.
+  - source: 0x005DFA7E
+    type: x86_abs32
+    target: '?State@Intro@@2JA'
+  - source: 0x005DFA8C
+    type: x86_abs32
+    target: '?FireBallPos@Intro@@2ULHPoint@@A'
+    addend: 0x4
+  - source: 0x005DFA91
+    type: x86_abs32
+    target: '?FireBallPos@Intro@@2ULHPoint@@A'
+  - source: 0x005DFA97
+    type: x86_abs32
+    target: '?FireBallPos@Intro@@2ULHPoint@@A'
+    addend: 0x8
+  - source: 0x005DFA9D
+    type: x86_abs32
+    target: '?grosse_merde_foc@@3ULHPoint@@A'
+    addend: 0x4
+  - source: 0x005DFAA3
+    type: x86_abs32
+    target: '?FireBall@Intro@@2PAVCheveauxDeFeu@@A'
+  - source: 0x005DFAA8
+    type: x86_abs32
+    target: '?grosse_merde_pos@@3ULHPoint@@A'
+  - source: 0x005DFAAE
+    type: x86_abs32
+    target: '?CameraFollowFireBall@Intro@@2HA'
+  - source: 0x005DFAB8
+    type: x86_abs32
+    target: '?g_b_grosse_merde@@3HA'
+  - source: 0x005DFAC1
+    type: x86_abs32
+    target: '?grosse_merde_foc@@3ULHPoint@@A'
+  - source: 0x005DFAC7
+    type: x86_abs32
+    target: '?grosse_merde_foc@@3ULHPoint@@A'
+    addend: 0x8
+  - source: 0x005DFAD6
+    type: x86_abs32
+    target: '?State@Intro@@2JA'
+  - source: 0x005DFAE6
+    type: x86_abs32
+    target: '?CameraFollowFireBall@Intro@@2HA'
+  - source: 0x005DFAEC
+    type: x86_abs32
+    target: '?g_b_grosse_merde@@3HA'
+  - source: 0x005DFAF6
+    type: x86_abs32
+    target: '?Hand@Intro@@2PAVLH3DObject@@A'
+  - source: 0x005DFB0C
+    type: x86_abs32
+    target: '?Hand@Intro@@2PAVLH3DObject@@A'
+  - source: 0x005DFB1E
+    type: x86_abs32
+    target: '??_C@_0BJ@GPMP@Data?2MISC?2hand_intro?4l3d?$AA@'
+  - source: 0x005DFB29
+    type: x86_abs32
+    target: '?Hand@Intro@@2PAVLH3DObject@@A'
+  - source: 0x005DFB32
+    type: x86_abs32
+    target: '?HandMesh@Intro@@2PAULH3DMesh@@A'
+  - source: 0x005DFB46
+    type: x86_abs32
+    target: '?HandAnim@Intro@@2PAULH3DAnim@@A'
+  - source: 0x005DFB51
+    type: x86_abs32
+    target: '?HandAnim@Intro@@2PAULH3DAnim@@A'
+  - source: 0x005DFB56
+    type: x86_abs32
+    target: '??_C@_0BJ@CCEB@Data?2MISC?2hand_intro?4anm?$AA@'
+  - source: 0x005DFB61
+    type: x86_abs32
+    target: '?Hand@Intro@@2PAVLH3DObject@@A'
+  - source: 0x005DFB66
+    type: x86_abs32
+    target: '?HandAnim@Intro@@2PAULH3DAnim@@A'
+  - source: 0x005DFB79
+    type: x86_abs32
+    target: '?Hand@Intro@@2PAVLH3DObject@@A'
+  - source: 0x005DFB89
+    type: x86_abs32
+    target: '?HandScale@Intro@@2MA'
+  - source: 0x005DFB8F
+    type: x86_abs32
+    target: '?Hand@Intro@@2PAVLH3DObject@@A'
+  - source: 0x005DFB9C
+    type: x86_abs32
+    target: '?HandPos@Intro@@2ULHPoint@@A'
+  - source: 0x005DFBA5
+    type: x86_abs32
+    target: '?State@Intro@@2JA'
+  - source: 0x005DFBB4
+    type: x86_abs32
+    target: '?State@Intro@@2JA'
+  - source: 0x005DFBBC
+    type: x86_abs32
+    target: '?HandActivated@Intro@@2HA'
+  - source: 0x005DFBC8
+    type: x86_abs32
+    target: '?Hand@Intro@@2PAVLH3DObject@@A'
+  - source: 0x005DFBDB
+    type: x86_abs32
+    target: '?IntroActive@@3HA'
+  - source: 0x005DFBEA
+    type: x86_abs32
+    target: '?HandActivated@Intro@@2HA'
+  - source: 0x005DFBEF
+    type: x86_abs32
+    target: '?IntroActive@@3HA'
+  - source: 0x005DFBFE
+    type: x86_abs32
+    target: '??_C@_0BL@JBKC@C?3?2dev?2MP?2Black?2JCMisc?4cpp?$AA@'
+  - source: 0x005DFC20
+    type: x86_abs32
+    target: '?Create@Intro@@SAXJ@Z'
+    addend: 0x2E
+  - source: 0x005DFC24
+    type: x86_abs32
+    target: '?Create@Intro@@SAXJ@Z'
+    addend: 0xBD
+  - source: 0x005DFC28
+    type: x86_abs32
+    target: '?Create@Intro@@SAXJ@Z'
+    addend: 0x115
+  - source: 0x005DFC2C
+    type: x86_abs32
+    target: '?Create@Intro@@SAXJ@Z'
+    addend: 0x25A
+  - source: 0x005DFC30
+    type: x86_abs32
+    target: '?Create@Intro@@SAXJ@Z'
+    addend: 0x135
+  - source: 0x005DFC34
+    type: x86_abs32
+    target: '?Create@Intro@@SAXJ@Z'
+    addend: 0x1F2
+  - source: 0x005DFC38
+    type: x86_abs32
+    target: '?Create@Intro@@SAXJ@Z'
+    addend: 0x238
+
+  - source: 0x00869D55
+    type: x86_abs32
+    target: '__real@4@3ff6a3d70a0000000000'
+  - source: 0x00869D9D
+    type: x86_abs32
+    target: '__real@4@3ff6a3d70a0000000000'
+  - source: 0x00869E73
+    type: x86_abs32
+    target: '__real@4@3ffb8888888888888800'
+  - source: 0x0086A86D
+    type: x86_abs32
+    target: '__real@8@3ffa8ab41e3304e97800'
+  - source: 0x0086B03F
+    type: x86_abs32
+    target: '__real@4@4005dc00000000000000'
+  - source: 0x0086C0D6
+    type: x86_abs32
+    target: '__real@4@4005aa00000000000000'
+  - source: 0x0086C0F7
+    type: x86_abs32
+    target: '__real@4@4003a800000000000000'
+  - source: 0x0086C10E
+    type: x86_abs32
+    target: '__real@4@400bea60000000000000'
+  - source: 0x0086C120
+    type: x86_abs32
+    target: '__real@4@4005aa00000000000000'
+  - source: 0x0086C132
+    type: x86_abs32
+    target: '__real@4@400bea60000000000000'
+  - source: 0x0086AF0D
+    type: x86_abs32
+    target: '__real@4@bffc860a920000000000'
+# Landscape.cpp: GLandscape::Open clears LH3DIsland::g_index_block up to its end, and GLandscape::Draw's two loops
+# over GWater::g_circle stop at its end (the first one tests the Flags member of each entry).
+  - source: 0x005E5418
+    type: x86_abs32
+    target: '?g_index_block@LH3DIsland@@2PAY0CA@EA'
+    addend: 0x400
+  - source: 0x005E4CD8
+    type: x86_abs32
+    target: '?g_circle@GWater@@2PAUCircle@1@A'
+    addend: 0xE00C
+  - source: 0x005E4ED7
+    type: x86_abs32
+    target: '?g_circle@GWater@@2PAUCircle@1@A'
+    addend: 0xE000
+# LHNetBase::UDPSend: the catch funclet's continuation address and the catch handler entry in its .xdata$x handler
+# table point inside the function (dtk leaves both unrelocated).
+  - source: 0x005EB789
+    type: x86_abs32
+    target: '?UDPSend@LHNetBase@@QAEXPAVLHNetEvent@@@Z'
+    addend: 0x2AE
+  - source: 0x009BC34C
+    type: x86_abs32
+    target: '?UDPSend@LHNetBase@@QAEXPAVLHNetEvent@@@Z'
+    addend: 0x2A1
+# The destructor walks back from the end of GMagicLivingInfo::Infos.
+  - source: 0x005FB957
+    type: x86_abs32
+    target: '?Infos@GMagicLivingInfo@@2PAV1@A'
+    addend: 0x410
+# MOV ESI is the end of GMobileObjectInfo::InfoList for its destructor loop, not g_MobileObjectCheckSum.
+  - source: 0x00606DE7
+    type: x86_abs32
+    target: '?InfoList@GMobileObjectInfo@@2PAV1@A'
+    addend: 0x2280
+# Game code calls wcsnicmp by its old name (OLDNAMES maps it onto _wcsnicmp): libcmt's wcsnicmp comes in its second pass,
+# after AMaths.
+  - source: 0x00622DE5
+    type: x86_rel32
+    target: '_wcsnicmp'
+  - source: 0x00622E19
+    type: x86_rel32
+    target: '_wcsnicmp'
+  - source: 0x00629BA5
+    type: x86_rel32
+    target: '_wcsnicmp'
+  - source: 0x0062A13B
+    type: x86_rel32
+    target: '_wcsnicmp'
+  - source: 0x0062A1F7
+    type: x86_rel32
+    target: '_wcsnicmp'
+  - source: 0x0062A237
+    type: x86_rel32
+    target: '_wcsnicmp'
+# PCMain.cpp's start_system: the cmp against the end of CountryCodes (dtk leaves the immediate unrelocated).
+  - source: 0x00643364
+    type: x86_abs32
+    target: '?CountryCodes@@3PAY02DA'
+    addend: 0x2d
+# PhysicsObject.cpp's water loops stop at the Flags member one past GWater::g_circle.
+  - source: 0x00645A9B
+    type: x86_abs32
+    target: '?g_circle@GWater@@2PAUCircle@1@A'
+    addend: 0xE00C
+  - source: 0x006466C8
+    type: x86_abs32
+    target: '?g_circle@GWater@@2PAUCircle@1@A'
+    addend: 0xE00C
+# PlayerMessage calls strdup by its old name (OLDNAMES maps it onto _strdup): libcmt's strdup comes in only
+# through its own members, 213th of its first pass.
+  - source: 0x0066B6B1
+    type: x86_rel32
+    target: '_strdup'
+# MOV ESI is the end of GPotInfo::InfoList for its destructor loop, not PowerSpin's data.
+  - source: 0x0066CC17
+    type: x86_abs32
+    target: '?InfoList@GPotInfo@@2PAV1@A'
+    addend: 0x180c
+# istream::operator>>(unsigned long&) returns the address of its catch continuation.
+  - source: 0x006C70FD
+    type: x86_abs32
+    target: '??5?$basic_istream@DU?$char_traits@D@std@@@std@@QAEAAV01@AAK@Z'
+    addend: 0x1A2
+# PuzzleGame::ProcessTheSius: dtk leaves the cases of its byte-indexed switch unanalysed and their operands unrelocated.
+  - source: 0x006D905D
+    type: x86_abs32
+    target: '_?baseAngle@?DG@??ProcessTheSius@PuzzleGame@@QAEXXZ@4MA'
+  - source: 0x006D9063
+    type: x86_abs32
+    target: '__real@4@40088000000000000000'
+  - source: 0x006D906D
+    type: x86_abs32
+    target: '_?baseAngle@?DG@??ProcessTheSius@PuzzleGame@@QAEXXZ@4MA'
+  - source: 0x006D9073
+    type: x86_abs32
+    target: '__real@4@40098000000000000000'
+  - source: 0x006D907D
+    type: x86_abs32
+    target: '_?baseAngle@?DG@??ProcessTheSius@PuzzleGame@@QAEXXZ@4MA'
+  - source: 0x006D9083
+    type: x86_abs32
+    target: '__real@4@4009c000000000000000'
+  - source: 0x006D908D
+    type: x86_abs32
+    target: '_?baseAngle@?DG@??ProcessTheSius@PuzzleGame@@QAEXXZ@4MA'
+  - source: 0x006D9093
+    type: x86_abs32
+    target: '__real@4@40078000000000000000'
+  - source: 0x006D909D
+    type: x86_abs32
+    target: '_?baseAngle@?DG@??ProcessTheSius@PuzzleGame@@QAEXXZ@4MA'
+  - source: 0x006D90A3
+    type: x86_abs32
+    target: '__real@4@4008c000000000000000'
+  - source: 0x006D90AD
+    type: x86_abs32
+    target: '_?baseAngle@?DG@??ProcessTheSius@PuzzleGame@@QAEXXZ@4MA'
+  - source: 0x006D90B3
+    type: x86_abs32
+    target: '__real@4@4009a000000000000000'
+  - source: 0x006D90BD
+    type: x86_abs32
+    target: '_?baseAngle@?DG@??ProcessTheSius@PuzzleGame@@QAEXXZ@4MA'
+  - source: 0x006D90C3
+    type: x86_abs32
+    target: '__real@4@4009e000000000000000'
+# PuzzleGame::ProcessTheSius: its second jump table (dtk misses it).
+  - source: 0x006D9248
+    type: x86_abs32
+    target: '?ProcessTheSius@PuzzleGame@@QAEXXZ'
+    addend: 0x54f
+  - source: 0x006D924C
+    type: x86_abs32
+    target: '?ProcessTheSius@PuzzleGame@@QAEXXZ'
+    addend: 0x5c7
+  - source: 0x006D9250
+    type: x86_abs32
+    target: '?ProcessTheSius@PuzzleGame@@QAEXXZ'
+    addend: 0x559
+  - source: 0x006D9254
+    type: x86_abs32
+    target: '?ProcessTheSius@PuzzleGame@@QAEXXZ'
+    addend: 0x589
+  - source: 0x006D9258
+    type: x86_abs32
+    target: '?ProcessTheSius@PuzzleGame@@QAEXXZ'
+    addend: 0x569
+  - source: 0x006D925C
+    type: x86_abs32
+    target: '?ProcessTheSius@PuzzleGame@@QAEXXZ'
+    addend: 0x599
+  - source: 0x006D9260
+    type: x86_abs32
+    target: '?ProcessTheSius@PuzzleGame@@QAEXXZ'
+    addend: 0x579
+  - source: 0x006D9264
+    type: x86_abs32
+    target: '?ProcessTheSius@PuzzleGame@@QAEXXZ'
+    addend: 0x5b9
+  - source: 0x006D9268
+    type: x86_abs32
+    target: '?ProcessTheSius@PuzzleGame@@QAEXXZ'
+    addend: 0x5a9
+  - source: 0x006D926C
+    type: x86_abs32
+    target: '?ProcessTheSius@PuzzleGame@@QAEXXZ'
+    addend: 0x5c7
+# ValidateLandAvoid's row loop ends at the end of LandAvoid, not at LandAvoidValid.
+  - source: 0x006E7EED
+    type: x86_abs32
+    target: '?LandAvoid@@3PAULandAvoidCell@@A'
+    addend: 0x40000
+  - source: 0x006E7FE9
+    type: x86_abs32
+    target: '?LandAvoid@@3PAULandAvoidCell@@A'
+  - source: 0x006E8057
+    type: x86_abs32
+    target: '?LandAvoid@@3PAULandAvoidCell@@A'
+  - source: 0x006E809D
+    type: x86_abs32
+    target: '?LandAvoid@@3PAULandAvoidCell@@A'
+# GScript::Save and Load: the loop bound is the end of ScriptManage::VariableTable; dtk leaves the cmp immediate unrelocated.
+  - source: 0x006EBF18
+    type: x86_abs32
+    target: '?VariableTable@ScriptManage@@2PAV1@A'
+    addend: 0x2800
+  - source: 0x006EC2A7
+    type: x86_abs32
+    target: '?VariableTable@ScriptManage@@2PAV1@A'
+    addend: 0x2800
+# ScriptFunctions: string literals and dispatch-table entries dtk leaves as raw immediates.
+  - source: 0x006F7CD1
+    type: x86_abs32
+    target: '??_C@_0CG@KGKI@This?5is?5not?5multiplayer?5friendly@'
+  - source: 0x006F7DAE
+    type: x86_abs32
+    target: '??_C@_0CG@KGKI@This?5is?5not?5multiplayer?5friendly@'
+  - source: 0x006F7EB0
+    type: x86_abs32
+    target: '??_C@_0BE@OJJG@Jonty?5?9?5Invalid?5ptr?$AA@'
+  - source: 0x006F7ED0
+    type: x86_abs32
+    target: '??_C@_0CG@KGKI@This?5is?5not?5multiplayer?5friendly@'
+  - source: 0x006F7FC9
+    type: x86_abs32
+    target: '??_C@_0BE@OJJG@Jonty?5?9?5Invalid?5ptr?$AA@'
+  - source: 0x006F7FE9
+    type: x86_abs32
+    target: '??_C@_0CG@KGKI@This?5is?5not?5multiplayer?5friendly@'
+  - source: 0x006F8073
+    type: x86_abs32
+    target: '??_C@_0CG@KGKI@This?5is?5not?5multiplayer?5friendly@'
+  - source: 0x006F8143
+    type: x86_abs32
+    target: '??_C@_0CG@KGKI@This?5is?5not?5multiplayer?5friendly@'
+  - source: 0x006F83FE
+    type: x86_abs32
+    target: '??_C@_0BJ@FPLG@No?5Loop?5funtion?5for?5type?$AA@'
+  - source: 0x006F8598
+    type: x86_abs32
+    target: '??_C@_0BJ@FPLG@No?5Loop?5funtion?5for?5type?$AA@'
+  - source: 0x006F86D7
+    type: x86_abs32
+    target: '??_C@_0BJ@FPLG@No?5Loop?5funtion?5for?5type?$AA@'
+  - source: 0x006F8821
+    type: x86_abs32
+    target: '??_C@_0BJ@FPLG@No?5Loop?5funtion?5for?5type?$AA@'
+  - source: 0x006F911A
+    type: x86_abs32
+    target: '??_C@_0BG@KIOP@Thing?5no?5longer?5valid?$AA@'
+  - source: 0x006F9235
+    type: x86_abs32
+    target: '??_C@_0BB@CNII@Thing?5not?5found?$CB?$AA@'
+
+# ScriptManage.cpp: the loops over VariableTable compare against the end of the array.
+  - source: 0x0070CEC2
+    type: x86_abs32
+    target: '?VariableTable@ScriptManage@@2PAV1@A'
+    addend: 0x2800
+  - source: 0x0070CF72
+    type: x86_abs32
+    target: '?VariableTable@ScriptManage@@2PAV1@A'
+    addend: 0x2800
+  - source: 0x0070D32F
+    type: x86_abs32
+    target: '?VariableTable@ScriptManage@@2PAV1@A'
+    addend: 0x2804
+  - source: 0x0070D428
+    type: x86_abs32
+    target: '?VariableTable@ScriptManage@@2PAV1@A'
+    addend: 0x2804
+  - source: 0x0070D524
+    type: x86_abs32
+    target: '?VariableTable@ScriptManage@@2PAV1@A'
+    addend: 0x2804
+# Game code calls chdir by its old name (OLDNAMES maps it onto _chdir): libcmt's chdir comes in its second pass,
+# after AMaths.
+  - source: 0x007144CA
+    type: x86_rel32
+    target: '_chdir'
+  - source: 0x007144DE
+    type: x86_rel32
+    target: '_chdir'
+# Game code calls strlwr by its old name (OLDNAMES maps it onto _strlwr): libcmt's strlwr comes in its second pass,
+# after AMaths.
+  - source: 0x00714FE3
+    type: x86_rel32
+    target: '_strlwr'
+# CMP is the end of GSpellSeedInfo::Infos for the loops over the seed types.
+  - source: 0x0072B0F0
+    type: x86_abs32
+    target: '?Infos@GSpellSeedInfo@@2PAV1@A'
+    addend: 0x3060
+  - source: 0x0072B1EC
+    type: x86_abs32
+    target: '?Infos@GSpellSeedInfo@@2PAV1@A'
+    addend: 0x3008
+# The map shield destructor walks backward from one past the array.
+  - source: 0x0072BDC7
+    type: x86_abs32
+    target: '?Infos@GMapShieldInfo@@2PAV1@A'
+    addend: 0x210
+# The terrain material destructor walks backward from one past the array.
+  - source: 0x00735277
+    type: x86_abs32
+    target: '?Infos@GTerrainMaterialInfo@@2PAV1@A'
+    addend: 0x12D0
+# CMP is the end of GMagicInfo::Infos for Town::SaveObject's loop over the town's magic types.
+  - source: 0x0073BDF8
+    type: x86_abs32
+    target: '?Infos@GMagicInfo@@2PAPAV1@A'
+    addend: 0xA8
+# CMP is the end of GTownDesireInfo::InfoList for Town::CreateTownDesireFlags' loop.
+  - source: 0x0073D837
+    type: x86_abs32
+    target: '?InfoList@GTownDesireInfo@@2PAV1@A'
+    addend: 0x9C0
+# InfoList cleanup carries the array-end pointer alongside the guard at the same address.
+  - source: 0x00744B67
+    type: x86_abs32
+    target: '?InfoList@GTownDesireInfo@@2PAV1@A'
+    addend: 0x990
+# TownDesire references to DesireFunctions::Infos and the end of the table.
+  - source: 0x0074724F
+    type: x86_abs32
+    target: '?Infos@DesireFunctions@@2PAV1@A'
+    addend: 0x6E8
+  - source: 0x00747294
+    type: x86_abs32
+    target: '?Infos@DesireFunctions@@2PAV1@A'
+    addend: 0x6E8
+# Tree's GTreeInfo::Infos destructor loop starts at the end of Infos, not the next .bss item.
+  - source: 0x00749DA7
+    type: x86_abs32
+    target: '?Infos@GTreeInfo@@2PAV1@A'
+    addend: 0x1CC0
+# Tree::PreDraw walks the sway tables with a base one element before each table.
+  - source: 0x0074A839
+    type: x86_abs32
+    target: '_SwaySpeed'
+    addend: -0x4
+  - source: 0x0074A845
+    type: x86_abs32
+    target: '_SwayPhase'
+    addend: -0x4
+  - source: 0x0074A84B
+    type: x86_abs32
+    target: '_SwayPhase'
+    addend: -0x4
+  - source: 0x0074A85F
+    type: x86_abs32
+    target: '?SwayX@@3PAMA'
+    addend: -0x4
+  - source: 0x0074A86B
+    type: x86_abs32
+    target: '?SwayZ@@3PAMA'
+    addend: -0x4
+# GTreeInfo::UpdateValue indexes Infos (dtk leaves the lea displacement unrelocated).
+  - source: 0x0074C5D9
+    type: x86_abs32
+    target: '?Infos@GTreeInfo@@2PAV1@A'
+# build_inv_sqrt_table stops one past the table, at the address of the initialization flag.
+  - source: 0x0074F606
+    type: x86_abs32
+    target: '_InverseSqrtTable'
+    addend: 0x1000
+# WinCondition.cpp's std::getline: the catch funclet's continuation address and the catch handler entry in its
+# .xdata$x handler table point inside the function (dtk leaves both unrelocated).
+  - source: 0x00778CC9
+    type: x86_abs32
+    target: '?getline@std@@YAAAV?$basic_istream@DU?$char_traits@D@std@@@1@AAV21@AAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@1@D@Z'
+    addend: 0x24E
+  - source: 0x009BC3FC
+    type: x86_abs32
+    target: '?getline@std@@YAAAV?$basic_istream@DU?$char_traits@D@std@@@1@AAV21@AAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@1@D@Z'
+    addend: 0x226
+# UniverseRoom::~UniverseRoom's jump to PictureRoomBase::~PictureRoomBase (dtk leaves it unrelocated).
+  - source: 0x0079CEC7
+    type: x86_rel32
+    target: '??1PictureRoomBase@@QAE@XZ'
+# LH3DP3::CheckCPU's dispatch jumps to its CPU-specific versions (dtk leaves them unrelocated).
+  - source: 0x007ACA0C
+    type: x86_rel32
+    target: '?CheckCPU@LH3DP3@@SAXXZ$J'
+  - source: 0x007ACA1C
+    type: x86_rel32
+    target: '?CheckCPU@LH3DP3@@SAXXZ$H'
+  - source: 0x007ACA2C
+    type: x86_rel32
+    target: '?CheckCPU@LH3DP3@@SAXXZ$E'
+  - source: 0x007ACA3C
+    type: x86_rel32
+    target: '?CheckCPU@LH3DP3@@SAXXZ$D'
+  - source: 0x007ACA4C
+    type: x86_rel32
+    target: '?CheckCPU@LH3DP3@@SAXXZ$C'
+  - source: 0x007ACA5C
+    type: x86_rel32
+    target: '?CheckCPU@LH3DP3@@SAXXZ$B'
+  - source: 0x007ACA6C
+    type: x86_rel32
+    target: '?CheckCPU@LH3DP3@@SAXXZ$A'
+# libcpmt's string.obj: the fs:[0] stores of its EH functions, which dtk's split leaves without __except_list.
+  - source: 0x007AF00A
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007AF073
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007AF0EA
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007AF129
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007AF211
+    type: x86_abs32
+    target: '__except_list'
+# libcpmt's ios.obj: the fs:[0] stores of its EH functions, which dtk's split leaves without __except_list.
+  - source: 0x007AF347
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007AF3AB
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007AF414
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007AF48B
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007AF4CA
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007AF609
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007AF691
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007AF782
+    type: x86_abs32
+    target: '__except_list'
+# libcpmt's locale0.obj: the fs:[0] stores of its EH functions, which dtk's split leaves without __except_list.
+  - source: 0x007AF905
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007AFA63
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007AFB66
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007AFBB0
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007AFC20
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007AFCCD
+    type: x86_abs32
+    target: '__except_list'
+# libcpmt's locale.obj: the fs:[0] stores of its EH functions, which dtk's split leaves without __except_list.
+  - source: 0x007AFDB5
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007AFEC2
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B0019
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B009C
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B0199
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B040D
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B05A7
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B065A
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B0713
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B078A
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B0801
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B0ECB
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B114C
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B1305
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B13E1
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B14A5
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B1686
+    type: x86_abs32
+    target: '__except_list'
+# libcpmt's iostream.obj: the fs:[0] stores of its EH functions, which dtk's split leaves without __except_list.
+  - source: 0x007B19DC
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B1A7D
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B1B26
+    type: x86_abs32
+    target: '__except_list'
+# libcpmt's wiostrea.obj: the fs:[0] stores of its EH functions, which dtk's split leaves without __except_list.
+  - source: 0x007B1FB5
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B2060
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B20BF
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B217C
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B21DB
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B223B
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B2454
+    type: x86_abs32
+    target: '__except_list'
+# libcpmt's wlocale.obj: the fs:[0] stores of its EH functions, which dtk's split leaves without __except_list, and an indexed lea into a string table, which it leaves as a plain address.
+  - source: 0x007B38C1
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B3D72
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B3F1C
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B3FE8
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B40B0
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B415E
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B420C
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B42B6
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B4360
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B440A
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B4508
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B46BB
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B4AFF
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B4CCF
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B4D59
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B4E8C
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B4FC8
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B5A7F
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B610D
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B639E
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B6D74
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B7342
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B7419
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B7AC7
+    type: x86_abs32
+    target: '??_C@_0FB@PNAB@?$CLv$x?$CLv$xv$?$CLxv?$CL$xv$?$CLx?$CL$vx?$CL$vx$v?$CLx@'
+  - source: 0x007B7B7A
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B7C56
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B7D32
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B7DF6
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B7EBA
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B7F7E
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B805A
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8136
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8205
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B82D4
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8398
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B845C
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8520
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B859A
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8768
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8804
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8871
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8909
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B895D
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B89CF
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8A28
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8A78
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8AC6
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8B14
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8B62
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8BB0
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8BFE
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8C4C
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8C9A
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8CE8
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8D36
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8D84
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8DD2
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8E20
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8E7D
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8ECC
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8F19
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8F66
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B8FB3
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B9000
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B904D
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B909A
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B90E7
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B9134
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B9181
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B91CE
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B921B
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B9268
+    type: x86_abs32
+    target: '__except_list'
+# libcpmt's xlocale.obj: the fs:[0] stores of its EH functions, which dtk's split leaves without __except_list, and an indexed lea into a string table, which it leaves as a plain address.
+  - source: 0x007B95E1
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B96EC
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B98B4
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B993E
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B9A67
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007B9B7F
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BA001
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BAA73
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BB01E
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BB05E
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BB3F1
+    type: x86_abs32
+    target: '??_C@_0FB@PNAB@?$CLv$x?$CLv$xv$?$CLxv?$CL$xv$?$CLx?$CL$vx?$CL$vx$v?$CLx@'
+  - source: 0x007BB4A4
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BB568
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BB644
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BB720
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BB7EF
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BB8BE
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BB982
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBA46
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBAC0
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBB32
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBB8B
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBBF8
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBC48
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBC96
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBCE4
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBD32
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBD80
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBDCE
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBE1C
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBE6A
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBEC7
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBF16
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBF63
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBFB0
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BBFFD
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BC04A
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BC097
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BC0E4
+    type: x86_abs32
+    target: '__except_list'
+  - source: 0x007BC131
+    type: x86_abs32
+    target: '__except_list'
+# memmove.obj: its jump tables and the jumps through them (dtk leaves them unrelocated).
+  - source: 0x007C6128
+    type: x86_abs32
+    target: 'TrailUpVec'
+  - source: 0x007C6147
+    type: x86_abs32
+    target: 'TrailUpVec'
+    addend: 0x10
+  - source: 0x007C614F
+    type: x86_abs32
+    target: 'UnwindUpVec'
+  - source: 0x007C6154
+    type: x86_abs32
+    target: 'LeadUp1'
+  - source: 0x007C6158
+    type: x86_abs32
+    target: 'LeadUp2'
+  - source: 0x007C615C
+    type: x86_abs32
+    target: 'LeadUp3'
+  - source: 0x007C6185
+    type: x86_abs32
+    target: 'TrailUpVec'
+  - source: 0x007C61AB
+    type: x86_abs32
+    target: 'TrailUpVec'
+  - source: 0x007C61C5
+    type: x86_abs32
+    target: 'TrailUpVec'
+  - source: 0x007C61CC
+    type: x86_abs32
+    target: 'UnwindUp0'
+  - source: 0x007C61D0
+    type: x86_abs32
+    target: 'UnwindUp1'
+  - source: 0x007C61D4
+    type: x86_abs32
+    target: 'UnwindUp2'
+  - source: 0x007C61D8
+    type: x86_abs32
+    target: 'UnwindUp3'
+  - source: 0x007C61DC
+    type: x86_abs32
+    target: 'UnwindUp4'
+  - source: 0x007C61E0
+    type: x86_abs32
+    target: 'UnwindUp5'
+  - source: 0x007C61E4
+    type: x86_abs32
+    target: 'UnwindUp6'
+  - source: 0x007C61E8
+    type: x86_abs32
+    target: 'UnwindUp7'
+  - source: 0x007C6232
+    type: x86_abs32
+    target: 'TrailUpVec'
+  - source: 0x007C6238
+    type: x86_abs32
+    target: 'TrailUp0'
+  - source: 0x007C623C
+    type: x86_abs32
+    target: 'TrailUp1'
+  - source: 0x007C6240
+    type: x86_abs32
+    target: 'TrailUp2'
+  - source: 0x007C6244
+    type: x86_abs32
+    target: 'TrailUp3'
+  - source: 0x007C62AA
+    type: x86_abs32
+    target: 'TrailDownVec'
+  - source: 0x007C62D7
+    type: x86_abs32
+    target: 'TrailDownVec'
+  - source: 0x007C62DC
+    type: x86_abs32
+    target: 'LeadDown1'
+  - source: 0x007C62E0
+    type: x86_abs32
+    target: 'LeadDown2'
+  - source: 0x007C62E4
+    type: x86_abs32
+    target: 'LeadDown3'
+  - source: 0x007C6301
+    type: x86_abs32
+    target: 'TrailDownVec'
+  - source: 0x007C632B
+    type: x86_abs32
+    target: 'TrailDownVec'
+  - source: 0x007C635D
+    type: x86_abs32
+    target: 'TrailDownVec'
+  - source: 0x007C6364
+    type: x86_abs32
+    target: 'UnwindDown7'
+  - source: 0x007C6368
+    type: x86_abs32
+    target: 'UnwindDown6'
+  - source: 0x007C636C
+    type: x86_abs32
+    target: 'UnwindDown5'
+  - source: 0x007C6370
+    type: x86_abs32
+    target: 'UnwindDown4'
+  - source: 0x007C6374
+    type: x86_abs32
+    target: 'UnwindDown3'
+  - source: 0x007C6378
+    type: x86_abs32
+    target: 'UnwindDown2'
+  - source: 0x007C637C
+    type: x86_abs32
+    target: 'UnwindDown1'
+  - source: 0x007C6380
+    type: x86_abs32
+    target: 'UnwindDown0'
+  - source: 0x007C63CA
+    type: x86_abs32
+    target: 'TrailDownVec'
+  - source: 0x007C63D0
+    type: x86_abs32
+    target: 'TrailDown0'
+  - source: 0x007C63D4
+    type: x86_abs32
+    target: 'TrailDown1'
+  - source: 0x007C63D8
+    type: x86_abs32
+    target: 'TrailDown2'
+  - source: 0x007C63DC
+    type: x86_abs32
+    target: 'TrailDown3'
+# asin.obj: _asin's jumps to __fast_exit (dtk leaves them unrelocated).
+  - source: 0x007C740F
+    type: x86_rel32
+    target: '__fast_exit'
+  - source: 0x007C7475
+    type: x86_rel32
+    target: '__fast_exit'
+# trnsctrl.obj's _UnwindNestedFrames and _CallSETranslator store the address of a label of their own.
+  - source: 0x007C826B
+    type: x86_abs32
+    target: '?_UnwindNestedFrames@@YGXPAUEHRegistrationNode@@PAUEHExceptionRecord@@@Z'
+    addend: 0x28
+  - source: 0x007C83AE
+    type: x86_abs32
+    target: '?_CallSETranslator@@YAHPAUEHExceptionRecord@@PAUEHRegistrationNode@@PAX2PBU_s_FuncInfo@@H1@Z'
+    addend: 0x88
+# woutput.obj: calls to its static helpers, its jump table and its data references (dtk leaves them unrelocated).
+  - source: 0x007CDC0A
+    type: x86_rel32
+    target: '_get_int_arg_w'
+  - source: 0x007CDC4A
+    type: x86_rel32
+    target: '_get_int_arg_w'
+  - source: 0x007CDCCF
+    type: x86_rel32
+    target: '_write_char_7ce271'
+  - source: 0x007CDD3B
+    type: x86_rel32
+    target: '_get_int_arg_w'
+  - source: 0x007CDD55
+    type: x86_abs32
+    target: '___nullstring'
+  - source: 0x007CDD74
+    type: x86_abs32
+    target: '__pctype'
+  - source: 0x007CDDD2
+    type: x86_rel32
+    target: '_get_int_arg_w'
+  - source: 0x007CDDE2
+    type: x86_abs32
+    target: '___mb_cur_max'
+  - source: 0x007CDE3C
+    type: x86_rel32
+    target: '_get_int_arg_w'
+  - source: 0x007CDE7B
+    type: x86_abs32
+    target: '___nullstring'
+  - source: 0x007CDEC6
+    type: x86_abs32
+    target: '__cfltcvt_tab'
+  - source: 0x007CDEE7
+    type: x86_abs32
+    target: '__cfltcvt_tab'
+    addend: 0xc
+  - source: 0x007CDEFF
+    type: x86_abs32
+    target: '__cfltcvt_tab'
+    addend: 0x4
+  - source: 0x007CDF67
+    type: x86_abs32
+    target: '___wnullstring'
+  - source: 0x007CDFD9
+    type: x86_rel32
+    target: '_get_int_arg_w'
+  - source: 0x007CE014
+    type: x86_rel32
+    target: '_get_int64_arg_w'
+  - source: 0x007CE02C
+    type: x86_rel32
+    target: '_get_int_arg_w'
+  - source: 0x007CE038
+    type: x86_rel32
+    target: '_get_int_arg_w'
+  - source: 0x007CE04D
+    type: x86_rel32
+    target: '_get_int_arg_w'
+  - source: 0x007CE055
+    type: x86_rel32
+    target: '_get_int_arg_w'
+  - source: 0x007CE181
+    type: x86_rel32
+    target: '_write_multi_char_w'
+  - source: 0x007CE197
+    type: x86_rel32
+    target: '_write_string_w'
+  - source: 0x007CE1B3
+    type: x86_rel32
+    target: '_write_multi_char_w'
+  - source: 0x007CE1D1
+    type: x86_abs32
+    target: '___mb_cur_max'
+  - source: 0x007CE1F4
+    type: x86_rel32
+    target: '_write_char_7ce271'
+  - source: 0x007CE215
+    type: x86_rel32
+    target: '_write_string_w'
+  - source: 0x007CE22D
+    type: x86_rel32
+    target: '_write_multi_char_w'
+  - source: 0x007CE251
+    type: x86_abs32
+    target: '__woutput'
+    addend: 0x19b
+  - source: 0x007CE255
+    type: x86_abs32
+    target: '__woutput'
+    addend: 0x75
+  - source: 0x007CE259
+    type: x86_abs32
+    target: '__woutput'
+    addend: 0x90
+  - source: 0x007CE25D
+    type: x86_abs32
+    target: '__woutput'
+    addend: 0xdb
+  - source: 0x007CE261
+    type: x86_abs32
+    target: '__woutput'
+    addend: 0x113
+  - source: 0x007CE265
+    type: x86_abs32
+    target: '__woutput'
+    addend: 0x11b
+  - source: 0x007CE269
+    type: x86_abs32
+    target: '__woutput'
+    addend: 0x154
+  - source: 0x007CE26D
+    type: x86_abs32
+    target: '__woutput'
+    addend: 0x1b7
+# mbctype.obj's _setmbcp indexes __rgcode_page_info (dtk leaves the lea displacements unrelocated) and compares
+# against its end, which is where __badioinfo starts.
+  - source: 0x007D4921
+    type: x86_abs32
+    target: '___rgcode_page_info'
+    addend: 0xf0
+  - source: 0x007D49A9
+    type: x86_abs32
+    target: '___rgcode_page_info'
+    addend: 0x10
+  - source: 0x007D4A06
+    type: x86_abs32
+    target: '___rgcode_page_info'
+    addend: 0x4
+# ioinit.obj's _ioterm compares against the end of __pioinfo, which is where __nhandle starts.
+  - source: 0x007D5057
+    type: x86_abs32
+    target: '___pioinfo'
+    addend: 0x100
+# LH3DIsland: loop bounds one past the end of an array (dtk reads them as the next symbol).
+  - source: 0x007FF560
+    type: x86_abs32
+    target: '?g_darkness_to_color@LandCell@@2PAKA'
+    addend: 0x402
+  - source: 0x0080188D
+    type: x86_abs32
+    target: '?g_list_material@LH3DLandscape@@2PAPAUMaterial@1@A'
+    addend: 0xC8
+  - source: 0x008018A2
+    type: x86_abs32
+    target: '?g_list_country@LH3DLandscape@@2PAPAUCountry@1@A'
+    addend: 0xC8
+  - source: 0x00801A12
+    type: x86_abs32
+    target: '?g_list_material@LH3DLandscape@@2PAPAUMaterial@1@A'
+    addend: 0xC8
+  - source: 0x00801C2A
+    type: x86_abs32
+    target: '?g_index_block@LH3DIsland@@2PAY0CA@EA'
+    addend: 0x400
+  - source: 0x008046AB
+    type: x86_abs32
+    target: '?g_list_country@LH3DLandscape@@2PAPAUCountry@1@A'
+    addend: 0xC8
+# LH3DTech's front-facing tests: the triangle's g_cache_t_points entries (dtk leaves the lea displacement
+# unrelocated).
+  - source: 0x0081A9CC
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x0081A9D2
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x0081A9E9
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x0081AA3E
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x0081AA44
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x0081AA5B
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x0081BF09
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x0081BF18
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x0081BF27
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x0081C4D1
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x0081C4E0
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x0081C4EF
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x0081CBD2
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x0081CBE1
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x0081CBF0
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+# BackgroundBox::AddBox addresses g_list_boxes[i].Region (dtk leaves the displacement unrelocated).
+  - source: 0x0081E381
+    type: x86_abs32
+    target: '?g_list_boxes@BackgroundBox@@2PAV1@A'
+    addend: 0x4
+# LH3DWetFeet::Add compares a running corner member pointer against its end.
+  - source: 0x0081F7DB
+    type: x86_abs32
+    target: '_?corners@?4??Add@LH3DWetFeet@@SAXPAULHPoint@@MMJH@Z@4PAU3@A'
+    addend: 0x38
+# LH3DFeetShadow::Open compares each UV cursor against the end of its array.
+  - source: 0x0081FC08
+    type: x86_abs32
+    target: '_?s_uv@?1??Open@LH3DFeetShadow@@SAXXZ@4PAY01MA'
+    addend: 0x24
+  - source: 0x0081FC3F
+    type: x86_abs32
+    target: '?g_list_uv@LH3DFeetShadow@@2PAMA'
+    addend: 0x84
+# The lantern loops compare the offset cursor against the end of g_off.
+  - source: 0x00823402
+    type: x86_abs32
+    target: '?g_off@EclairagePublic@@2PAJA'
+    addend: 0xc
+  - source: 0x0082365D
+    type: x86_abs32
+    target: '?g_off@EclairagePublic@@2PAJA'
+    addend: 0xc
+# FishRush::DrawPreAll's loop ends one past GWater::g_circle, inside LH3DExtraDotLight::g_list.
+  - source: 0x00824C7E
+    type: x86_abs32
+    target: '?g_circle@GWater@@2PAUCircle@1@A'
+    addend: 0xE00C
+# SuperVillager::Draw's immediates: LH3DTech::g_current_matrix = &g_local_to_clipping, and the swimming
+# animation's name.
+  - source: 0x0082576F
+    type: x86_abs32
+    target: '?g_local_to_clipping@LH3DTech@@2ULHMatrix@@A'
+    addend: 0x0
+  - source: 0x00825779
+    type: x86_abs32
+    target: '??_C@_09NHHM@M_P_Swim2?$AA@'
+    addend: 0x0
+# GWater::AddPlouf's switch jump table and the case blocks it alone reaches (dtk does not trace them).
+  - source: 0x0082A2B0
+    type: x86_abs32
+    target: '?AddPlouf@GWater@@QAEXPAULHPoint@@@Z'
+    addend: 0x53
+  - source: 0x0082A2B4
+    type: x86_abs32
+    target: '?AddPlouf@GWater@@QAEXPAULHPoint@@@Z'
+    addend: 0x87
+  - source: 0x0082A2B8
+    type: x86_abs32
+    target: '?AddPlouf@GWater@@QAEXPAULHPoint@@@Z'
+    addend: 0x1D3
+  - source: 0x0082A2BC
+    type: x86_abs32
+    target: '?AddPlouf@GWater@@QAEXPAULHPoint@@@Z'
+    addend: 0x31B
+  - source: 0x00829F55
+    type: x86_abs32
+    target: '__real@4@3ffe8000000000000000'
+    addend: 0x0
+  - source: 0x00829F5F
+    type: x86_abs32
+    target: '__real@4@3ffe8000000000000000'
+    addend: 0x0
+  - source: 0x00829F74
+    type: x86_abs32
+    target: '__real@4@3ffe8000000000000000'
+    addend: 0x0
+  - source: 0x00829FAB
+    type: x86_abs32
+    target: '__real@4@3ffeb333330000000000'
+    addend: 0x0
+  - source: 0x00829FB5
+    type: x86_abs32
+    target: '__real@4@3ff1d1b7170000000000'
+    addend: 0x0
+  - source: 0x00829FEA
+    type: x86_abs32
+    target: '__real@4@3fff8000000000000000'
+    addend: 0x0
+  - source: 0x0082A09D
+    type: x86_abs32
+    target: '__real@4@3ffe8000000000000000'
+    addend: 0x0
+  - source: 0x0082A0A7
+    type: x86_abs32
+    target: '__real@4@3ffe8000000000000000'
+    addend: 0x0
+  - source: 0x0082A0BC
+    type: x86_abs32
+    target: '__real@4@3ffe8000000000000000'
+    addend: 0x0
+  - source: 0x0082A0F3
+    type: x86_abs32
+    target: '__real@4@3ffeb333330000000000'
+    addend: 0x0
+  - source: 0x0082A0FD
+    type: x86_abs32
+    target: '__real@4@3ff1d1b7170000000000'
+    addend: 0x0
+  - source: 0x0082A132
+    type: x86_abs32
+    target: '__real@4@3fff8000000000000000'
+    addend: 0x0
+  - source: 0x0082A1DB
+    type: x86_abs32
+    target: '__real@4@3ffe8000000000000000'
+    addend: 0x0
+  - source: 0x0082A1E5
+    type: x86_abs32
+    target: '__real@4@3ffe8000000000000000'
+    addend: 0x0
+  - source: 0x0082A1FA
+    type: x86_abs32
+    target: '__real@4@3ffe8000000000000000'
+    addend: 0x0
+  - source: 0x0082A231
+    type: x86_abs32
+    target: '__real@4@3ffeb333330000000000'
+    addend: 0x0
+  - source: 0x0082A23B
+    type: x86_abs32
+    target: '__real@4@3ff1d1b7170000000000'
+    addend: 0x0
+  - source: 0x0082A270
+    type: x86_abs32
+    target: '__real@4@3fff8000000000000000'
+    addend: 0x0
+# LH3DRender::Close2TexStuff and ResetAllState: loop bounds one past the end of an array.
+  - source: 0x0082C675
+    type: x86_abs32
+    target: '?g_stateblock2tex@LH3DRender@@2PAULH3DStateBlock2Tex@@A'
+    addend: 0x40
+  - source: 0x0082C9A3
+    type: x86_abs32
+    target: '?g_original_render_states@@3PAIA'
+    addend: 0x400
+# LH3DRender::FinishFrame: loop bounds one past the end of an array (dtk reads them as the next symbol).
+  - source: 0x0082F5C9
+    type: x86_abs32
+    target: '?g_list_vertex@BackgroundBox@@2PAUVertex3D@@A'
+    addend: 0x88
+  - source: 0x0082F64C
+    type: x86_abs32
+    target: '?g_list_vertex@BackgroundBox@@2PAUVertex3D@@A'
+    addend: 0x88
+  - source: 0x0082F770
+    type: x86_abs32
+    target: '?cache@FontCache@@2PAUCacheEntry@@A'
+    addend: 0x4000
+  - source: 0x0082F7B1
+    type: x86_abs32
+    target: '?page@FontCache@@2PAUCachePage@@A'
+    addend: 0x4B9
+# LH3DRender's tilling helpers: the stage's D3DTSS_ADDRESS cache entry (dtk leaves the displacement unrelocated).
+  - source: 0x0082FEE3
+    type: x86_abs32
+    target: '?g_texture_stage_state@LH3DRender@@2PAY0BAA@IA'
+    addend: 0x30
+  - source: 0x0082FF1C
+    type: x86_abs32
+    target: '?g_texture_stage_state@LH3DRender@@2PAY0BAA@IA'
+    addend: 0x30
+  - source: 0x0082FF5C
+    type: x86_abs32
+    target: '?g_texture_stage_state@LH3DRender@@2PAY0BAA@IA'
+    addend: 0x30
+# FontCache::bits is the displacement of a base+index lea, which is not read as a pointer.
+  - source: 0x008309C5
+    type: x86_abs32
+    target: '?bits@FontCache@@2PAEA'
+  - source: 0x0083120F
+    type: x86_abs32
+    target: '?bits@FontCache@@2PAEA'
+  - source: 0x008313F2
+    type: x86_abs32
+    target: '?bits@FontCache@@2PAEA'
+  - source: 0x00831FE4
+    type: x86_abs32
+    target: '?bits@FontCache@@2PAEA'
+  - source: 0x008325AF
+    type: x86_abs32
+    target: '?bits@FontCache@@2PAEA'
+  - source: 0x00832F55
+    type: x86_abs32
+    target: '?bits@FontCache@@2PAEA'
+# LH3DOrientSprite::Draw indexes utex and vtex from one element before each array, inside utex's data.
+  - source: 0x0083CC4F
+    type: x86_abs32
+    target: '?utex@@3PAMA'
+    addend: -0x4
+  - source: 0x0083CC6C
+    type: x86_abs32
+    target: '?vtex@@3PAMA'
+    addend: -0x4
+# LH3DSprite::Draw and DrawSpecial1 index utex from one element before it, inside the previous unit's data.
+  - source: 0x00840ABA
+    type: x86_abs32
+    target: '?utex@@3PAMA'
+    addend: -0x4
+  - source: 0x00840FBD
+    type: x86_abs32
+    target: '?utex@@3PAMA'
+    addend: -0x4
+# LH3DPrimitive::CalcFogTable's loop compares against the end of g_fog_table, not g_vertex_inside_triangle.
+  - source: 0x0084A6B4
+    type: x86_abs32
+    target: '?g_fog_table@LH3DPrimitive@@2PAY01KA'
+    addend: 0x2000
 
 # LH3DPrimitive: dtk leaves LEA displacements into the transformed vertex cache (LH3DTech::g_cache_t_points) as raw
 # immediates.
@@ -999,43 +3043,548 @@ add_relocations:
     type: x86_abs32
     target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
 
-# LH3DPrimitive::CalcFogTable's loop compares against the end of g_fog_table, not g_vertex_inside_triangle.
-  - source: 0x0084A6B4
+# LH3DHand::Draw compares its row pointer, biased into the row, against one past LH3DHand::g_line's end.
+  - source: 0x008631AA
     type: x86_abs32
-    target: '?g_fog_table@LH3DPrimitive@@2PAY01KA'
-    addend: 0x2000
+    target: '?g_line@LH3DHand@@2PAULH3DHandLine@@A'
+    addend: 0xD98
+# LH3DPrimitive::DrawForMouse (LH3DHand.cpp): the backface test's g_cache_t_points corners (dtk leaves the lea
+# displacements unrelocated).
+  - source: 0x008636D6
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x008636DC
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x008636EB
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+# SRTextured.cpp's DrawCollide and DrawMaskForBuildingPos: the triangle corners' g_cache_t_points entries (dtk leaves
+# the lea displacement unrelocated).
+  - source: 0x00881491
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x008814BC
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x008814DF
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x008825D5
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x00882600
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+  - source: 0x00882623
+    type: x86_abs32
+    target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+# GameSpy gserverlist.c's ServerListReadList: the lea displacement of its static data buffer (dtk leaves it unrelocated).
+  - source: 0x00896BE0
+    type: x86_abs32
+    target: '_?data@?1??ServerListReadList@@9@9'
+  - source: 0x0086AEC7
+    type: x86_rel32
+    target: '?Set@LHMatrix@@QAIXABU1@@Z'
 
-# GTreeInfo::UpdateValue indexes Infos (dtk leaves the lea displacement unrelocated).
-  - source: 0x0074C5D9
+  - source: 0x0086A0DB
     type: x86_abs32
-    target: '?Infos@GTreeInfo@@2PAV1@A'
-# Tree's GTreeInfo::Infos destructor loop starts at the end of Infos, not the next .bss item.
-  - source: 0x00749DA7
+    target: '__real@4@4002c000000000000000'
+  - source: 0x00869C1F
     type: x86_abs32
-    target: '?Infos@GTreeInfo@@2PAV1@A'
-    addend: 0x1CC0
-# Tree::PreDraw walks the sway tables with a base one element before each table.
-  - source: 0x0074A839
+    target: '?g_darkness_to_color@LandCell@@2PAKA'
+    addend: 0x400
+  - source: 0x00869CB2
     type: x86_abs32
-    target: '_SwaySpeed'
-    addend: -0x4
-  - source: 0x0074A845
+    target: '?g_darkness_to_color@LandCell@@2PAKA'
+    addend: 0x400
+  - source: 0x0086A7A5
     type: x86_abs32
-    target: '_SwayPhase'
-    addend: -0x4
-  - source: 0x0074A84B
+    target: '?bitmaps@LH3DSky@@2PAY02PAUBitmap16B@@A'
+  - source: 0x0086A7D0
     type: x86_abs32
-    target: '_SwayPhase'
-    addend: -0x4
-  - source: 0x0074A85F
+    target: '?bitmaps@LH3DSky@@2PAY02PAUBitmap16B@@A'
+    addend: 0x28
+  - source: 0x0086B987
     type: x86_abs32
-    target: '_SwayX'
-    addend: -0x4
-  - source: 0x0074A86B
+    target: '?sky_texture@@3PAPAULH3DTexture@@A'
+    addend: 0xC
+  - source: 0x0086A0FC
     type: x86_abs32
-    target: '_SwayZ'
-    addend: -0x4
+    target: '?ConvertTime@LH3DSky@@SAMMMMMMMMMM@Z'
+    addend: 0xD3
+  - source: 0x0086A100
+    type: x86_abs32
+    target: '?ConvertTime@LH3DSky@@SAMMMMMMMMMM@Z'
+    addend: 0xD9
+  - source: 0x0086A104
+    type: x86_abs32
+    target: '?ConvertTime@LH3DSky@@SAMMMMMMMMMM@Z'
+    addend: 0xE9
+  - source: 0x0086A108
+    type: x86_abs32
+    target: '?ConvertTime@LH3DSky@@SAMMMMMMMMMM@Z'
+    addend: 0xF9
+  - source: 0x0086A10C
+    type: x86_abs32
+    target: '?ConvertTime@LH3DSky@@SAMMMMMMMMMM@Z'
+    addend: 0x109
 
+# libjpeg jinit_color_converter: the in_color_space jump table and the forward method pointers (dtk leaves them unrelocated).
+  - source: 0x0089EA80
+    type: x86_abs32
+    target: '_rgb_ycc_start'
+  - source: 0x0089EA87
+    type: x86_abs32
+    target: '_rgb_ycc_convert'
+  - source: 0x0089EAFC
+    type: x86_abs32
+    target: '_rgb_ycc_start'
+  - source: 0x0089EB03
+    type: x86_abs32
+    target: '_cmyk_ycck_convert'
+  - source: 0x0089EB50
+    type: x86_abs32
+    target: '_jinit_color_converter'
+    addend: 0x36
+  - source: 0x0089EB54
+    type: x86_abs32
+    target: '_jinit_color_converter'
+    addend: 0x3e
+  - source: 0x0089EB58
+    type: x86_abs32
+    target: '_jinit_color_converter'
+    addend: 0x3e
+  - source: 0x0089EB5C
+    type: x86_abs32
+    target: '_jinit_color_converter'
+    addend: 0x54
+  - source: 0x0089EB60
+    type: x86_abs32
+    target: '_jinit_color_converter'
+    addend: 0x54
+  - source: 0x0089EB64
+    type: x86_abs32
+    target: '_jinit_color_converter'
+    addend: 0x95
+  - source: 0x0089EB68
+    type: x86_abs32
+    target: '_jinit_color_converter'
+    addend: 0xe9
+  - source: 0x0089EB6C
+    type: x86_abs32
+    target: '_jinit_color_converter'
+    addend: 0x11f
+  - source: 0x0089EB70
+    type: x86_abs32
+    target: '_jinit_color_converter'
+    addend: 0x16d
+  - source: 0x0089EB74
+    type: x86_abs32
+    target: '_jinit_color_converter'
+    addend: 0x19d
+# istream::operator>>(unsigned long&) EH funclet: mov eax, <its exception-state table>.
+  - source: 0x008A6591
+    type: x86_abs32
+    target: '$T104037'
+# CImmMouse's local vtable: deleting destructor.
+  - source: 0x0092AB70
+    type: x86_abs32
+    target: '??_ECImmMouse@@UAEPAXI@Z'
+# WorshipSpellIcon vtable entries.
+  - source: 0x0099D87C
+    type: x86_abs32
+    target: '??_EWorshipSpellIcon@@UAEPAXI@Z'
+# LHJpeg vtable entries.
+  - source: 0x009A59B0
+    type: x86_abs32
+    target: '??_ELHJpeg@@UAEPAXI@Z'
+# The catch handler in the istream exception table is inside operator>>(unsigned long&).
+  - source: 0x009BC3A4
+    type: x86_abs32
+    target: '??5?$basic_istream@DU?$char_traits@D@std@@@std@@QAEAAV01@AAK@Z'
+    addend: 0x177
+  - source: 0x009BED38
+    type: x86_abs32
+    target: '$T60142'
+# LH3DDivers exception-handling unwind maps and their cleanup actions.
+  - source: 0x009BEBF0
+    type: x86_abs32
+    target: 'lbl_009BEC08'
+  - source: 0x009BEC0C
+    type: x86_abs32
+    target: 'fn_008A7F90'
+  - source: 0x009BEC14
+    type: x86_abs32
+    target: 'fn_008A7F9B'
+  - source: 0x009BEC48
+    type: x86_abs32
+    target: 'lbl_009BEC60'
+  - source: 0x009BEC64
+    type: x86_abs32
+    target: 'fn_008A7FD0'
+  - source: 0x009BEC70
+    type: x86_abs32
+    target: 'lbl_009BEC88'
+  - source: 0x009BEC8C
+    type: x86_abs32
+    target: 'fn_008A7FF0'
+  - source: 0x009BEC94
+    type: x86_abs32
+    target: 'fn_008A7FFB'
+  - source: 0x009BECA0
+    type: x86_abs32
+    target: 'lbl_009BECB8'
+  - source: 0x009BECBC
+    type: x86_abs32
+    target: 'fn_008A8010'
+  - source: 0x009BECC4
+    type: x86_abs32
+    target: 'fn_008A801B'
+  - source: 0x009BECCC
+    type: x86_abs32
+    target: 'fn_008A8026'
+  - source: 0x009BECD4
+    type: x86_abs32
+    target: 'fn_008A8031'
+  - source: 0x009BECE0
+    type: x86_abs32
+    target: 'lbl_009BECF8'
+  - source: 0x009BECFC
+    type: x86_abs32
+    target: 'fn_008A8050'
+# adj_fdiv.obj: its dispatch table, the jumps through it and its data references (dtk leaves them unrelocated).
+# InfluenceCircle::Add FuncInfo unwind map and its single cleanup action.
+  - source: 0x009BEC20
+    type: x86_abs32
+    target: 'lbl_009BEC38'
+  - source: 0x009BEC3C
+    type: x86_abs32
+    target: 'fn_008A7FB0'
+  - source: 0x00C3011E
+    type: x86_abs32
+    target: 'label0'
+  - source: 0x00C30122
+    type: x86_abs32
+    target: 'label1'
+  - source: 0x00C30126
+    type: x86_abs32
+    target: 'label2'
+  - source: 0x00C3012A
+    type: x86_abs32
+    target: 'label3'
+  - source: 0x00C3012E
+    type: x86_abs32
+    target: 'label4'
+  - source: 0x00C30132
+    type: x86_abs32
+    target: 'label5'
+  - source: 0x00C30136
+    type: x86_abs32
+    target: 'label6'
+  - source: 0x00C3013A
+    type: x86_abs32
+    target: 'label7'
+  - source: 0x00C3013E
+    type: x86_abs32
+    target: 'label8'
+  - source: 0x00C30142
+    type: x86_abs32
+    target: 'label9'
+  - source: 0x00C30146
+    type: x86_abs32
+    target: 'label10'
+  - source: 0x00C3014A
+    type: x86_abs32
+    target: 'label11'
+  - source: 0x00C3014E
+    type: x86_abs32
+    target: 'label12'
+  - source: 0x00C30152
+    type: x86_abs32
+    target: 'label13'
+  - source: 0x00C30156
+    type: x86_abs32
+    target: 'label14'
+  - source: 0x00C3015A
+    type: x86_abs32
+    target: 'label15'
+  - source: 0x00C3015E
+    type: x86_abs32
+    target: 'label16'
+  - source: 0x00C30162
+    type: x86_abs32
+    target: 'label17'
+  - source: 0x00C30166
+    type: x86_abs32
+    target: 'label18'
+  - source: 0x00C3016A
+    type: x86_abs32
+    target: 'label19'
+  - source: 0x00C3016E
+    type: x86_abs32
+    target: 'label20'
+  - source: 0x00C30172
+    type: x86_abs32
+    target: 'label21'
+  - source: 0x00C30176
+    type: x86_abs32
+    target: 'label22'
+  - source: 0x00C3017A
+    type: x86_abs32
+    target: 'label23'
+  - source: 0x00C3017E
+    type: x86_abs32
+    target: 'label24'
+  - source: 0x00C30182
+    type: x86_abs32
+    target: 'label25'
+  - source: 0x00C30186
+    type: x86_abs32
+    target: 'label26'
+  - source: 0x00C3018A
+    type: x86_abs32
+    target: 'label27'
+  - source: 0x00C3018E
+    type: x86_abs32
+    target: 'label28'
+  - source: 0x00C30192
+    type: x86_abs32
+    target: 'label29'
+  - source: 0x00C30196
+    type: x86_abs32
+    target: 'label30'
+  - source: 0x00C3019A
+    type: x86_abs32
+    target: 'label31'
+  - source: 0x00C3019E
+    type: x86_abs32
+    target: 'label32'
+  - source: 0x00C301A2
+    type: x86_abs32
+    target: 'label33'
+  - source: 0x00C301A6
+    type: x86_abs32
+    target: 'label34'
+  - source: 0x00C301AA
+    type: x86_abs32
+    target: 'label35'
+  - source: 0x00C301AE
+    type: x86_abs32
+    target: 'label36'
+  - source: 0x00C301B2
+    type: x86_abs32
+    target: 'label37'
+  - source: 0x00C301B6
+    type: x86_abs32
+    target: 'label38'
+  - source: 0x00C301BA
+    type: x86_abs32
+    target: 'label39'
+  - source: 0x00C301BE
+    type: x86_abs32
+    target: 'label40'
+  - source: 0x00C301C2
+    type: x86_abs32
+    target: 'label41'
+  - source: 0x00C301C6
+    type: x86_abs32
+    target: 'label42'
+  - source: 0x00C301CA
+    type: x86_abs32
+    target: 'label43'
+  - source: 0x00C301CE
+    type: x86_abs32
+    target: 'label44'
+  - source: 0x00C301D2
+    type: x86_abs32
+    target: 'label45'
+  - source: 0x00C301D6
+    type: x86_abs32
+    target: 'label46'
+  - source: 0x00C301DA
+    type: x86_abs32
+    target: 'label47'
+  - source: 0x00C301DE
+    type: x86_abs32
+    target: 'label48'
+  - source: 0x00C301E2
+    type: x86_abs32
+    target: 'label49'
+  - source: 0x00C301E6
+    type: x86_abs32
+    target: 'label50'
+  - source: 0x00C301EA
+    type: x86_abs32
+    target: 'label51'
+  - source: 0x00C301EE
+    type: x86_abs32
+    target: 'label52'
+  - source: 0x00C301F2
+    type: x86_abs32
+    target: 'label53'
+  - source: 0x00C301F6
+    type: x86_abs32
+    target: 'label54'
+  - source: 0x00C301FA
+    type: x86_abs32
+    target: 'label55'
+  - source: 0x00C301FE
+    type: x86_abs32
+    target: 'label56'
+  - source: 0x00C30202
+    type: x86_abs32
+    target: 'label57'
+  - source: 0x00C30206
+    type: x86_abs32
+    target: 'label58'
+  - source: 0x00C3020A
+    type: x86_abs32
+    target: 'label59'
+  - source: 0x00C3020E
+    type: x86_abs32
+    target: 'label60'
+  - source: 0x00C30212
+    type: x86_abs32
+    target: 'label61'
+  - source: 0x00C30216
+    type: x86_abs32
+    target: 'label62'
+  - source: 0x00C3021A
+    type: x86_abs32
+    target: 'label63'
+# LHSelfMod's span loops read the table after LH_MOD_ALT (dtk misses these displacements).
+  - source: 0x00FC130C
+    type: x86_abs32
+    target: 'lbl_009A1622'
+    addend: 0x16
+  - source: 0x00FC1398
+    type: x86_abs32
+    target: 'lbl_009A1622'
+    addend: 0x16
+  - source: 0x00FC14B8
+    type: x86_abs32
+    target: 'lbl_009A1622'
+    addend: 0x16
+  - source: 0x00FC1548
+    type: x86_abs32
+    target: 'lbl_009A1622'
+    addend: 0x16
+  - source: 0x00FC1814
+    type: x86_abs32
+    target: 'lbl_009A1622'
+    addend: 0x16
+  - source: 0x00FC18A4
+    type: x86_abs32
+    target: 'lbl_009A1622'
+    addend: 0x16
+common_symbols:
+  - '__setjmpexused'
+  - 'lbl_00FAC8A0'
+  - '??_B?1???id@?$codecvt@DDH@std@@$D@@9@51'
+  - '?_Stinit@?1??_Init@?$basic_filebuf@DU?$char_traits@D@std@@@std@@IAEXPAU_iobuf@@W4_Initfl@23@@Z@4HA'
+  - '??_B?1???id@?$num_get@DV?$istreambuf_iterator@DU?$char_traits@D@std@@@$D@@9@51'
+  - '??_B?1???id@?$num_put@DV?$ostreambuf_iterator@DU?$char_traits@D@std@@@$D@@9@51'
+  - '??_B?1???id@?$numpunct@D@std@@$D@@9@51'
+  - '?_Stz@?$fpos@H@std@@0HA'
+  - '??_B?1???id@?$ctype@G@std@@$D@@9@51'
+  - 'lbl_00FAC940'
+  - '?Pram@?$LHScriptX@G@@2U?$LHScriptPramX@G@@A'
+  - '?Pram@?$LHScriptX@D@@2U?$LHScriptPramX@D@@A'
+  - '_g_sortserverlist'
+add_references:
+  - unit: 'Black/Wonder.cpp'
+    symbol: '__setjmpexused'
+  - unit: 'Black/Wonder.cpp'
+    symbol: 'lbl_00FAC8A0'
+  - unit: 'Lionhead/LHFile/ver3.0/LHParseFile.cpp'
+    symbol: 'lbl_00FAC940'
+  - unit: 'Black/InterfaceImmersion.cpp'
+    symbol: '__imp___ChangeBaseParamsPolar_CImmEffect__QAEHJKPAUFEELIT_ENVELOPE__KKKKK_Z@4'
+  - unit: 'Black/GJPersistent.cpp'
+    symbol: '?_Init_cnt@Init@ios_base@std@@0HA'
+  - unit: 'Black/GJPersistent.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/Game.cpp'
+    symbol: '__imp__SavesCompleteForMGJ_LHSession__QAEXXZ@4'
+  - unit: 'Black/Game.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/LHNetBase.cpp'
+    symbol: '__imp_?Destroy@LHTransport@@SAXPAV1@@Z'
+  - unit: 'Black/LHNetBase.cpp'
+    symbol: '__imp_?CheckForEvent@LHConnection@@QAEHW4LH_NETEVENT_TYPE@@@Z'
+  - unit: 'lib/libcpmt/locale.obj'
+    symbol: '__FPinit'
+  - unit: 'lib/libcpmt/locale.obj'
+    symbol: '__FPmtinit'
+  - unit: 'lib/libcpmt/locale0.obj'
+    symbol: '__FPinit'
+  - unit: 'lib/libcpmt/locale0.obj'
+    symbol: '__FPmtinit'
+  - unit: 'lib/libcpmt/string.obj'
+    symbol: '__FPinit'
+  - unit: 'lib/libcpmt/string.obj'
+    symbol: '__FPmtinit'
+  - unit: 'Black/TempleRoomAddText.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/TempleRoomAddText.cpp'
+    symbol: '__FPmtinit'
+  - unit: 'Black/PCMain.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/PCInput.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/OOSDebug.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/MPFEConnectionStatus.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/MPFEChannelSelector.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/LoaderAnon.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/LHInetWeather.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/GSLobbybox.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/GJBaseUtils.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/GenerateCreatureHTML.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/frontend.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/FireFly.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/DrawingObject.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/ControlHand.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/ControlHand.cpp'
+    symbol: '?atof@?$LHStringOps@D@@SAMPBD@Z'
+  - unit: 'Black/CameraModeNew2.cpp'
+    symbol: '__FPinit'
+  - unit: 'Black/CameraModeNew1.cpp'
+    symbol: '__FPinit'
+  - unit: 'lib/libcmt/malloc.obj'
+    symbol: '__amblksiz'
+  - unit: 'lib/libcmt/trnsctrl.obj'
+    symbol: '___initmbctable'
+  - unit: 'Black/GestureSystemResult.cpp'
+    symbol: '?FreeSprite@LHSpriteList@@QAEHJ@Z'
+  - unit: 'Black/GestureSystemResult.cpp'
+    symbol: '??_C@_0CN@GPPD@C?3?2Dev?2Libs?2lionhead?2lhlib?2VER5?4@'
+  - unit: 'Black/Landscape.cpp'
+    symbol: '??_7LH3DPolygonIsland@@6B@'
+  - unit: 'Black/ControlHand.cpp'
+    symbol: '??0LHReleasedOSFile@@QAE@XZ'
+  - unit: 'Lionhead/LH3DLib/development/LH3DP3.cpp'
+    symbol: 'pad_02_00C34E20_data'
+  - unit: 'Black/Creature3D.cpp'
+    symbol: '??0LH3DHair@@QAE@XZ'
+  - unit: 'Black/ControlHand.cpp'
+    symbol: '??0LH3DHair@@QAE@XZ'
+  - unit: 'Black/citadelpeople.cpp'
+    symbol: '??0LH3DHair@@QAE@XZ'
+  - unit: 'Black/CitadelHeart.cpp'
+    symbol: '??0LH3DHair@@QAE@XZ'
 timestamp: "2002-06-18T06:13:22+00:00"
 force_size: 0x00843000
 linker_version: "6.0"

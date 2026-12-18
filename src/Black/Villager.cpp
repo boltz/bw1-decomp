@@ -68,21 +68,18 @@
 #include "TreeInfo.h"
 #include "TribeInfo.h"
 #include "Utils.h"
-#include "ValueSpinner.h"
+#include <Lionhead/LH3DLib/development/ValueSpinner.h>
 #include "VillagerInfo.h"
 #include "VillagerStateTableInfo.h"
 #include "WorshipSite.h"
 #include "WorshipTotem.h"
 
 #if defined(VERSION_BW1W100)
-#define FILEPATH            "C:\\dev\\black\\Villager.cpp"
-#define VILLAGER_LINE(line) ((line) - ((line) < 231 ? 1 : (line) < 1899 ? 3 : (line) < 3293 ? 19 : 20))
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) - ((line) < 231 ? 1 : (line) < 1899 ? 3 : (line) < 3293 ? 19 : 20))
 #elif defined(VERSION_BW1W110)
-#define FILEPATH            "C:\\dev\\Black\\Villager.cpp"
-#define VILLAGER_LINE(line) ((line) - ((line) < 231 ? 1 : (line) < 1009 ? 2 : (line) < 1899 ? 10 : 15))
-#else
-#define FILEPATH            "C:\\dev\\MP\\Black\\Villager.cpp"
-#define VILLAGER_LINE(line) (line)
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) - ((line) < 231 ? 1 : (line) < 1009 ? 2 : (line) < 1899 ? 10 : 15))
 #endif
 
 // BW1W120 0099a1f0
@@ -135,12 +132,10 @@ Villager::Villager(const MapCoords& coords, const GVillagerInfo* info, uint32_t 
 	{
 		is_pregnant = 0;
 	}
-	food = min(GRand::GameFloatRand(0.6f, FILEPATH, VILLAGER_LINE(126)) + GetInfo()->HungryForFood, 1.0f);
+	food = min(GAME_FLOAT_RAND(126, 0.6f) + GetInfo()->HungryForFood, 1.0f);
 	LastCheckTurn =
-		GGame::g_game->data.GameTurn -
-		min(GRand::GameRand(GetInfo()->ProcessChecksEvery, FILEPATH, VILLAGER_LINE(127)), GGame::g_game->data.GameTurn);
-	TurnsUntilNextStateChange =
-		GRand::GameRand(VILLAGER_MAX_CREATED_STATE_CHANGE_DELAY, FILEPATH, VILLAGER_LINE(128)) + 1;
+		GGame::g_game->data.GameTurn - min(GAME_RAND(127, GetInfo()->ProcessChecksEvery), GGame::g_game->data.GameTurn);
+	TurnsUntilNextStateChange = GAME_RAND(128, VILLAGER_MAX_CREATED_STATE_CHANGE_DELAY) + 1;
 	if (Pos.IsWater())
 	{
 		SetState(LIVING_ACTION_INDEX_TOP, VILLAGER_STATE_DROWNING);
@@ -197,7 +192,7 @@ Villager::~Villager()
 Villager* Villager::Create(const MapCoords& coords, const GVillagerInfo* info, uint32_t age, bool32_t skeleton)
 {
 	Villager* villager = NULL;
-	if (GRand::GameRand(10, FILEPATH, VILLAGER_LINE(231)) <= 1)
+	if (GAME_RAND(231, 10) <= 1)
 	{
 		villager = SpecialVillager::Create(coords, info, age, skeleton, NULL);
 		if (villager != NULL && (villager->GameThing::Flags & GAME_THING_FLAG_UNAVAILABLE))
@@ -207,7 +202,7 @@ Villager* Villager::Create(const MapCoords& coords, const GVillagerInfo* info, u
 	}
 	if (villager == NULL)
 	{
-		villager = new (FILEPATH, VILLAGER_LINE(243)) Villager(coords, info, age, skeleton);
+		villager = NEW(243) Villager(coords, info, age, skeleton);
 		if (villager != NULL)
 		{
 			villager->CallVirtualFunctionsForCreation(coords);
@@ -312,7 +307,7 @@ static inline VillagerAnimationFn GetAnimationFn(uint8_t state)
 	return VillagerStateTableEntry::StateTable[state].Animation;
 }
 
-typedef uint32_t (Villager::*VillagerTransitionAnimationFn)(uint8_t, uint8_t);
+typedef uint32_t (Villager::*VillagerTransitionAnimationFn)(bool32_t, uint8_t);
 static inline VillagerTransitionAnimationFn GetTransitionAnimationFn(uint8_t state)
 {
 	return VillagerStateTableEntry::StateTable[state].TransitionAnimation;
@@ -834,10 +829,10 @@ bool Villager::GetRandomLookAhead(MapCoords* pos, float distance)
 {
 	if (distance == 0.0f)
 	{
-		distance = GRand::GameFloatRand(GetInfo()->LookAheadDistance, FILEPATH, VILLAGER_LINE(1009)) + 1.0f;
+		distance = GAME_FLOAT_RAND(1009, GetInfo()->LookAheadDistance) + 1.0f;
 	}
 	uint16_t angle = GameAngle;
-	angle = (angle + GRand::GameRand(0x200, FILEPATH, VILLAGER_LINE(1012)) - 0x100) & 0x7ff;
+	angle = (angle + GAME_RAND(1012, 0x200) - 0x100) & 0x7ff;
 	*pos = Pos;
 	pos->x += GUtils::GetXByAngleMetersDistance(angle, distance);
 	pos->z += GUtils::GetXByAngleMetersDistance(angle, distance);
@@ -901,7 +896,7 @@ bool32_t Villager::CheckChildGrownUp()
 		}
 		return ChildBecomesAdult();
 	}
-	if (GGame::g_game->data.GameTurn % ((uint32_t)GGameInfo::Info.TimeScale / 4) == 0)
+	if (GGame::g_game->data.GameTurn % (GGameInfo::Info.TimeScale / 4) == 0)
 	{
 		SetScaleForAge(GetAge());
 	}
@@ -1072,7 +1067,7 @@ void Villager::RemoveFromDance(bool32_t is_worshipping)
 bool32_t Villager::IsRandomlyLazy()
 {
 	const GVillagerInfo* villagerInfo = (const GVillagerInfo*)info;
-	if (GRand::GameRand(100, FILEPATH, VILLAGER_LINE(1382)) <= villagerInfo->PercentLazy * 100.0f)
+	if (GAME_RAND(1382, 100) <= villagerInfo->PercentLazy * 100.0f)
 	{
 		return true;
 	}
@@ -1224,7 +1219,7 @@ bool32_t Villager::DiscipleDecideWhatToDo()
 		GPlayer* player = GetPlayer();
 #endif
 		SetVillagerDisciple(this, VILLAGER_DISCIPLE_NONE, 0);
-		if (CheckMoveHouse(GUtils::FindClosestAbode(Pos, TRIBE_TYPE_NONE, 0, 0, 0)) == true)
+		if (CheckMoveHouse(GUtils::FindClosestAbode(Pos, TRIBE_TYPE_NONE, false, false, false)) == true)
 		{
 			SetTopState(VILLAGER_STATE_GO_HOME_AND_CHANGE);
 #if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
@@ -1288,7 +1283,7 @@ int GVillagerInfo::GetInfoFromText(char* text)
 	{
 		char*  tribeText = GTribeInfo::GetTribeTextArray()[GTribeInfo::Infos[tribe].type];
 		size_t len = strlen(tribeText);
-		if (_strnicmp(text, tribeText, len) == 0 && text[len] == '_')
+		if (strnicmp(text, tribeText, len) == 0 && text[len] == '_')
 		{
 			char* numberText = &text[len + 1];
 			for (uint32_t number = 0; number < VILLAGER_NUMBER_LAST; number++)
@@ -1505,7 +1500,7 @@ int Villager::SetTopState(uint8_t state)
 		{
 			life *= 0.5f;
 		}
-		if (GRand::GameFloatRand(1.0f, FILEPATH, VILLAGER_LINE(1899)) - POWER(1.0f - life, 3) * 0.5f <
+		if (GAME_FLOAT_RAND(1899, 1.0f) - POWER(1.0f - life, 3) * 0.5f <
 		    ((const GVillagerInfo*)info)->PauseForASecondChance)
 		{
 			if (SetupPauseForASecond((VILLAGER_STATES)state))
@@ -1672,7 +1667,7 @@ uint32_t Villager::CallEntryStateFunction(uint8_t current, uint8_t destination)
 	return false;
 }
 
-bool Villager::IsStateEntryFunctionSameAs(unsigned long state_a, unsigned long state_b) const
+bool32_t Villager::IsStateEntryFunctionSameAs(unsigned long state_a, unsigned long state_b) const
 {
 	return VillagerStateTableEntry::StateTable[state_a].EntryState ==
 	       VillagerStateTableEntry::StateTable[state_b].EntryState;
@@ -1849,11 +1844,11 @@ void Villager::SetScaleForAge(uint32_t age)
 	if (age < villagerInfo->TeenAge)
 	{
 		float scaleDiff = villagerInfo->ageToScale.values[age + 1] - GetScale();
-		SetScale(GRand::GameFloatRand(scaleDiff * 0.75f, FILEPATH, VILLAGER_LINE(2351)) + GetScale());
+		SetScale(GAME_FLOAT_RAND(2351, scaleDiff * 0.75f) + GetScale());
 	}
 	else
 	{
-		SetScale(max(1.0f + (0.05f - GRand::GameFloatRand(0.1f, FILEPATH, VILLAGER_LINE(2355))), GetScale()));
+		SetScale(max(1.0f + (0.05f - GAME_FLOAT_RAND(2355, 0.1f)), GetScale()));
 	}
 }
 
@@ -1889,7 +1884,7 @@ uint32_t Villager::ApplyThisToObject(GInterfaceStatus* status, Object* object, G
 	{
 		if (!totem->Site->IsBuilt() || !((uint8_t)((uint16_t)~((GameThingWithPos*)this)->Flags >> 14) & 1))
 		{
-			return 0x17;
+			return GAME_RETURNS_PLACE_ON_MAP;
 		}
 		float        value = GetSacrificeValue();
 		WorshipSite* site = totem->Site.Get();
@@ -1957,7 +1952,7 @@ uint32_t Villager::ApplyThisToObject(GInterfaceStatus* status, Object* object, G
 
 		if (status == GGame::g_game->MyInterfaceStatus())
 		{
-			ValueSpinner* spinner = new (FILEPATH, VILLAGER_LINE(2470)) ValueSpinner;
+			ValueSpinner* spinner = NEW(2470) ValueSpinner;
 			char          text[16];
 			sprintf(text, "%3.0f", value);
 			const MapCoords& spinnerPos = GGame::g_game->MyInterface()->interface_collide.pos;
@@ -1968,7 +1963,7 @@ uint32_t Villager::ApplyThisToObject(GInterfaceStatus* status, Object* object, G
 			spinner->Init(point, CHAR2WCHAR(text), LH3DColor(0xff, 0, 0));
 		}
 		ToBeDeleted(0);
-		return OBJECT_APPLY_RESULT_RESOURCE_TAKEN;
+		return GAME_RETURNS_RESOURCE_TAKEN;
 	}
 
 	MagicTeleport* teleport = dynamic_cast<MagicTeleport*>(object);
@@ -2116,7 +2111,7 @@ uint16_t Villager::GetResourceFrom(Object* object, RESOURCE_TYPE resource_type, 
 		}
 		if ((uint8_t)object->IsPoisoned())
 		{
-			SetPoisoned(1);
+			SetPoisoned(true);
 		}
 	}
 	return got;
@@ -2154,8 +2149,8 @@ MapCoords Villager::FindPosOutsideAbode(Abode* abode)
 		abode = GetAbode();
 	}
 	float angle = GUtils::Get3DAngleFromXZ(abode->Pos, abode->GetArrivePos());
-	float distance = GRand::GameFloatRand(1.5f, FILEPATH, VILLAGER_LINE(2710)) + 1.5f;
-	angle += 0.39269909f - GRand::GameFloatRand(0.7853982f, FILEPATH, VILLAGER_LINE(2711));
+	float distance = GAME_FLOAT_RAND(2710, 1.5f) + 1.5f;
+	angle += 0.39269909f - GAME_FLOAT_RAND(2711, 0.7853982f);
 	MapCoords pos = abode->GetArrivePos() + GUtils::GetPosFromAngle(angle, distance);
 	return pos;
 }
@@ -2243,7 +2238,7 @@ void Villager::SetStateSpeed(uint8_t state)
 	Town*    town = GetTown();
 	GPlayer* player = GetPlayer();
 	float    playerScale = player != NULL ? max(player->MaxTribalPower[4], 0.1f) : 1.0f;
-	float    speedScale = GLandBalance::Values[GLandBalance::LAND_BALANCE_4] * playerScale;
+	float    speedScale = GLandBalance::Values.Value[GLandBalance::LAND_BALANCE_VILLAGER_SPEEDUP] * playerScale;
 	if (town != NULL && player != NULL && player != GGame::g_game->GetNeutralPlayer())
 	{
 		float belief = town->GetBeliefInPlayer(player);
@@ -2252,7 +2247,7 @@ void Villager::SetStateSpeed(uint8_t state)
 		{
 			belief = difference / 10.0f;
 		}
-		float modifier = GLandBalance::Values[GLandBalance::LAND_BALANCE_7];
+		float modifier = GLandBalance::Values.Value[GLandBalance::LAND_BALANCE_VILLAGER_BELIEF_SPEED];
 		if (modifier == 1.0f)
 		{
 			if (!GGame::g_game->SkirmishGame && !GGame::g_game->IsMultiplayerGame())
@@ -2272,20 +2267,17 @@ void Villager::SetStateSpeed(uint8_t state)
 	float speed;
 	if (GetLife() <= GetInfo()->LifeWhenCrawlsWounded)
 	{
-		speed = (GRand::GameFloatRand(0.2f, FILEPATH, VILLAGER_LINE(2840)) + 0.4f) *
-		        (&GetInfo()->speed)[SPEED_ID_WANDER] * speedScale;
+		speed = (GAME_FLOAT_RAND(2840, 0.2f) + 0.4f) * (&GetInfo()->speed)[SPEED_ID_WANDER] * speedScale;
 	}
 	else if (GetLife() <= GetInfo()->LifeWhenWalksWounded)
 	{
-		speed = (GRand::GameFloatRand(0.25f, FILEPATH, VILLAGER_LINE(2844)) + 0.5f) *
-		        (&GetInfo()->speed)[SPEED_ID_DEFAULT] * speedScale;
+		speed = (GAME_FLOAT_RAND(2844, 0.25f) + 0.5f) * (&GetInfo()->speed)[SPEED_ID_DEFAULT] * speedScale;
 	}
 	else
 	{
 		if (town != NULL && town->IsInStateOfEmergency())
 		{
-			speedScale = (GRand::GameFloatRand(0.5f, FILEPATH, VILLAGER_LINE(2848)) + 0.75f) *
-			             (&GetInfo()->speed)[SPEED_ID_FLEEING] * speedScale;
+			speedScale = (GAME_FLOAT_RAND(2848, 0.5f) + 0.75f) * (&GetInfo()->speed)[SPEED_ID_FLEEING] * speedScale;
 		}
 		else
 		{
@@ -2338,10 +2330,10 @@ uint32_t Villager::SetupNothingToDo()
 {
 	Town*  town = GetTown();
 	Abode* abode = GetAbode();
-	switch (GRand::GameRand(9, FILEPATH, VILLAGER_LINE(2886)))
+	switch (GAME_RAND(2886, 9))
 	{
 	case 0:
-		if ((abode != NULL && abode->IsFunctional()) || GRand::GameRand(100, FILEPATH, VILLAGER_LINE(2891)) < 10u)
+		if ((abode != NULL && abode->IsFunctional()) || GAME_RAND(2891, 100) < 10u)
 		{
 			SetTopState(VILLAGER_STATE_GO_HOME);
 			return true;
@@ -2381,11 +2373,9 @@ uint32_t Villager::GetChillOutPos(MapCoords& coords)
 	{
 		MapCoords congregationPos = town->GetCongregationPos();
 		float     radius = ((const GTownInfo*)town->info.Get())->ChillOutRadius / 10.0f;
-		float     angle = (GRand::GameFloatRand(0.7853982f, FILEPATH, VILLAGER_LINE(2940)) - 0.39269909f) +
-		                  GUtils::Get3DAngleFromXZ(congregationPos, Pos);
-		coords =
-			congregationPos +
-			GUtils::GetPosFromAngle(angle, GRand::GameFloatRand(radius * 9.0f, FILEPATH, VILLAGER_LINE(2941)) + radius);
+		float     angle =
+			(GAME_FLOAT_RAND(2940, 0.7853982f) - 0.39269909f) + GUtils::Get3DAngleFromXZ(congregationPos, Pos);
+		coords = congregationPos + GUtils::GetPosFromAngle(angle, GAME_FLOAT_RAND(2941, radius * 9.0f) + radius);
 		return 1;
 	}
 	return 0;
@@ -2463,15 +2453,15 @@ HELP_TEXT Villager::GetQueryFirstEnumText()
 		int disciple = DiscipleType;
 		if (disciple >= VILLAGER_DISCIPLE_NONE && disciple <= VILLAGER_DISCIPLE_MISSIONARY)
 		{
-			return (HELP_TEXT)(disciple + 3129);
+			return (HELP_TEXT)(disciple + HELP_TEXT_QUESTION_VILLAGER_DISCIPLE_NONE);
 		}
 		if (disciple == VILLAGER_DISCIPLE_TRADER)
 		{
-			return (HELP_TEXT)2770;
+			return (HELP_TEXT)HELP_TEXT_QUESTION_VILLAGER_INFO_TRADER_MALE_01;
 		}
 		if (disciple == VILLAGER_DISCIPLE_CRAFTSMAN)
 		{
-			return (HELP_TEXT)3129;
+			return (HELP_TEXT)HELP_TEXT_QUESTION_VILLAGER_DISCIPLE_NONE;
 		}
 	}
 	return Object::GetQueryFirstEnumText();
@@ -2487,15 +2477,15 @@ HELP_TEXT Villager::GetQueryLastEnumText()
 			int disciple = DiscipleType;
 			if (disciple >= VILLAGER_DISCIPLE_NONE && disciple <= VILLAGER_DISCIPLE_MISSIONARY)
 			{
-				return (HELP_TEXT)(disciple + 3129);
+				return (HELP_TEXT)(disciple + HELP_TEXT_QUESTION_VILLAGER_DISCIPLE_NONE);
 			}
 			if (disciple == VILLAGER_DISCIPLE_TRADER)
 			{
-				return (HELP_TEXT)2770;
+				return (HELP_TEXT)HELP_TEXT_QUESTION_VILLAGER_INFO_TRADER_MALE_01;
 			}
 			if (disciple == VILLAGER_DISCIPLE_CRAFTSMAN)
 			{
-				return (HELP_TEXT)3129;
+				return (HELP_TEXT)HELP_TEXT_QUESTION_VILLAGER_DISCIPLE_NONE;
 			}
 		}
 		return Object::GetQueryLastEnumText();
@@ -2533,7 +2523,7 @@ bool32_t Villager::DiscipleNothingToDo()
 {
 	if (GetTown()->DesireDirty)
 	{
-		TurnsUntilNextStateChange = GRand::GameRand(10, FILEPATH, VILLAGER_LINE(3125));
+		TurnsUntilNextStateChange = GAME_RAND(3125, 10);
 	}
 	if (--TurnsUntilNextStateChange <= 0)
 	{
@@ -2570,9 +2560,8 @@ bool32_t Villager::FindDisciplePrayerPos(MapCoords* pos)
 		TownCentre* centre = town->GetTownCentre();
 		if (centre != NULL)
 		{
-			float angle = (GRand::GameFloatRand(1.5707964f, FILEPATH, VILLAGER_LINE(3163)) - 0.7853982f) +
-			              GUtils::Get3DAngleFromXZ(centre->Pos, Pos);
-			float distance = GRand::GameFloatRand(4.0f, FILEPATH, VILLAGER_LINE(3164)) + centre->Get2DRadius();
+			float angle = (GAME_FLOAT_RAND(3163, 1.5707964f) - 0.7853982f) + GUtils::Get3DAngleFromXZ(centre->Pos, Pos);
+			float distance = GAME_FLOAT_RAND(3164, 4.0f) + centre->Get2DRadius();
 			*pos = centre->Pos + GUtils::GetPosFromAngle(angle, distance);
 			return true;
 		}
@@ -2680,8 +2669,7 @@ bool32_t Villager::LoadStateFunction(GameOSFile& file)
 	{
 		return true;
 	}
-	TurnsUntilNextStateChange =
-		GRand::GameRand(VILLAGER_MAX_LOAD_STATE_CHANGE_DELAY, FILEPATH, VILLAGER_LINE(3293)) + 1;
+	TurnsUntilNextStateChange = GAME_RAND(3293, VILLAGER_MAX_LOAD_STATE_CHANGE_DELAY) + 1;
 	return false;
 }
 
@@ -2701,15 +2689,15 @@ bool32_t Villager::LoadBuilding(GameOSFile& file)
 
 bool32_t Villager::SaveDance(GameOSFile& file)
 {
-	file.WriteIt(field_0x118);
-	file.WriteIt(field_0x11c);
+	file.WriteIt(StateMapPos.x);
+	file.WriteIt(StateMapPos.z);
 	return true;
 }
 
 bool32_t Villager::LoadDance(GameOSFile& file)
 {
-	file.ReadIt(field_0x118);
-	file.ReadIt(field_0x11c);
+	file.ReadIt(StateMapPos.x);
+	file.ReadIt(StateMapPos.z);
 	return true;
 }
 
@@ -2779,7 +2767,7 @@ bool32_t Villager::SaveFootball(GameOSFile& file)
 {
 	file.WriteIt(FootballSubStateDone);
 	file.WriteIt(FootballSubStateTurns);
-	file.WriteIt(field_0x11a);
+	file.WriteIt(FootballPositionIndex);
 	file.WritePtr(football.Get());
 	return true;
 }
@@ -2788,7 +2776,7 @@ bool32_t Villager::LoadFootball(GameOSFile& file)
 {
 	file.ReadIt(FootballSubStateDone);
 	file.ReadIt(FootballSubStateTurns);
-	file.ReadIt(field_0x11a);
+	file.ReadIt(FootballPositionIndex);
 	file.ReadPtr((GameThing**)&football);
 	return true;
 }
@@ -2913,14 +2901,14 @@ bool32_t Villager::LoadReaction(GameOSFile& file)
 
 bool32_t Villager::SaveClearArea(GameOSFile& file)
 {
-	file.WriteIt(ClearAreaPos);
+	file.WriteIt(ClearAreaSaveWords);
 	file.WriteIt(ClearAreaRadius);
 	return true;
 }
 
 bool32_t Villager::LoadClearArea(GameOSFile& file)
 {
-	file.ReadIt(ClearAreaPos);
+	file.ReadIt(ClearAreaSaveWords);
 	file.ReadIt(ClearAreaRadius);
 	return true;
 }
@@ -3206,7 +3194,7 @@ uint32_t Villager::AddResource(RESOURCE_TYPE type, uint32_t amount, GInterfaceSt
 		PickupFood(amount);
 		if (poisoned)
 		{
-			SetPoisoned(1);
+			SetPoisoned(true);
 		}
 	}
 	else if (type == RESOURCE_TYPE_WOOD)
@@ -3248,13 +3236,13 @@ bool32_t Villager::LoadLanded(GameOSFile& file)
 
 int Villager::CallIntoAnimationFunction(uint8_t state)
 {
-	uint32_t (Villager::*transition)(uint8_t, uint8_t) =
+	uint32_t (Villager::*transition)(bool32_t, uint8_t) =
 		VillagerStateTableEntry::StateTable[action.states[LIVING_ACTION_INDEX_TOP]].TransitionAnimation;
 	if (transition)
 	{
-		uint32_t (Villager::*function)(uint8_t, uint8_t) =
+		uint32_t (Villager::*function)(bool32_t, uint8_t) =
 			VillagerStateTableEntry::StateTable[action.states[LIVING_ACTION_INDEX_TOP]].TransitionAnimation;
-		int result = (this->*function)(1, state);
+		int result = (this->*function)(true, state);
 		if (result != -1)
 		{
 			Flags = Flags & ~VILLAGER_FLAG_INTO_ANIMATION_PENDING | VILLAGER_FLAG_IN_TRANSITION_ANIMATION;
@@ -3268,13 +3256,13 @@ int Villager::CallOutofAnimationFunction(uint8_t state)
 {
 	if (GVillagerStateTableInfo::Infos[state].SkipOutofAnimation == false)
 	{
-		uint32_t (Villager::*transition)(uint8_t, uint8_t) =
+		uint32_t (Villager::*transition)(bool32_t, uint8_t) =
 			VillagerStateTableEntry::StateTable[action.states[LIVING_ACTION_INDEX_TOP]].TransitionAnimation;
 		if (transition)
 		{
-			uint32_t (Villager::*function)(uint8_t, uint8_t) =
+			uint32_t (Villager::*function)(bool32_t, uint8_t) =
 				VillagerStateTableEntry::StateTable[action.states[LIVING_ACTION_INDEX_TOP]].TransitionAnimation;
-			int result = (this->*function)(0, state);
+			int result = (this->*function)(false, state);
 			if (result != -1)
 			{
 				Flags |= VILLAGER_FLAG_IN_TRANSITION_ANIMATION | VILLAGER_FLAG_INTO_ANIMATION_PENDING;
@@ -3299,7 +3287,8 @@ float MissionaryControl::GetImpressiveValue()
 {
 	if (Missionary != NULL)
 	{
-		return GLandBalance::GetValue(GLandBalance::LAND_BALANCE_3) * Missionary->GetInfo()->MissionaryImpressiveValue;
+		return GLandBalance::GetValue(GLandBalance::LAND_BALANCE_MISSIONARY) *
+		       Missionary->GetInfo()->MissionaryImpressiveValue;
 	}
 	return 0.0f;
 }

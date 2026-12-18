@@ -17,6 +17,7 @@ class Town;
 class Base;
 class GInterfaceStatus;
 class GPlayer;
+class GRewardInfo;
 class GameOSFile;
 class GameThing;
 class GameThingWithPos;
@@ -28,13 +29,15 @@ class Reward : public MobileObject
 public:
 	// BW1W120 006e6890 BW1M119 01090310
 	static void ProcessList();
+	// BW1W120 006e6770 BW1M119 01019ed0
+	static void DrawAll();
 
 	GameThing* field_0x68;
 	GPlayer*   Player;
 	uint8_t    field_0x70[0x4];
 	Town*      town;
-	uint32_t   field_0x78;
-	uint32_t   field_0x7c;
+	float      Alignment;
+	uint32_t   Active;
 	uint32_t   field_0x80;
 	uint32_t   field_0x84;
 	uint32_t   field_0x88;
@@ -42,7 +45,7 @@ public:
 	uint32_t   field_0x90;
 	uint8_t    field_0x94[0x4];
 	uint32_t   field_0x98;
-	uint32_t   field_0x9c;
+	float      field_0x9c;
 	uint8_t    field_0xa0[0x4];
 	uint32_t   field_0xa4;
 
@@ -93,6 +96,13 @@ public:
 
 	// BW1W120 006e5620 BW1M119 01144cd0
 	Reward();
+	// BW1W120 006e64c0 BW1M119 01142a60
+	void ProcessDrawing();
+	// BW1W120 inlined BW1M119 014f8190
+	const GRewardInfo* GetInfo() { return (const GRewardInfo*)info; }
+	// BW1W120 006e58c0 BW1M119 01144650
+	static Reward* Create(const MapCoords& coords, const GRewardInfo* info, GPlayer* player, bool32_t from_sky,
+	                      float saved_value, float unused, Town* town);
 };
 
 class GRewardProgress : public GBaseInfo
@@ -120,7 +130,7 @@ public:
 
 	// TODO(#377): The original declared this class in reward.h.
 	INFO_DATA_BLOCK(MagicType, AvailableOnLand)
-	INFO_ROOT_LOADERS("reward.h", 15)
+	INFO_ROOT_LOADERS(15, "reward.h")
 };
 
 static_assert(sizeof(GRewardProgress) == 0x2c, "GRewardProgress size is incorrect");

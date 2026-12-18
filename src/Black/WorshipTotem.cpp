@@ -31,14 +31,6 @@
 
 static float OneOverLogHalf = 1.0f / (float)log(0.5);
 
-#if defined(VERSION_BW1W100)
-#define FILEPATH "C:\\dev\\black\\WorshipTotem.cpp"
-#elif defined(VERSION_BW1W110)
-#define FILEPATH "C:\\dev\\Black\\WorshipTotem.cpp"
-#else
-#define FILEPATH "C:\\dev\\MP\\Black\\WorshipTotem.cpp"
-#endif
-
 const float AlwaysVisibleFraction = 0.35f;
 const float ChargeRingWaveHeight = 10.0f;
 const float ChargeRingScale = 1.5f;
@@ -103,7 +95,7 @@ void WorshipTotem::ToBeDeleted(bool32_t delete_now)
 
 WorshipTotem* WorshipTotem::Create(WorshipSite* site)
 {
-	WorshipTotem* totem = new (FILEPATH, 59) WorshipTotem(site);
+	WorshipTotem* totem = NEW(59) WorshipTotem(site);
 	if (totem != NULL)
 	{
 		totem->CallVirtualFunctionsForCreation(totem->Pos);

@@ -9,20 +9,22 @@
 
 #include "GatheringBox.h" /* For class GatheringBox */
 
-#if defined(VERSION_BW1W100)
-#define GATHERING_INTERFACE_SOURCE_FILE "C:\\dev\\black\\GatheringInterface.h"
-#elif defined(VERSION_BW1W110)
-#define GATHERING_INTERFACE_SOURCE_FILE "C:\\dev\\Black\\GatheringInterface.h"
-#else
-#define GATHERING_INTERFACE_SOURCE_FILE "C:\\dev\\MP\\Black\\GatheringInterface.h"
+#ifdef VERSION_BW1W100
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) - 69)
 #endif
 
-inline void AddIncomingText(INCOMINGTEXTTYPE type, char16_t* text)
+inline IncomingBubbleInfo* AddIncomingText(INCOMINGTEXTTYPE type, char16_t* text)
 {
 	GatheringBox* box = GatheringBox::Instance;
 	box->NumIncoming++;
-	box->IncomingList.AddToEnd(new (GATHERING_INTERFACE_SOURCE_FILE, 282) IncomingBubbleInfo(type, text));
+	IncomingBubbleInfo* info = NEW(282) IncomingBubbleInfo(type, text);
+	box->IncomingList.AddToEnd(info);
 	box->UpdateIncomingText();
+	return info;
 }
+
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) (line)
 
 #endif /* BW1_DECOMP_GATHERING_INTERFACE_INCLUDED_H */

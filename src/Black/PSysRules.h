@@ -7,7 +7,8 @@
 
 #include <chlasm/AllMeshes.h> /* For enum MESH_LIST, enum ANIM_LIST */
 
-#include <Lionhead/LH3DLib/development/LHPoint.h> /* For LHPoint */
+#include <Lionhead/LH3DLib/development/LHPoint.h>   /* For LHPoint */
+#include <Lionhead/LH3DLib/development/LHRegionF.h> /* For LHRegionF */
 
 #include "GTPointer.h"            /* For GTPointer */
 #include "KPSplineInterpolator.h" /* For KPSplineInterpolator */
@@ -30,6 +31,7 @@ class Object;
 class ParticleCreator;
 class PropertyList;
 class TEventCondition;
+class UR_Lightning_CollectionData;
 
 class RemoveSoundFromAtom : public AppearanceUpdateRule
 {
@@ -375,7 +377,7 @@ public:
 	UR_Articulate(PersistentOwner* owner) : UpdateRule(owner)
 	{
 		K_Spring = 1.0f;
-		field_0x24 = 1.0f;
+		VelocityDamping = 1.0f;
 	}
 
 	// BW1W120 006abca0 BW1M119 01472740
@@ -384,7 +386,7 @@ public:
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
 
 	float K_Spring;
-	float field_0x24;
+	float VelocityDamping;
 };
 static_assert(sizeof(UR_Articulate) == 0x28, "Data type is of wrong size");
 
@@ -420,6 +422,8 @@ public:
 	virtual void DefineProperties(PropertyList* list);
 	// BW1W120 00683580 BW1M119 01409720
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
+	// BW1W120 00684160 BW1M119 014091b0
+	void UpdateBanking(AtomCore* atom, const LHPoint& velocity, const LHPoint& acceleration) const;
 
 	// BW1W120 006ac0c0 BW1M119 01472700
 	long GetAccnType() { return AccnType; }
@@ -1129,15 +1133,15 @@ public:
 	// BW1W120 006d39c0 BW1M119 01491fa0
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
 
-	float    RadialSpeed;
-	float    ThetaSpeed;
-	float    DeletionRadius;
-	float    MinRadius;
-	float    BlendTime;
-	float    BlendTimeVel;
-	float    YParam_YOffset;
-	float    YParam_RZeroHeight;
-	uint32_t field_0x4c;
+	float RadialSpeed;
+	float ThetaSpeed;
+	float DeletionRadius;
+	float MinRadius;
+	float BlendTime;
+	float BlendTimeVel;
+	float YParam_YOffset;
+	float YParam_RZeroHeight;
+	float EjectionStrength;
 };
 static_assert(sizeof(UR_VortexAttract::AtomData) == 0x3c, "Data type is of wrong size");
 static_assert(sizeof(UR_VortexAttract) == 0x50, "Data type is of wrong size");
@@ -1241,10 +1245,11 @@ public:
 		float ThetaDotScale;
 
 		// BW1W120 005609f0 BW1M119 inlined
-		FlyingAtomData(const AtomCollectionModifier* modifier)
-			: BaseAtomModifierData(modifier), TargetHeight(0), ThetaDotScale(0)
+		FlyingAtomData(const AtomCollectionModifier* modifier) : BaseAtomModifierData(modifier)
 		{
 			State = 2;
+			TargetHeight = 0.0f;
+			ThetaDotScale = 0.0f;
 		}
 
 		// BW1W120 00560a20 BW1M119 inlined
@@ -1290,7 +1295,7 @@ public:
 		LHPoint Point4;
 		float   Scale0;
 		float   Scale1;
-		bool    Flag0;
+		uint8_t Flag0;
 		float   Scale2;
 		bool    Flag1;
 
@@ -1300,7 +1305,7 @@ public:
 			Point0 = Point1 = Point2 = Point3 = Point4 = LHPoint(0.0f, 0.0f, 0.0f);
 			Scale0 = 1.0f;
 			Scale1 = 1.0f;
-			Flag0 = false;
+			Flag0 = 0;
 			Scale2 = 1.0f;
 			Flag1 = false;
 			FirstUpdate = true;
@@ -1326,6 +1331,35 @@ public:
 	// BW1W120 006d18b0 BW1M119 01494eb0
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
 
+	// BW1W120 006d1ad0 BW1M119 01494a70
+	void InitFlyingAtoms(AtomCollection* collection) const;
+	// BW1W120 006d1c40 BW1M119 inlined
+	void InitFlyingAtomData(AtomCore* core, FlyingAtomData* data) const;
+	// BW1W120 006d1c60 BW1M119 01494540
+	// BW1WCI 006e68f0 BW1MCI119 014c11a0
+	void UpdateBaseAndTopPoints() const;
+	// BW1W120 006d2140 BW1M119 inlined
+	bool CanPickUpObject(Object* object) const;
+	// BW1W120 006d21b0 BW1M119 01493d70
+	// BW1WCI 006e6e40 BW1MCI119 014c09d0
+	void UpdateGameObjectSearch(AtomCollection* collection) const;
+	// BW1W120 006d2700 BW1M119 inlined
+	float GetMeshThetaDot() const;
+	// BW1W120 006d2710 BW1M119 inlined
+	float GetThetaDotAtHeight(FlyingAtomData* data, float height, float distance_outside_funnel) const;
+	// BW1W120 006d2790 BW1M119 inlined
+	float GetRadiusAtHeight(float height) const;
+	// BW1W120 006d2910 BW1M119 inlined
+	void GetCentrePointAtHeight(float height, LHPoint* point) const;
+	// BW1W120 006d2a40 BW1M119 inlined
+	void UpdateMeshAtoms(AtomCollection* collection) const;
+	// BW1W120 006d2af0 BW1M119 01493930
+	// BW1WCI 006e7780 BW1MCI119 014c0590
+	void UpdateDebrisAtoms(AtomCollection* collection) const;
+	// BW1W120 006d31f0 BW1M119 01492ad0
+	// BW1WCI 006e7e80 BW1MCI119 014bf730
+	void UpdateFlyingAtoms(AtomCollection* collection) const;
+
 	float            TopHeight;
 	long             WiggleCount;
 	float            WiggleAmplitude;
@@ -1338,9 +1372,9 @@ public:
 	float            BaseThetaDot;
 	float            TopThetaDot;
 	float            MeshThetaDot;
-	uint32_t         field_0x5c;
-	uint32_t         field_0x60;
-	float            ThetaBias;
+	float            HeightStiffnessState1;
+	float            HeightStiffnessState0;
+	mutable float    ThetaBias;
 	float            FunnelBendParameter;
 	float            PauseBeforeAffectsGameObjects;
 	float            MaxSearchDistance;
@@ -1387,12 +1421,20 @@ public:
 	ParticleCreator* PretendObjectCreatorMedium;
 	ParticleCreator* PretendObjectCreatorLarge;
 	PSysSoundAction  SoundTornado;
+#ifdef VERSION_BW1WCI
+	// BW1WCI 006e7b00 BW1MCI119 014c00a0
+	void CreatePretendObjects(AtomCollection* collection) const;
+#endif
 };
 static_assert(sizeof(UR_Tornado::CollectionData) == 0x74, "Data type is of wrong size");
 static_assert(sizeof(UR_Tornado::DebrisCollectionData) == 0x28, "Data type is of wrong size");
 static_assert(sizeof(UR_Tornado::FlyingCollectionData) == 0x28, "Data type is of wrong size");
 static_assert(sizeof(UR_Tornado::FlyingAtomData) == 0x2c, "Data type is of wrong size");
 static_assert(sizeof(UR_Tornado) == 0x11c, "Data type is of wrong size");
+
+#define TORNADO_GAME_OBJECT_SEARCH_TURNS 3
+#define TORNADO_MIN_TRIBAL_POWER_SCALE   1.0f
+#define TORNADO_MAX_TRIBAL_POWER_SCALE   5.0f
 
 class UR_ChangeScale : public UpdateRule
 {
@@ -2268,7 +2310,8 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		uint8_t field_0x20[0x10];
+		uint8_t  field_0x20[0xc];
+		uint32_t field_0x2c;
 
 		// BW1W120 0069c820 BW1M119 inlined
 		virtual ~AtomData();
@@ -2306,7 +2349,8 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		uint8_t field_0x20[0x14];
+		uint8_t           field_0x20[0xc];
+		GTPointer<Object> field_0x2c;
 
 		// BW1W120 0069ccf0 BW1M119 inlined
 		virtual ~AtomData();
@@ -2349,13 +2393,27 @@ static_assert(sizeof(UR_VolFXOnObject) == 0x50, "Data type is of wrong size");
 class UR_GesturingRecognised : public AtomCreateRule
 {
 public:
+	class AtomData
+	{
+	public:
+		// BW1W120 00688200 BW1M119 014129f0
+		virtual ~AtomData();
+	};
+
 	// BW1W120 006883e0 BW1M119 014127e0
 	UR_GesturingRecognised(PersistentOwner* owner);
 
+	// BW1W120 inlined BW1M119 01413180
+	~UR_GesturingRecognised();
 	// BW1W120 006b0560 BW1M119 01469720
 	virtual void DefineProperties(PropertyList* list);
 	// BW1W120 006884f0 BW1M119 0107ef00
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
+
+	// BW1W120 00688910 BW1M119 014116b0
+	void ModifySubCollection(AtomCollection* collection, AtomData* data) const;
+	// BW1W120 00689790 BW1M119 01410ad0
+	static void CopyRecSystemDataToPSys();
 
 	float            LightSheetHeightScale;
 	float            TimeToIdeal;
@@ -2386,6 +2444,11 @@ public:
 	bool             DoTransition;
 	uint8_t          field_0x92;
 	uint8_t          field_0x93;
+
+	// Static data
+
+	// BW1W120 00d4eb00
+	static LHRegionF TransformedRegion;
 };
 static_assert(sizeof(UR_GesturingRecognised) == 0x94, "Data type is of wrong size");
 
@@ -2575,7 +2638,17 @@ public:
 	class CollectionData : public BaseCollectionModifierData
 	{
 	public:
-		uint8_t field_0x20[0x38];
+		uint8_t                      field_0x20;
+		uint8_t                      field_0x21;
+		LHPoint                      field_0x24;
+		uint32_t                     field_0x30;
+		GJVector<GTPointer<Object> > field_0x34;
+		long                         field_0x48;
+		uint32_t                     field_0x4c;
+		uint8_t                      field_0x50;
+		uint8_t                      field_0x51;
+		uint8_t                      field_0x52;
+		GameThing*                   field_0x54;
 
 		// BW1W120 0067e1b0 BW1M119 inlined
 		virtual ~CollectionData();
@@ -2627,6 +2700,8 @@ public:
 	float InitialDelay;
 	float SmokeDelay;
 	float BeamDelay;
+	// BW1W120 0067e200 BW1M119 01401410
+	void InitCollection(AtomCollection* collection, CollectionData* data) const;
 };
 static_assert(sizeof(UR_Explosion::AtomData) == 0x24, "Data type is of wrong size");
 static_assert(sizeof(UR_Explosion) == 0x50, "Data type is of wrong size");
@@ -3324,11 +3399,11 @@ public:
 		ThetaSpeed = 2.0f;
 		PhiSpeed = 1.0f;
 		EmitDuration = 2.0f;
-		field_0x3c = 2.0f;
+		PositionBlendDuration = 2.0f;
 		DelayBeforeEmit = 1.0f;
 		TaperFrac = 1.0f;
-		field_0x48 = 0.2f;
-		field_0x4c = 1.0f;
+		OscillationAmplitude = 0.2f;
+		OscillationAgeScale = 1.0f;
 	}
 
 	// BW1W120 006b1cd0 BW1M119 01464940
@@ -3340,11 +3415,11 @@ public:
 	float EmitDuration;
 	float PhiSpeed;
 	float ThetaSpeed;
-	float field_0x3c;
+	float PositionBlendDuration;
 	float DelayBeforeEmit;
 	float TaperFrac;
-	float field_0x48;
-	float field_0x4c;
+	float OscillationAmplitude;
+	float OscillationAgeScale;
 };
 static_assert(sizeof(UR_CreatureSpellGeneric::CollectionData) == 0x44, "Data type is of wrong size");
 static_assert(sizeof(UR_CreatureSpellGeneric::AtomData) == 0x34, "Data type is of wrong size");
@@ -3653,8 +3728,8 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		LHPoint  field_0x20;
-		uint32_t field_0x2c;
+		LHPoint field_0x20;
+		uint8_t field_0x2c;
 
 		// BW1W120 0055f4f0 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier) : BaseAtomModifierData(modifier) {}
@@ -3856,8 +3931,8 @@ public:
 	float            SplitAngle;
 	float            RandomFrac;
 	float            ForkScale;
-	uint32_t         field_0x5c;
-	uint32_t         field_0x60;
+	float            field_0x5c;
+	float            CommonForkScale;
 	FloatProvider*   FP_ForkScale;
 	FloatProvider*   SearchRadius;
 	float            DefaultSearchRadius;
@@ -3869,6 +3944,16 @@ public:
 	float            RenewTargetsOnMoveFrac;
 	float            RenewSearchEvery;
 	PSysSoundAction  SoundLightning;
+	// BW1W120 006914c0 BW1M119 0141c140
+	bool ActualModify(AtomCollection* collection) const;
+	// BW1W120 00691190 BW1M119 0141c590
+	void CreateForkStructure(AtomCollection* collection, UR_Lightning_CollectionData* data) const;
+	// BW1W120 00691bb0 BW1M119 0141b700
+	void UpdateForkStructure(AtomCollection* collection, UR_Lightning_CollectionData* data) const;
+	// BW1W120 00690090 BW1M119 inlined
+	bool IsValidTarget(GameThingWithPos* thing) const;
+	// BW1W120 006901d0 BW1M119 inlined
+	float GetSearchRadius() const;
 };
 static_assert(sizeof(UR_Lightning) == 0x98, "Data type is of wrong size");
 
@@ -4109,7 +4194,7 @@ public:
 		LHPoint  field_0x44;
 		uint32_t field_0x50;
 		uint32_t field_0x54;
-		uint32_t field_0x58;
+		uint8_t  field_0x58;
 
 		// BW1W120 0055f350 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier) : BaseAtomModifierData(modifier) {}
@@ -4147,6 +4232,8 @@ public:
 	float            RandomFrac;
 	float            ForkScaleMin;
 	float            ForkScaleMax;
+	// BW1W120 006767f0 BW1M119 013efaa0
+	void CreateArc(AtomCollection* collection, long index, AtomData* data) const;
 };
 static_assert(sizeof(UR_Plasma::SubCollectionData) == 0x34, "Data type is of wrong size");
 static_assert(sizeof(UR_Plasma::AtomData) == 0x5c, "Data type is of wrong size");
@@ -4333,26 +4420,5 @@ public:
 };
 static_assert(sizeof(RemoveRuleAfterConditionTrue::AtomData) == 0x28, "Data type is of wrong size");
 static_assert(sizeof(RemoveRuleAfterConditionTrue) == 0x28, "Data type is of wrong size");
-
-class LandscapeCollide : public AtomCollectionModifier
-{
-public:
-	LandscapeCollide(PersistentOwner* owner) : AtomCollectionModifier(owner)
-	{
-		Flags |= 0x60;
-		SendEvent = true;
-	}
-
-	// BW1W120 006b4c10 BW1M119 0145d6d0
-	virtual void DefineProperties(PropertyList* list);
-	// BW1W120 0067d6e0 BW1M119 013fd0d0
-	virtual void ModifyAtomCore(AtomCore* core) const;
-
-	bool    SendEvent;
-	uint8_t field_0x21;
-	uint8_t field_0x22;
-	uint8_t field_0x23;
-};
-static_assert(sizeof(LandscapeCollide) == 0x24, "Data type is of wrong size");
 
 #endif /* BW1_DECOMP_P_SYS_RULES_INCLUDED_H */

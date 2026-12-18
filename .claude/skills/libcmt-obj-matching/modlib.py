@@ -411,7 +411,10 @@ def verify_sections(img, m, va):
         v = va[s.index]
         isec = img.section_at(v)
         want = ".data" if out_bin(s.name) == ".bss" else out_bin(s.name)
-        if isec is None or isec[0] != want or v + s.size > isec[1] + isec[2]:
+        # a COMDAT literal another object defined first lives in that object's
+        # section: LHAudio's own sources keep their string literals in .data
+        shared = s.is_comdat and want in (".rdata", ".data") and isec is not None and isec[0] in (".rdata", ".data")
+        if isec is None or (isec[0] != want and not shared) or v + s.size > isec[1] + isec[2]:
             bad.append(s.name)
             continue
         if s.uninit:
@@ -2117,11 +2120,22 @@ LIBOBJ_LINE = re.compile(
     r'"(?P<member>[^"]+)", module="(?P<module>[^"]+)"(?P<rest>.*)$')
 
 
+# The versions `apply` has placed each member in, keyed "<module>|<archive>|<member>". `apply`
+# runs one version at a time, while configure.py only says Matching (every version) or
+# NonMatching, so the versions seen so far are kept here until all of them have run.
+MATCHED_VERSIONS = ROOT / "build" / "modlib_matched.json"
+
+
 def edit_configure(version, module, p, matching):
     """Add/extend LibObject(..., module=M) lines. `matching` = set of member names
-    to mark Matching for this version; other present members stay NonMatching."""
+    placed for this version; a member becomes Matching once it is placed in every
+    version, and stays NonMatching until then."""
     path = ROOT / "configure.py"
     lines = path.read_text().splitlines()
+    try:
+        seen = json.loads(MATCHED_VERSIONS.read_text())
+    except (OSError, ValueError):
+        seen = {}
     existing = {}
     for i, l in enumerate(lines):
         m = LIBOBJ_LINE.match(l)
@@ -2132,33 +2146,33 @@ def edit_configure(version, module, p, matching):
     end = next(i for i in range(start, len(lines)) if lines[i].strip() == "],")
     for e in p["units"]:
         key = (e["archive"], e["member"])
+        seen_key = f'{module}|{e["archive"]}|{e["member"]}'
         if key in existing:
             i = existing[key]
             m = LIBOBJ_LINE.match(lines[i])
-            st = m.group("status")
-            vers = set(re.findall(r'"(BW1W\w+)"', st)) if st.startswith("MatchingFor") else (
-                set(ALL_VERSIONS) if st == "Matching" else set())
-            if e["member"] in matching:
-                vers.add(version)
-            else:
-                vers.discard(version)
+            vers = set(ALL_VERSIONS) if m.group("status") == "Matching" else set(seen.get(seen_key, ()))
+        else:
+            vers = set(seen.get(seen_key, ()))
+        if e["member"] in matching:
+            vers.add(version)
+        else:
+            vers.discard(version)
+        seen[seen_key] = sorted(vers)
+        if key in existing:
             lines[i] = (m.group("ind") + "LibObject(" + status_expr(vers) + f', "{m.group("arch")}", "'
                         + m.group("member") + f'", module="{module}"' + m.group("rest"))
         else:
-            vers = {version} if e["member"] in matching else set()
             member = e["member"].replace("\\", "\\\\")
             lines.insert(end, f'            LibObject({status_expr(vers)}, "{e["archive"]}", "{member}", '
                               f'module="{module}", progress_category="sdk"),')
             end += 1
     path.write_text("\n".join(lines) + "\n")
+    MATCHED_VERSIONS.parent.mkdir(parents=True, exist_ok=True)
+    MATCHED_VERSIONS.write_text(json.dumps(seen, indent=1, sort_keys=True) + "\n")
 
 
 def status_expr(vers):
-    if vers >= ALL_VERSIONS:
-        return "Matching"
-    if not vers:
-        return "NonMatching"
-    return "MatchingFor(" + ", ".join(f'"{v}"' for v in sorted(vers)) + ")"
+    return "Matching" if vers >= ALL_VERSIONS else "NonMatching"
 
 
 if __name__ == "__main__":

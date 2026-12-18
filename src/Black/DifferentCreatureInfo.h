@@ -16,7 +16,29 @@ class Base;
 class DifferentCreatureInfo : public GBaseInfo
 {
 public:
-	uint8_t field_0x10[0x5c];
+	float    StartSize;
+	float    field_0x14;
+	float    field_0x18;
+	float    StartFatness;
+	float    field_0x20;
+	float    field_0x24;
+	float    Strength;
+	float    field_0x2c;
+	float    field_0x30;
+	float    KnackeredSpeed;
+	float    WalkSpeed;
+	float    RunSpeed;
+	float    LookTurnRate;
+	float    field_0x44;
+	float    field_0x48;
+	float    BurnDefenceMultiplier;
+	float    CrushDefenceMultiplier;
+	float    HitDefenceMultiplier;
+	float    field_0x58;
+	uint32_t field_0x5c;
+	float    field_0x60;
+	float    field_0x64;
+	float    AlignmentChangeScale;
 
 	// Override methods
 
@@ -37,8 +59,8 @@ public:
 
 	// TODO(#377): The original declared this class in Creature.h.
 	// Out of line: LoadBinary at 0042e7e0, Load at 0042e7a0.
-	INFO_DATA_BLOCK(field_0x10, field_0x10)
-	INFO_ROOT_LOADERS("Creature.h", 169)
+	INFO_DATA_BLOCK(StartSize, AlignmentChangeScale)
+	INFO_ROOT_LOADERS(169, "Creature.h")
 };
 
 #endif /* BW1_DECOMP_DIFFERENT_CREATURE_INFO_INCLUDED_H */

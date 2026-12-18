@@ -18,6 +18,9 @@ class GameThing;
 class GameThingWithPos;
 class LHOSFile;
 struct MapCoords;
+class AtomCore;
+class GMagicFireBallInfo;
+class SpellSeed;
 
 class MagicFireBall : public Object
 {
@@ -73,7 +76,7 @@ public:
 	// BW1W120 00682d40 BW1M119 01406e20
 	virtual float GetHeatCapacity();
 	// BW1W120 00682d90 BW1M119 01406dc0
-	virtual void GetFireGPHXDrawn(bool* param_1, bool* param_2, bool* param_3, bool* param_4);
+	virtual void GetFireGPHXDrawn(bool* draw_flames, bool* draw_smoke, bool* draw_steam, bool* draw_light);
 	// BW1W120 00682db0 BW1M119 01406d40
 	virtual float GetRainCoolingMultiplier();
 	// BW1W120 00682f20 BW1M119 014068b0
@@ -99,6 +102,12 @@ public:
 
 	// BW1W120 00682a20 BW1M119 01407330
 	MagicFireBall();
+	// BW1W120 00682e10 BW1M119 01406bd0
+	bool32_t DeleteAndPutIntoSpellSeed(SpellSeed* seed);
+	// BW1W120 00682970 BW1M119 014073b0
+	static MagicFireBall* Create(const MapCoords& coords, const GMagicFireBallInfo* info, AtomCore* atom);
+	// BW1W120 00682950 BW1M119 01017bf0
+	static void DrawCollisions();
 };
 
 #endif /* BW1_DECOMP_MAGIC_FIRE_BALL_INCLUDED_H */

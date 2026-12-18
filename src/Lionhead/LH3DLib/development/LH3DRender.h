@@ -303,6 +303,12 @@ struct LH3DRender
 	// Inliner IL size: 214
 	// BW1W120 007ace50 BW1M119 inlined
 	static void SetMaterial(LH3DMaterial* material, int stage);
+	// Inliner IL size: 63
+	// BW1W120 inlined BW1M119 inlined
+	static void SetAnimUV(float delta_u, float delta_v);
+	// Inliner IL size: 18
+	// BW1W120 inlined BW1M119 inlined
+	static void SetDoUpdateMaterial(bool32_t do_update) { g_b_do_update_material = do_update; }
 	// BW1W120 inlined BW1M119 0102df20 (LHCombined Release)
 	static IDirect3DDevice7* GetD3DDevice() { return D3DDevice; }
 	// BW1W120 inlined BW1M119 0109f320 (LHCombined Release)
@@ -405,6 +411,22 @@ inline void LH3DRender::SetMaterial(LH3DMaterial* material, int stage)
 	}
 }
 
+inline void LH3DRender::SetAnimUV(float delta_u, float delta_v)
+{
+	if (delta_u == 0.0f && delta_v == 0.0f)
+	{
+		g_adv = 0.0f;
+		g_adu = 0.0f;
+		g_b_need_anim_uv = false;
+	}
+	else
+	{
+		g_adu = delta_u;
+		g_adv = delta_v;
+		g_b_need_anim_uv = true;
+	}
+}
+
 // Original free global, updated by FrameRate(), not a member of LH3DRender.
 // Original free symbol imported by the Mac executable.
 // BW1W120 00c386d0 BW1M119 011d0de8 (LHCombined Release)
@@ -413,9 +435,11 @@ extern bool g_enable_callbacks;
 extern int g_frame_rate_stats;
 // BW1W120 00eca5f0 BW1M119 012d1f58 (LHCombined Release)
 extern bool32_t g_b_any_kyro;
+// BW1W120 00ec81bc BW1M119 012d1f4c (LHCombined Release)
+extern int g_caca_object_processed;
 
 // BW1W120 005f4e40 BW1M119 01109f80
-void __cdecl RenderLoadingFrame(bool param_1);
+void __cdecl RenderLoadingFrame(bool flip);
 // BW1W120 0082a500 BW1M119 0100b580 (LHCombined Release)
 void __cdecl DrawAndClip(D3DPRIMITIVETYPE primitive_type, unsigned long fvf, Vertex3D* vertices,
                          unsigned long vertex_count, uint16_t* indices, unsigned long index_count);
@@ -428,7 +452,7 @@ void __cdecl DrawAndClip(D3DPRIMITIVETYPE primitive_type, unsigned long fvf, Ver
 // BW1W120 006419f0 BW1M119 01370680
 void __cdecl stop_draw_sprite_to_screen();
 // BW1W120 0054c160 BW1M119 inlined
-void __cdecl RenderLoadingFrame(char* param_1);
+void __cdecl RenderLoadingFrame(char* text);
 // BW1W120 00841c20 BW1M119 010622b0 (LHCombined Release)
 void __cdecl BMan_Display();
 // BW1W120 008415a0 BW1M119 0103ca40 (LHCombined Release)

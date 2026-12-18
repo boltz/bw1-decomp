@@ -5,7 +5,7 @@
 #include <math.h>   /* For tan */
 #include <stdint.h> /* For uint32_t */
 
-#include "LH3DCamera.h" /* For struct LH3DCamera */
+#include "LH3DCamera.h" /* For struct LH3DCameraView */
 #include "LH3DVertex.h" /* For struct Vertex3D, Vertex3DMT */
 #include "LHCoord.h"    /* For struct LHCoord */
 #include "LHPoint.h"    /* For struct Point2D */
@@ -78,6 +78,7 @@ public:
 	enum ClipCode
 	{
 		CLIP_CODE_NONE = 0x0,
+		CLIP_CODE_FAR = 0x1,
 		CLIP_CODE_BOTTOM = 0x2,
 		CLIP_CODE_TOP = 0x4,
 		CLIP_CODE_LEFT = 0x8,
@@ -99,7 +100,7 @@ public:
 	// BW1W120 00e839e0 BW1M119 013241a8 (LHCombined Release)
 	static InfoTransform g_info_transform;
 	// BW1W120 00ea1db8 BW1M119 012dbfc8 (LHCombined Release)
-	static LH3DCamera g_camera;
+	static LH3DCameraView g_camera;
 	// BW1W120 00c3812c BW1M119 011d1504 (LHCombined Release)
 	static float g_meter_width_screen_on_2;
 	// BW1W120 00c38130 BW1M119 011d1508 (LHCombined Release)
@@ -131,7 +132,7 @@ public:
 	// BW1W120 00ea9e90 BW1M119 012d3fa8 (LHCombined Release)
 	static LHPoint g_sun_light;
 	// BW1W120 inlined BW1M119 010e7360
-	static float GetValueForZSorter(const LHPoint& point)
+	static float __fastcall GetValueForZSorter(const LHPoint& point)
 	{
 		return (point.x - g_camera.pos.x) * (point.x - g_camera.pos.x) +
 		       (point.y - g_camera.pos.y) * (point.y - g_camera.pos.y) +
@@ -304,16 +305,26 @@ enum GROSSE_MERDE
 	GROSSE_MERDE_POSITION_AND_FOCUS = 2,
 };
 
+// BW1W120 00ea9ec8 BW1M119 012d3e60 (LHCombined Release)
+extern int g_b_grosse_merde;
+// BW1W120 00ea1b68 BW1M119 012d3e54 (LHCombined Release)
+extern LHPoint grosse_merde_foc;
+// BW1W120 00ea1b58 BW1M119 012d3e48 (LHCombined Release)
+extern LHPoint grosse_merde_pos;
+
 // Shared by several units, so extern: static gives each unit a zeroed copy; LH3DTech.cpp inits it before g_sun_light.
 // BW1W120 00ea1c88 BW1M119 012dbfbc (LHCombined Release)
 extern LHPoint DEFAULT_SUN;
+
+// BW1W120 00ea1d88 BW1M119 012dc178 (LHCombined Release)
+extern LHMatrix g_mat_paper;
 
 // Set by LHScreen when one of the display devices is a 3dfx Voodoo.
 // BW1W120 00ea9e9c BW1M119 012dc174 (LHCombined Release)
 extern bool32_t g_b_any_voodoo;
 
 // BW1W120 0081bbd0 BW1M119 010bd5b0 (LHCombined Release)
-void __cdecl Report3D__FPCce(const char* fmt, ...);
+void __cdecl Report3D(const char* fmt, ...);
 // BW1W120 0081f1a0 BW1M119 01013fc0 (LHCombined Release)
 int IsObjectOnScreen(LH3DObject* object);
 // BW1W120 0081f1d0 BW1M119 01005310 (LHCombined Release)

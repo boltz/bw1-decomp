@@ -6,6 +6,8 @@
 
 #include <chlasm/Enum.h> /* For enum CREATURE_DESIRES, MAGIC_TYPE_LAST */
 
+#include <chlasm/HelpTextEnums.h> /* For enum HELP_TEXT */
+
 #include "EffectInfo.h"  /* For struct GEffectInfo */
 #include "InfoLoaders.h" /* For INFO_DATA_BLOCK */
 
@@ -13,6 +15,7 @@
 
 class Base;
 class GBaseInfo;
+class GPlayer;
 
 class GMagicEffectInfo : public GEffectInfo
 {
@@ -22,18 +25,18 @@ public:
 	uint32_t         field_0x68;
 	uint32_t         field_0x6c;
 	uint32_t         field_0x70;
-	float            field_0x74;
+	float            Life;
 	float            CostToCreate;
-	float            field_0x7c;
-	float            field_0x80;
-	float            field_0x84;
-	uint32_t         field_0x88;
-	uint32_t         field_0x8c;
-	uint32_t         field_0x90;
-	int              field_0x94;
+	float            CostPerEvent;
+	float            CostToMaintain;
+	float            StruckSpellCostMultiplier;
+	bool32_t         CostDividedByTribalPower;
+	bool32_t         CreatesReactionOnCast;
+	bool32_t         CreatesReactionOnEvent;
+	REACTION         ReactionType;
 	CREATURE_DESIRES PerceivedPlayerDesire;
 	uint32_t         field_0x9c;
-	int              field_0xa0;
+	TOWN_DESIRE_INFO PerceivedPlayerTownDesire;
 	uint32_t         field_0xa4;
 	float            field_0xa8;
 	float            field_0xac;
@@ -42,8 +45,8 @@ public:
 	float            field_0xb8;
 	float            field_0xbc;
 	float            field_0xc0;
-	float            field_0xc4;
-	float            field_0xc8;
+	float            ImpressiveMultiplier;
+	float            Impressiveness;
 	uint32_t         field_0xcc;
 	uint32_t         field_0xd0;
 	uint32_t         field_0xd4;
@@ -55,30 +58,23 @@ public:
 	uint32_t         field_0xec;
 	uint32_t         field_0xf0;
 	uint32_t         field_0xf4;
-	uint32_t         field_0xf8;
-	uint32_t         field_0xfc;
-	uint32_t         field_0x100;
-	uint32_t         field_0x104;
-	uint32_t         field_0x108;
-	uint32_t         field_0x10c;
-	uint32_t         field_0x110;
-	float            field_0x114;
-	float            field_0x118;
+	HELP_TEXT        HelpEnum;
+	HELP_TEXT        LastHelpEnum;
+	uint32_t         NearlyLearntHelpText;
+	uint32_t         LearntHelpText;
 #ifdef VERSION_BW1WCI
-	uint32_t field_0x11c;
+	uint32_t field_0x108;
 #endif
+	uint32_t FOVHelpMessageSet;
+	uint32_t FOVHelpCondition;
+	uint32_t ToolTip;
+	float    field_0x114;
+	float    field_0x118;
 
 	// Override methods
 
-	// BW1W120 00524ea0 BW1M119 010d0ca0
-	virtual ~GMagicEffectInfo();
 	// BW1W120 00524e30 BW1M119 010d0e50
 	virtual GBaseInfo* GetBaseInfo(uint32_t& param_1);
-
-	// Constructors
-
-	// BW1W120 00524e00 BW1M119 010d0d40
-	GMagicEffectInfo();
 
 	// Static data
 
@@ -90,14 +86,14 @@ public:
 	// BW1W120 inlined BW1M119 010d0ba0
 	static GMagicEffectInfo* GetInfo() { return Infos; }
 
-	// TODO(#377): The original declared this class in Effect.h.
+	// BW1W120 005fb6a0 BW1M119 013b5b30
+	float GetTribalPower(GPlayer* player) const;
+	// BW1W120 005fb710 BW1M119 013b5a30
+	TRIBE_TYPE GetTribalPowerTribe(GPlayer* player) const;
+
 	// Out of line: LoadBinary at 0042d5e0, Load at 0042d570.
-#ifdef VERSION_BW1WCI
-	INFO_DATA_BLOCK(name, field_0x11c)
-#else
 	INFO_DATA_BLOCK(name, field_0x118)
-#endif
-	INFO_DERIVED_LOADERS(GEffectInfo, "Effect.h", 38)
+	INFO_DERIVED_LOADERS(38, "Effect.h", GEffectInfo)
 };
 #ifdef VERSION_BW1WCI
 static_assert(sizeof(GMagicEffectInfo) == 0x120, "Data type is of wrong size");

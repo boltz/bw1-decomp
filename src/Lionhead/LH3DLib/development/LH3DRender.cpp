@@ -44,24 +44,21 @@
 #include <ddraw.h> /* For DDPIXELFORMAT, DDSURFACEDESC2 */
 #include <float.h> /* For FLT_MAX */
 
-#if defined(VERSION_BW1W100)
-#define FILEPATH "C:\\dev\\Libs\\LIONHEAD\\LH3DLIB\\DEVELOPMENT\\LH3DRender.cpp"
-#elif defined(VERSION_BW1W130)
-#define FILEPATH "C:\\dev\\branches\\P5New\\Libs\\LIONHEAD\\LH3DLIB\\DEVELOPMENT\\LH3DRender.cpp"
-#elif defined(VERSION_BW1WCI)
-#define FILEPATH "C:\\Dev\\Libs\\LIONHEAD\\LH3DLIB\\development\\LH3DRender.cpp"
-#else
-#define FILEPATH "C:\\DEV\\Libs\\LIONHEAD\\LH3DLIB\\DEVELOPMENT\\LH3DRender.cpp"
+#ifndef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) (line)
 #endif
 
-// The line of OpenD3D's z-buffer enumeration check: 1.10 added eleven lines above it, Creature Isle two more.
+// 1.10 added eleven lines above OpenD3D's z-buffer enumeration check, Creature Isle two more.
 #if defined(VERSION_BW1W100)
-#define LH3D_RENDER_ENUM_ZBUFFER_LINE 961
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) - 11)
 #elif defined(VERSION_BW1WCI)
-#define LH3D_RENDER_ENUM_ZBUFFER_LINE 974
-#else
-#define LH3D_RENDER_ENUM_ZBUFFER_LINE 972
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) + 2)
 #endif
+
+#define LH_LOG_DX_ERROR(line, result)                                                                                  \
+	LHLogger::LogErrorCodeS(LHLogLibraryName, __FILE__, ORIGINAL_LINE(line), LH_DX_Errors, result)
 
 #define LH3D_RENDER_SORT_MAX_TRIANGLES 3000
 #define LH3D_RENDER_SORT_BUCKETS       32
@@ -320,27 +317,27 @@ HRESULT CALLBACK EnumZBufferCallback(DDPIXELFORMAT* pixel_format, void* context)
 	{
 		zbuffer_ddpf[g_zddpf_count] = *pixel_format;
 		g_zddpf_count++;
-		Report3D__FPCce("ZBUFFER: %d\n", pixel_format->dwZBufferBitDepth);
+		Report3D("ZBUFFER: %d\n", pixel_format->dwZBufferBitDepth);
 	}
 	return D3DENUMRET_OK;
 }
 
 bool32_t LH3DRender::Open()
 {
-	Report3D__FPCce("#OPEN#\n");
+	Report3D("#OPEN#\n");
 	if (!b_need_init)
 	{
 		return false;
 	}
 	if (b_open)
 	{
-		Report3D__FPCce("<<<<< LH3DRender Start: multi calls. >>>>>\n");
+		Report3D("<<<<< LH3DRender Start: multi calls. >>>>>\n");
 		return false;
 	}
-	Report3D__FPCce("%d TEXTURE AVAILABLE \n", LHSys::TheSystem.screen.GetAvailableVidMem());
+	Report3D("%d TEXTURE AVAILABLE \n", LHSys::TheSystem.screen.GetAvailableVidMem());
 	if (LH3DMem::g_open)
 	{
-		Report3D__FPCce("Already Open!\n");
+		Report3D("Already Open!\n");
 	}
 	else
 	{
@@ -379,8 +376,7 @@ bool32_t LH3DRender::Open()
 	g_motion_blur_value = 0;
 	g_b_need_anim_uv = false;
 	LH3DFeetShadow::Open();
-	Report3D__FPCce(g_b_zbuffer_16b ? "using z buffer for sun before check\n"
-	                                : "no z buffer compatibility before check\n");
+	Report3D(g_b_zbuffer_16b ? "using z buffer for sun before check\n" : "no z buffer compatibility before check\n");
 	return true;
 }
 
@@ -392,10 +388,10 @@ bool32_t LH3DRender::Close()
 	}
 	if (!b_open)
 	{
-		Report3D__FPCce("<<<<< LH3DRender: Finish without start. >>>>>\n");
+		Report3D("<<<<< LH3DRender: Finish without start. >>>>>\n");
 		return false;
 	}
-	Report3D__FPCce("#CLOSE#\n");
+	Report3D("#CLOSE#\n");
 	b_open = false;
 	LH3DFeetShadow::Close();
 	LH3DDivers::Close();
@@ -422,21 +418,12 @@ bool32_t LH3DRender::Close()
 	CloseD3D();
 	if (!LH3DMem::g_open)
 	{
-#if defined(VERSION_BW1W100)
-		Report3D__FPCce("Not Open!\n");
-#else
-		Report3D__FPCce("RV: LH3DMem::Close without open.\n");
-#endif
+		Report3D("Not Open!\n");
 	}
 	else if (LH3DMem::g_current_count != 0 || LH3DMem::g_current_amount != 0)
 	{
-#if defined(VERSION_BW1W100)
-		Report3D__FPCce("LH3DMem: Bad release: %d allocations, %d mem!\n", LH3DMem::g_current_count,
-		                LH3DMem::g_current_amount);
-#else
-		Report3D__FPCce("RV: LH3DMem Close: %d allocation(s) not freed (%d bytes).\n", LH3DMem::g_current_count,
-		                LH3DMem::g_current_amount);
-#endif
+		Report3D("LH3DMem: Bad release: %d allocations, %d mem!\n", LH3DMem::g_current_count,
+		         LH3DMem::g_current_amount);
 	}
 	return true;
 }
@@ -557,23 +544,23 @@ void LH3DRender::Init2TexStuff()
 	{
 		if (mode == D3DTOP_ADD)
 		{
-			Report3D__FPCce("check additive: ");
+			Report3D("check additive: ");
 		}
 		else if (mode == D3DTOP_MODULATE)
 		{
-			Report3D__FPCce("check modulate: ");
+			Report3D("check modulate: ");
 		}
 		else if (mode == D3DTOP_MODULATE2X)
 		{
-			Report3D__FPCce("check modulate 2x: ");
+			Report3D("check modulate 2x: ");
 		}
 		else
 		{
-			Report3D__FPCce("check mode %d: ", mode);
+			Report3D("check mode %d: ", mode);
 		}
 		bool32_t found = false;
 		bool32_t supported = desc.dwTextureOpCaps & (1 << (mode - 1));
-		Report3D__FPCce("(caps say it's %ssupported) ", supported ? "" : "NOT ");
+		Report3D("(caps say it's %ssupported) ", supported ? "" : "NOT ");
 		for (int pass = 0; pass < 2; pass++)
 		{
 			bool32_t voodoo = pass;
@@ -604,7 +591,7 @@ void LH3DRender::Init2TexStuff()
 						SetStatesNVidiaStyle(mode);
 						D3DDevice->EndStateBlock(&g_stateblock2tex[mode].Handle);
 						g_stateblockstyle[mode] = LH3D_STATE_BLOCK_STYLE_NVIDIA;
-						Report3D__FPCce("state block for mode %d is nvidia method!\n", mode);
+						Report3D("state block for mode %d is nvidia method!\n", mode);
 						found = true;
 					}
 					D3DDevice->ApplyStateBlock(g_stateblock2tex[LH3D_2ND_TEX_MODE_OFF].Handle);
@@ -622,7 +609,7 @@ void LH3DRender::Init2TexStuff()
 						D3DDevice->BeginStateBlock();
 						SetStatesVoodooStyle(mode);
 						D3DDevice->EndStateBlock(&g_stateblock2tex[mode].Handle);
-						Report3D__FPCce("state block for mode %d is voodoo method!\n", mode);
+						Report3D("state block for mode %d is voodoo method!\n", mode);
 						found = true;
 						g_stateblockstyle[mode] = LH3D_STATE_BLOCK_STYLE_VOODOO;
 					}
@@ -638,7 +625,7 @@ void LH3DRender::Init2TexStuff()
 			D3DDevice->BeginStateBlock();
 			SetStatesMultipassStyle(mode);
 			D3DDevice->EndStateBlock(&g_stateblock2tex[mode].Handle);
-			Report3D__FPCce("state block for mode %d is multipass method!\n", mode);
+			Report3D("state block for mode %d is multipass method!\n", mode);
 			g_stateblockstyle[mode] = LH3D_STATE_BLOCK_STYLE_MULTIPASS;
 		}
 		D3DDevice->ApplyStateBlock(g_stateblock2tex[LH3D_2ND_TEX_MODE_OFF].Handle);
@@ -743,26 +730,24 @@ void LH3DRender::SetCurD3DMat(bool lit, unsigned long color, unsigned long specu
 
 	if (first_in_frame || lit != last_lit || color != last_color || specular != last_specular)
 	{
-		g_d3d_mat.specular.b = (float)(specular & LH3D_COLOR_CHANNEL_MASK) * LH3D_RENDER_COLOR_SCALE;
-		g_d3d_mat.specular.g =
-			(float)((specular >> LH3D_COLOR_GREEN_SHIFT) & LH3D_COLOR_CHANNEL_MASK) * LH3D_RENDER_COLOR_SCALE;
+		g_d3d_mat.specular.b = (float)RGBA_GETBLUE(specular) * LH3D_RENDER_COLOR_SCALE;
+		g_d3d_mat.specular.g = (float)RGBA_GETGREEN(specular) * LH3D_RENDER_COLOR_SCALE;
 		last_specular = specular;
-		g_d3d_mat.specular.r =
-			(float)((specular >> LH3D_COLOR_RED_SHIFT) & LH3D_COLOR_CHANNEL_MASK) * LH3D_RENDER_COLOR_SCALE;
+		g_d3d_mat.specular.r = (float)RGBA_GETRED(specular) * LH3D_RENDER_COLOR_SCALE;
 		first_in_frame = false;
 		last_lit = lit;
 		last_color = color;
-		g_d3d_mat.specular.a = (float)(specular >> LH3D_COLOR_ALPHA_SHIFT) * LH3D_RENDER_COLOR_SCALE;
+		g_d3d_mat.specular.a = (float)RGBA_GETALPHA(specular) * LH3D_RENDER_COLOR_SCALE;
 		if (lit)
 		{
 			float light = (LH3D_RENDER_LIGHT_LEVELS - LH3DPrimitive::MIN_LIGHT) * LH3D_RENDER_LIGHT_SCALE;
-			float b = (float)(color & LH3D_COLOR_CHANNEL_MASK);
+			float b = (float)RGBA_GETBLUE(color);
 			g_d3d_mat.diffuse.b = b * light;
-			float g = (float)((color >> LH3D_COLOR_GREEN_SHIFT) & LH3D_COLOR_CHANNEL_MASK);
+			float g = (float)RGBA_GETGREEN(color);
 			g_d3d_mat.diffuse.g = g * light;
-			float r = (float)((color >> LH3D_COLOR_RED_SHIFT) & LH3D_COLOR_CHANNEL_MASK);
+			float r = (float)RGBA_GETRED(color);
 			g_d3d_mat.diffuse.r = r * light;
-			g_d3d_mat.diffuse.a = (float)(color >> LH3D_COLOR_ALPHA_SHIFT) * LH3D_RENDER_COLOR_SCALE;
+			g_d3d_mat.diffuse.a = (float)RGBA_GETALPHA(color) * LH3D_RENDER_COLOR_SCALE;
 			light = LH3DPrimitive::MIN_LIGHT * LH3D_RENDER_LIGHT_SCALE;
 			g_d3d_mat.ambient.b = b * light;
 			g_d3d_mat.ambient.g = g * light;
@@ -771,16 +756,13 @@ void LH3DRender::SetCurD3DMat(bool lit, unsigned long color, unsigned long specu
 		}
 		else
 		{
-			g_d3d_mat.ambient.b = (float)(color & LH3D_COLOR_CHANNEL_MASK) * LH3D_RENDER_COLOR_SCALE;
-			g_d3d_mat.ambient.g =
-				(float)((color >> LH3D_COLOR_GREEN_SHIFT) & LH3D_COLOR_CHANNEL_MASK) * LH3D_RENDER_COLOR_SCALE;
+			g_d3d_mat.ambient.b = (float)RGBA_GETBLUE(color) * LH3D_RENDER_COLOR_SCALE;
+			g_d3d_mat.ambient.g = (float)RGBA_GETGREEN(color) * LH3D_RENDER_COLOR_SCALE;
 			g_d3d_mat.diffuse.r = 0.0f;
 			g_d3d_mat.diffuse.g = 0.0f;
 			g_d3d_mat.diffuse.b = 0.0f;
-			g_d3d_mat.ambient.r =
-				(float)((color >> LH3D_COLOR_RED_SHIFT) & LH3D_COLOR_CHANNEL_MASK) * LH3D_RENDER_COLOR_SCALE;
-			g_d3d_mat.diffuse.a = g_d3d_mat.ambient.a =
-				(float)(color >> LH3D_COLOR_ALPHA_SHIFT) * LH3D_RENDER_COLOR_SCALE;
+			g_d3d_mat.ambient.r = (float)RGBA_GETRED(color) * LH3D_RENDER_COLOR_SCALE;
+			g_d3d_mat.diffuse.a = g_d3d_mat.ambient.a = (float)RGBA_GETALPHA(color) * LH3D_RENDER_COLOR_SCALE;
 		}
 		D3DDevice->SetMaterial(&g_d3d_mat);
 	}
@@ -892,7 +874,7 @@ bool32_t LH3DRender::OpenD3D()
 	D3DDEVICEDESC7 desc;
 	HRESULT        result;
 
-	Report3D__FPCce("#OPEN D3D#\n");
+	Report3D("#OPEN D3D#\n");
 	LHSys::TheSystem.screen.PDirectDraw->QueryInterface(IID_IDirect3D7, (void**)&D3D);
 	ZBufferSurface = NULL;
 	g_zsorter = LH3DZSorter::Create(LH3D_RENDER_ZSORTER_OBJECTS);
@@ -900,7 +882,7 @@ bool32_t LH3DRender::OpenD3D()
 	result = D3D->EnumZBufferFormats(IID_IDirect3DHALDevice, EnumZBufferCallback, NULL);
 	if (result != D3D_OK)
 	{
-		LHLogger::LogErrorCodeS(LHLogLibraryName, FILEPATH, LH3D_RENDER_ENUM_ZBUFFER_LINE, LH_DX_Errors, result);
+		LH_LOG_DX_ERROR(972, result);
 	}
 	bool32_t found = false;
 	if (g_zddpf_count != 0)
@@ -921,7 +903,7 @@ bool32_t LH3DRender::OpenD3D()
 #if defined(VERSION_BW1W100)
 			if (g_b_zbuffer_16b)
 			{
-				Report3D__FPCce("ZBUFFER 16 bits\n");
+				Report3D("ZBUFFER 16 bits\n");
 			}
 #else
 			if (g_b_any_kyro)
@@ -930,7 +912,7 @@ bool32_t LH3DRender::OpenD3D()
 			}
 			else if (g_b_zbuffer_16b)
 			{
-				Report3D__FPCce("ZBUFFER 16 bits\n");
+				Report3D("ZBUFFER 16 bits\n");
 			}
 #endif
 			if (result != DD_OK)
@@ -949,13 +931,12 @@ bool32_t LH3DRender::OpenD3D()
 				continue;
 			}
 			found = true;
-			Report3D__FPCce("We choose  : (%2d bits) Zbuffer %s%s%s %08X %08X %08X %08X \n",
-			                zbuffer_ddpf[i].dwZBufferBitDepth,
-			                zbuffer_ddpf[i].dwFlags & (DDPF_ALPHAPIXELS | DDPF_ALPHA) ? "ALPHA " : "      ",
-			                zbuffer_ddpf[i].dwFlags & DDPF_RGB ? "RGB " : "    ",
-			                zbuffer_ddpf[i].dwFlags & (DDPF_PALETTEINDEXED4 | DDPF_PALETTEINDEXED8) ? "PAL " : "    ",
-			                zbuffer_ddpf[i].dwRGBAlphaBitMask, zbuffer_ddpf[i].dwRBitMask, zbuffer_ddpf[i].dwGBitMask,
-			                zbuffer_ddpf[i].dwBBitMask);
+			Report3D("We choose  : (%2d bits) Zbuffer %s%s%s %08X %08X %08X %08X \n", zbuffer_ddpf[i].dwZBufferBitDepth,
+			         zbuffer_ddpf[i].dwFlags & (DDPF_ALPHAPIXELS | DDPF_ALPHA) ? "ALPHA " : "      ",
+			         zbuffer_ddpf[i].dwFlags & DDPF_RGB ? "RGB " : "    ",
+			         zbuffer_ddpf[i].dwFlags & (DDPF_PALETTEINDEXED4 | DDPF_PALETTEINDEXED8) ? "PAL " : "    ",
+			         zbuffer_ddpf[i].dwRGBAlphaBitMask, zbuffer_ddpf[i].dwRBitMask, zbuffer_ddpf[i].dwGBitMask,
+			         zbuffer_ddpf[i].dwBBitMask);
 		}
 	}
 	if (lpPrefferedDeviceGUID == NULL)
@@ -983,23 +964,23 @@ bool32_t LH3DRender::OpenD3D()
 	{
 		if (desc.dwDevCaps & D3DDEVCAPS_TEXTURENONLOCALVIDMEM)
 		{
-			Report3D__FPCce("Support AGP.\n");
+			Report3D("Support AGP.\n");
 			g_b_support_AGP = true;
 		}
 		else
 		{
-			Report3D__FPCce("Doesn't support AGP.\n");
+			Report3D("Doesn't support AGP.\n");
 			g_b_support_AGP = false;
 		}
 		if (desc.dwDevCaps & D3DDEVCAPS_HWTRANSFORMANDLIGHT && !g_b_disable_TNL &&
 		    desc.deviceGUID == IID_IDirect3DTnLHalDevice)
 		{
-			Report3D__FPCce("Support Hardware T'n'L.\n");
+			Report3D("Support Hardware T'n'L.\n");
 			g_b_support_TNL = true;
 		}
 		else
 		{
-			Report3D__FPCce("Doesn't support hardware T'n'L / tnl disabled.\n");
+			Report3D("Doesn't support hardware T'n'L / tnl disabled.\n");
 			g_b_support_TNL = false;
 		}
 	}
@@ -1012,7 +993,7 @@ bool32_t LH3DRender::OpenD3D()
 		if (version_info.dwPlatformId == VER_PLATFORM_WIN32_NT)
 		{
 			g_b_support_AGP = false;
-			Report3D__FPCce("Matrox AGP w2000 Patched\n");
+			Report3D("Matrox AGP w2000 Patched\n");
 		}
 	}
 #endif
@@ -1087,7 +1068,7 @@ bool32_t LH3DRender::OpenD3D()
 
 bool32_t LH3DRender::CloseD3D()
 {
-	Report3D__FPCce("#CLOSE D3D#\n");
+	Report3D("#CLOSE D3D#\n");
 	Close2TexStuff();
 	if (g_b_support_TNL)
 	{
@@ -1108,7 +1089,7 @@ bool32_t LH3DRender::CloseD3D()
 		ZBufferSurface->Release();
 		ZBufferSurface = NULL;
 	}
-	Report3D__FPCce("#END CLOSE D3D#\n");
+	Report3D("#END CLOSE D3D#\n");
 	return true;
 }
 
@@ -1537,7 +1518,7 @@ void LH3DMaterial::Close()
 {
 	if (g_count != 0)
 	{
-		Report3D__FPCce("LH3DMaterial: %d materials not released.\n", g_count);
+		Report3D("LH3DMaterial: %d materials not released.\n", g_count);
 	}
 }
 
@@ -1645,7 +1626,7 @@ void LH3DRender::StartFrame()
 		fldcw new_control_word
 		fwait
 	    }
-	LH3DObject::g_count_static_object = 0;
+	caca_static_draw = 0;
 	unsigned long now =
 		(unsigned long)((float)(GetTickCount() - LH3DTech::g_timer.TickCount) * LH3DTech::g_timer.SpeedUpFactor +
 	                    (float)(uint32_t)LH3DTech::g_timer.ElapsedTime);
@@ -1946,7 +1927,7 @@ uint16_t* __fastcall LH3DRender::SortTriangle(Vertex3D* vertices, unsigned long 
 	int triangle_count = index_count / 3;
 	if (triangle_count > LH3D_RENDER_SORT_MAX_TRIANGLES)
 	{
-		Report3D__FPCce("######################MERDAGE/n");
+		Report3D("######################MERDAGE/n");
 		triangle_count = LH3D_RENDER_SORT_MAX_TRIANGLES;
 	}
 	memset(lookupTable, (uint8_t)LH3D_RENDER_SORT_EMPTY, sizeof(lookupTable));
@@ -2037,10 +2018,10 @@ void __fastcall LH3DRender::DrawTriangleFastBlending(Vertex3D* vertices, unsigne
 		}
 	}
 	DrawAndClip(D3DPT_TRIANGLELIST, D3DFVF_TLVERTEX, vertices, vertex_count, indices, index_count);
-	unsigned long alpha = (unsigned long)LH3DObject::g_current_object_in_draw->Alpha << LH3D_COLOR_ALPHA_SHIFT;
+	unsigned long alpha = RGBA_MAKE(0, 0, 0, LH3DObject::g_current_object_in_draw->Alpha);
 	for (unsigned long i = 0; i < vertex_count; i++)
 	{
-		vertices[i].color = (vertices[i].color & LH3D_COLOR_RGB_MASK) | alpha;
+		vertices[i].color = RGBA_TORGB(vertices[i].color) | alpha;
 	}
 	LH3DMaterial* material = LH3DObject::g_fb_list_mat[LH3DPrimitive::g_current_index_primitive];
 	LH3DMaterial::SetGlobalAlpha(true);

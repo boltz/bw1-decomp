@@ -6,17 +6,17 @@
 #include "CreatureReceiveSpell.h"
 #include "SpellCreature.h"
 
-#if defined(VERSION_BW1W100)
-#define MAGIC_CREATURE_SPELL_INFO_FILE "C:\\dev\\black\\MagicCreatureSpellInfo.cpp"
-#elif defined(VERSION_BW1W110)
-#define MAGIC_CREATURE_SPELL_INFO_FILE "C:\\dev\\Black\\MagicCreatureSpellInfo.cpp"
-#else
-#define MAGIC_CREATURE_SPELL_INFO_FILE "C:\\dev\\MP\\Black\\MagicCreatureSpellInfo.cpp"
-#endif
+// BW1W120 00d37ce0
+static int Unused = 0;
 
 Spell* GMagicCreatureSpellInfo::AllocSpell(GameThing* caster) const
 {
-	return new (MAGIC_CREATURE_SPELL_INFO_FILE, 13) SpellCreature(MagicType, caster);
+	return NEW(13) SpellCreature(GetMagicType(), caster);
+}
+
+const GMagicCreatureSpellInfo* GMagicCreatureSpellInfo::GetCreatureReceiveSpellInfo(CREATURE_RECEIVE_SPELL_TYPE type)
+{
+	return static_cast<const GMagicCreatureSpellInfo*>(GMagicInfo::Infos[MAGIC_TYPE_CREATURE_SPELL_FREEZE + type]);
 }
 
 bool32_t GMagicCreatureSpellInfo::CanCast(const MapCoords& coords, GameThing* caster) const

@@ -25,16 +25,6 @@
 #include "VillagerInfo.h"
 #include "VillagerStateTableInfo.h"
 
-#if defined(VERSION_BW1W100) || defined(VERSION_BW1WCI)
-#define FILEPATH "C:\\dev\\black\\VillagerHome.cpp"
-#elif defined(VERSION_BW1W110)
-#define FILEPATH "C:\\dev\\Black\\VillagerHome.cpp"
-#elif defined(VERSION_BW1W130)
-#define FILEPATH "D:\\Work\\Games\\dd\\Black\\VillagerHome.cpp"
-#else
-#define FILEPATH "C:\\dev\\MP\\Black\\VillagerHome.cpp"
-#endif
-
 bool32_t Villager::HomeDecideWhatToDo()
 {
 	if (GetAbode() != NULL && GetTown() != NULL && GetTown()->IsInStateOfEmergency())
@@ -90,7 +80,7 @@ bool32_t Villager::HomeNothingToDo()
 {
 	if (Flags & VILLAGER_FLAG_AT_HOME)
 	{
-		if (GRand::GameRand(VILLAGER_GO_TO_BED_CHANCE, FILEPATH, 75) == 0)
+		if (GAME_RAND(75, VILLAGER_GO_TO_BED_CHANCE) == 0)
 		{
 			TurnsUntilNextStateChange = 0;
 			SetTopState(VILLAGER_STATE_GOTO_BED_AT_HOME);
@@ -231,22 +221,19 @@ bool32_t Villager::DoGoingHome(VILLAGER_STATES arrive_state, VILLAGER_STATES ten
 		if (GUtils::GetDistanceInMetres(&Pos, &GetTown()->Pos) > TOWN_FAR_DISTANCE)
 		{
 			endState = action.states[LIVING_ACTION_INDEX_TOP];
-			float angle = GRand::GameFloatRand(HALF_PI_F, FILEPATH, 295) - QUARTER_PI_F +
-			              GUtils::Get3DAngleFromXZ(town->Pos, Pos);
-			pos = town->Pos +
-			      GUtils::GetPosFromAngle(angle, (GRand::GameFloatRand(TOWN_FAR_APPROACH_DISTANCE, FILEPATH, 296)) +
-			                                         TOWN_FAR_MIN_DISTANCE);
+			float angle = GAME_FLOAT_RAND(295, HALF_PI_F) - QUARTER_PI_F + GUtils::Get3DAngleFromXZ(town->Pos, Pos);
+			pos = town->Pos + GUtils::GetPosFromAngle(angle, (GAME_FLOAT_RAND(296, TOWN_FAR_APPROACH_DISTANCE)) +
+			                                                     TOWN_FAR_MIN_DISTANCE);
 		}
 		else
 		{
-			pos += GUtils::GetPosFromAngle((GRand::GameFloatRand(TWO_PI, FILEPATH, 300)),
-			                               GRand::GameFloatRand(TOWN_NEAR_WANDER_DISTANCE, FILEPATH, 300) +
-			                                   TOWN_NEAR_MIN_DISTANCE);
+			pos += GUtils::GetPosFromAngle((GAME_FLOAT_RAND(300, TWO_PI)),
+			                               GAME_FLOAT_RAND(300, TOWN_NEAR_WANDER_DISTANCE) + TOWN_NEAR_MIN_DISTANCE);
 			if (!GetTentPos(pos))
 			{
 				endState = action.states[LIVING_ACTION_INDEX_TOP];
-				pos += GUtils::GetPosFromAngle((GRand::GameFloatRand(TWO_PI, FILEPATH, 304)),
-				                               GRand::GameFloatRand(TOWN_TENTLESS_WANDER_DISTANCE, FILEPATH, 304) +
+				pos += GUtils::GetPosFromAngle((GAME_FLOAT_RAND(304, TWO_PI)),
+				                               GAME_FLOAT_RAND(304, TOWN_TENTLESS_WANDER_DISTANCE) +
 				                                   TOWN_TENTLESS_MIN_DISTANCE);
 			}
 			else
@@ -303,9 +290,8 @@ bool32_t Villager::GetTentPos(MapCoords& coords)
 				return true;
 			}
 		}
-		pos +=
-			GUtils::GetPosFromAngle((GRand::GameFloatRand(TWO_PI, FILEPATH, 365)),
-		                            GRand::GameFloatRand(TENT_RETRY_DISTANCE, FILEPATH, 365) + TENT_RETRY_MIN_DISTANCE);
+		pos += GUtils::GetPosFromAngle((GAME_FLOAT_RAND(365, TWO_PI)),
+		                               GAME_FLOAT_RAND(365, TENT_RETRY_DISTANCE) + TENT_RETRY_MIN_DISTANCE);
 	}
 	return false;
 }
@@ -389,11 +375,10 @@ bool32_t Villager::ArrivesHome()
 					if (!abode->IsFunctional())
 					{
 						float     angle = (GUtils::Get3DAngleFromXZ(abode->Pos, Pos) +
-						                   (EIGHTH_PI_F - GRand::GameFloatRand(QUARTER_PI_F, FILEPATH, 465)));
+						                   (EIGHTH_PI_F - GAME_FLOAT_RAND(465, QUARTER_PI_F)));
 						MapCoords spot =
-							Pos + GUtils::GetPosFromAngle(
-									  angle, (GRand::GameFloatRand(BROKEN_HOME_TENT_DISTANCE, FILEPATH, 466)) +
-												 BROKEN_HOME_TENT_MIN_DISTANCE);
+							Pos + GUtils::GetPosFromAngle(angle, (GAME_FLOAT_RAND(466, BROKEN_HOME_TENT_DISTANCE)) +
+						                                             BROKEN_HOME_TENT_MIN_DISTANCE);
 						if (GetTentPos(spot))
 						{
 							SetupMoveToWithHug(spot, VILLAGER_STATE_SLEEP_IN_TENT);
@@ -500,9 +485,9 @@ bool32_t Villager::CheckDeathFromOldAge()
 	if (GetAge() > GetInfo()->MiddleAge)
 	{
 		uint32_t oldAgeSpan = GetInfo()->OldAge - GetInfo()->MiddleAge;
-		float    chance = POWER(GRand::GameFloatRand(1.0f, FILEPATH, 600), 3);
+		float    chance = POWER(GAME_FLOAT_RAND(600, 1.0f), 3);
 		float    span = oldAgeSpan;
-		int      extra = GRand::GameRand((uint32_t)(chance * span), FILEPATH, 602);
+		int      extra = GAME_RAND(602, (uint32_t)(chance * span));
 		if (GetAge() + extra > GetInfo()->OldAge)
 		{
 			VillagerDead(DEATH_REASON_OLD_AGE, NULL, GetInfo()->life, true);
@@ -585,7 +570,7 @@ bool32_t Villager::HavingSex()
 	{
 		if (GetInfo()->sex == SEX_FEMALE && IsSexuallyActive())
 		{
-			if (GRand::GameFloatRand(1.0f, FILEPATH, 691) < GetInfo()->PregnancyChance)
+			if (GAME_FLOAT_RAND(691, 1.0f) < GetInfo()->PregnancyChance)
 			{
 				HousewifeGetsPregnant(NULL);
 			}
@@ -677,7 +662,7 @@ bool32_t Villager::IsSexuallyActive()
 
 bool32_t Villager::IsPromiscious()
 {
-	if (GRand::GameFloatRand(1.0f, FILEPATH, 845) < GetPromiscuity())
+	if (GAME_FLOAT_RAND(845, 1.0f) < GetPromiscuity())
 	{
 		return true;
 	}
@@ -869,9 +854,8 @@ bool32_t Villager::WaitForArtifactDance()
 		if (dance_group->Dancer->Pos.GetDistance(Pos) > ARTIFACT_DANCE_WAIT_DISTANCE)
 		{
 			MapCoords pos = dance_group->Dancer->Pos;
-			float     angle =
-				(GRand::GameFloatRand(QUARTER_PI_F, FILEPATH, 1107)) + GUtils::Get3DAngleFromXZ(pos, Pos) - EIGHTH_PI_F;
-			pos += GUtils::GetPosFromAngle(angle, (GRand::GameFloatRand(ARTIFACT_DANCE_WAIT_DISTANCE, FILEPATH, 1108)));
+			float     angle = (GAME_FLOAT_RAND(1107, QUARTER_PI_F)) + GUtils::Get3DAngleFromXZ(pos, Pos) - EIGHTH_PI_F;
+			pos += GUtils::GetPosFromAngle(angle, (GAME_FLOAT_RAND(1108, ARTIFACT_DANCE_WAIT_DISTANCE)));
 			if (Town::FindClearArea(pos, pos, ARTIFACT_DANCE_WAIT_DISTANCE, ARTIFACT_DANCE_CLEAR_AREA_STEP, radius,
 			                        &Object::IsObject, this))
 			{

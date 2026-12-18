@@ -59,7 +59,7 @@ public:
 	// BW1W120 0077f230 BW1M119 015bde50
 	virtual void ToBeDeleted(int delete_now);
 	// BW1W120 0077f6f0 BW1M119 015bd500
-	virtual float MaintainSpell(uint32_t spell, float amount);
+	virtual float MaintainSpell(Spell* spell, float amount);
 	// BW1W120 0077f750 BW1M119 015bd440
 	virtual void UpdateSpellInfo(Spell* spell, PSysProcessInfo* info);
 	// BW1W120 0077f100 BW1M119 015bb350
@@ -188,11 +188,8 @@ class PrayerIcon : public SingleMapFixed
 {
 public:
 	// Override methods
-
-	// BW1W120 00670960 BW1M119 inlined
-	virtual ~PrayerIcon();
 	// BW1W120 00670980 BW1M119 inlined
-	virtual void ToBeDeleted(int param_1) {}
+	virtual void ToBeDeleted(bool32_t delete_now) {}
 	// BW1W120 006709a0 BW1M119 inlined
 	virtual GPlayer* GetPlayer() { return NULL; }
 	// BW1W120 006709b0 BW1M119 inlined

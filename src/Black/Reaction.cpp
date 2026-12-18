@@ -27,14 +27,6 @@
 
 #include <windef.h> /* For min */
 
-#if defined(VERSION_BW1W100)
-#define FILEPATH "C:\\dev\\black\\Reaction.cpp"
-#elif defined(VERSION_BW1W110)
-#define FILEPATH "C:\\dev\\Black\\Reaction.cpp"
-#else
-#define FILEPATH "C:\\dev\\MP\\Black\\Reaction.cpp"
-#endif
-
 #define REACTION_DEBUG_CATEGORY 4
 
 #define REACTION_STEALTH_RANDOM_RANGE 1000
@@ -179,7 +171,7 @@ ReactionFunction ReactionFunction::Functions[NUM_REACTION_FUNCTIONS] = {
      NULL, &Reaction::StandardGetPosFunction, &Reaction::StandardModifyAlignmentFunction},
 };
 
-static Reaction* CurrentReaction;
+Reaction* Reaction::CurrentReaction;
 
 Reaction::Reaction(GameThingWithPos* initiating_object, uint8_t reaction, GPlayer* reaction_player)
 {
@@ -322,7 +314,7 @@ Reaction* Reaction::CreateReaction(GameThingWithPos* initiating_object, uint8_t 
 	Reaction* newReaction = NULL;
 	if (reaction != REACTION_NONE)
 	{
-		newReaction = new (FILEPATH, 271) Reaction(initiating_object, reaction, reaction_player);
+		newReaction = NEW(271) Reaction(initiating_object, reaction, reaction_player);
 		SpreadReaction(newReaction->GetPos(), GUtils::GetMapCellSpiralSizeFromRadius(newReaction->GetRadius()),
 		               reaction, initiating_object, newReaction);
 		if (start_now)
@@ -360,7 +352,7 @@ void Reaction::SpreadReaction(const MapCoords& pos, uint16_t spiral_size, uint8_
 					Living* living = dynamic_cast<Living*>(object);
 					if (living != NULL && living != initiating_object)
 					{
-						if (GRand::GameRand(REACTION_STEALTH_RANDOM_RANGE, FILEPATH, 310) >
+						if (GAME_RAND(310, REACTION_STEALTH_RANDOM_RANGE) >
 						    spreading_reaction->GetInfo()->StealthRandomChance)
 						{
 							continue;

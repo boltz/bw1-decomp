@@ -2,7 +2,6 @@
 #define BW1_DECOMP_MAGIC_CREATURE_SPELL_INFO_INCLUDED_H
 
 #include <assert.h> /* For static_assert */
-#include <stdint.h> /* For uint32_t, uint8_t */
 
 #include <chlasm/Enum.h> /* For enum CREATURE_RECEIVE_SPELL_TYPE */
 
@@ -20,7 +19,11 @@ class GMagicCreatureSpellInfo : public GMagicInfo
 {
 public:
 	CREATURE_RECEIVE_SPELL_TYPE SpellType;
-	uint8_t                     field_0x5c[0x40];
+	char                        Text[0x30];
+	float                       FadeInTime;
+	float                       FadeOutTime;
+	float                       TotalDuration;
+	float                       MaxDirnChangeWhenCtrCasting;
 
 	// Override methods
 
@@ -35,11 +38,16 @@ public:
 	// BW1W120 005fa840 BW1M119 013b39d0
 	virtual GMagicCreatureSpellInfo* AsMagicCreatureSpellInfo();
 
+	// Static methods
+
+	// BW1W120 005fa7d0 BW1M119 013b3b30
+	static const GMagicCreatureSpellInfo* GetCreatureReceiveSpellInfo(CREATURE_RECEIVE_SPELL_TYPE type);
+
 	// Non-virtual methods
 
 	// Out of line: LoadBinary at 0042dd10, Load at 0042dcb0.
-	INFO_DATA_BLOCK(SpellType, field_0x5c)
-	INFO_DERIVED_LOADERS(GMagicInfo, "MagicCreatureSpellInfo.h", 19)
+	INFO_DATA_BLOCK(SpellType, MaxDirnChangeWhenCtrCasting)
+	INFO_DERIVED_LOADERS(19, "MagicCreatureSpellInfo.h", GMagicInfo)
 };
 static_assert(sizeof(GMagicCreatureSpellInfo) == 0x9c, "Data type is of wrong size");
 

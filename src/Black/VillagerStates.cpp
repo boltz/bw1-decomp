@@ -27,8 +27,6 @@
 #include "Utils.h"
 #include "Villager.h"
 
-#define FILEPATH "C:\\dev\\MP\\Black\\VillagerStates.cpp"
-
 GVillagerStateTableInfo GVillagerStateTableInfo::Infos[VILLAGER_STATE_LAST_STATE];
 
 // BW1W120 00769580 BW1M119 015a35b0
@@ -464,7 +462,7 @@ bool32_t Villager::SetDying()
 		status |= 0x30;
 	}
 #ifndef VERSION_BW1W100 // The BW1W100 build does not check the town's graveyard here.
-	if (town != NULL && town->graveyard != NULL && town->graveyard->IsFunctional())
+	if (town != NULL && town->graveyard.Get() != NULL && town->graveyard->IsFunctional())
 	{
 		TurnsUntilNextStateChange = (int16_t)((const GVillagerInfo*)info)->DyingTimeWithGraveyard;
 	}
@@ -495,9 +493,13 @@ bool32_t Villager::Dying()
 	if ((Flags & 4) == 0)
 	{
 #ifndef VERSION_BW1W100 // The BW1W100 build does not check the town's graveyard here.
-		if (GetTown() != NULL && GetTown()->graveyard != NULL)
+		if (GetTown() != NULL)
 		{
-			return true;
+			Town* town = GetTown();
+			if (town->graveyard.Get() != NULL)
+			{
+				return true;
+			}
 		}
 #endif
 		Reaction::CreateReaction(this, REACTION_REACT_TO_DEATH, NULL, 0);
@@ -522,8 +524,7 @@ bool32_t Villager::Drowning()
 bool32_t Villager::MakeScaredStiff()
 {
 	TurnsUntilNextStateChange =
-		(int16_t)max((float)(uint32_t)GRand::GameRand(GetInfo()->ScaredStiffTime, FILEPATH, 604),
-	                 GRand::GameFloatRand(5.0f, FILEPATH, 604) + 10.0f);
+		(int16_t)max((float)(uint32_t)GAME_RAND(604, GetInfo()->ScaredStiffTime), GAME_FLOAT_RAND(604, 5.0f) + 10.0f);
 	SetTopState(VILLAGER_STATE_SCARED_STIFF);
 	ScaredStiff();
 	return true;
@@ -727,13 +728,13 @@ bool32_t Villager::CongregateInTownAfterEmergency()
 {
 	if (GetTown() != NULL && GetTown()->IsInStateOfEmergency())
 	{
-		int state = GRand::GameRand(12, FILEPATH, 944) ? VILLAGER_STATE_GOTO_CONGREGATE_IN_TOWN_AFTER_EMERGENCY
-		                                               : VILLAGER_STATE_GO_HOME;
+		int state =
+			GAME_RAND(944, 12) ? VILLAGER_STATE_GOTO_CONGREGATE_IN_TOWN_AFTER_EMERGENCY : VILLAGER_STATE_GO_HOME;
 		PlayAnimThenSetState(state, 1);
 		return true;
 	}
-	int state = GRand::GameRand(5, FILEPATH, 940) ? VILLAGER_STATE_GOTO_CONGREGATE_IN_TOWN_AFTER_EMERGENCY
-	                                              : VILLAGER_STATE_DECIDE_WHAT_TO_DO;
+	int state =
+		GAME_RAND(940, 5) ? VILLAGER_STATE_GOTO_CONGREGATE_IN_TOWN_AFTER_EMERGENCY : VILLAGER_STATE_DECIDE_WHAT_TO_DO;
 	PlayAnimThenSetState(state, 1);
 	return true;
 }
@@ -770,7 +771,7 @@ bool32_t Villager::SitAndChillout()
 	{
 		return true;
 	}
-	if (GRand::GameRand(10, FILEPATH, 1023) == 0)
+	if (GAME_RAND(1023, 10) == 0)
 	{
 		SetupNothingToDo();
 		return true;

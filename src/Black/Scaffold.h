@@ -13,6 +13,7 @@
 // Forward Declares
 
 class Base;
+class BuildingSite;
 class Creature;
 class GInterfaceStatus;
 class GameOSFile;
@@ -40,7 +41,7 @@ enum PLANNED_TYPE
 class Scaffold : public MobileObject
 {
 public:
-	uint32_t             field_0x68;
+	BuildingSite*        building_site;
 	PlannedAbode*        Planned;
 	PlannedAbode*        SecondPlanned;
 	Game3DObject*        HandObject;
@@ -51,10 +52,15 @@ public:
 	uint16_t             Appearing : 1;
 	uint16_t             field_0x88_1 : 5;
 	uint16_t             WorkshopPosition : 2;
-	uint16_t             field_0x88_8 : 8;
+	uint16_t             field_0x88_8 : 1;
+	uint16_t             HandAngleSet : 1;
+	uint16_t             BuildOnLanding : 1;
+	uint16_t             DestroyWhenFinished : 1;
+	uint16_t             field_0x88_c : 4;
 	uint8_t              field_0x8a[0x2];
 	Town*                town;
-	uint8_t              field_0x90[0x8];
+	ABODE_NUMBER         BuildingType;
+	uint32_t             PlacedGameTurn;
 	LHListNode<Scaffold> next;
 
 	// Override methods
@@ -103,9 +109,9 @@ public:
 	// BW1W120 006ea5c0 BW1M119 01148000
 	virtual void Draw();
 	// BW1W120 006e8540 BW1M119 0114bd20
-	virtual void CallVirtualFunctionsForCreation(const MapCoords& param_1);
+	virtual void CallVirtualFunctionsForCreation(const MapCoords& coords);
 	// BW1W120 006eaea0 BW1M119 01146ef0
-	virtual bool32_t IsResourceStore(RESOURCE_TYPE param_1);
+	virtual bool32_t IsResourceStore(RESOURCE_TYPE type);
 	// BW1W120 006eaec0 BW1M119 01146e60
 	virtual bool32_t DeleteObjectAndTakeResource(Object* param_1, GInterfaceStatus* param_2);
 	// BW1W120 0055e0f0 BW1M119 01146990
@@ -123,17 +129,17 @@ public:
 	// BW1W120 006e99e0 BW1M119 01149400
 	virtual uint32_t ApplyThisToObject(GInterfaceStatus* param_1, Object* param_2, GestureSystemPacketData* param_3);
 	// BW1W120 006e9d80 BW1M119 01148f20
-	virtual uint32_t InterfaceValidToTap(GInterfaceStatus* param_1);
+	virtual uint32_t InterfaceValidToTap(GInterfaceStatus* status);
 	// BW1W120 006e9dd0 BW1M119 01148dc0
 	virtual uint32_t InterfaceTap(GInterfaceStatus* param_1);
 	// BW1W120 006eab70 BW1M119 011474e0
-	virtual uint32_t ThrowObjectFromHand(GInterfaceStatus* param_1, int param_2);
+	virtual uint32_t ThrowObjectFromHand(GInterfaceStatus* status, bool32_t dont_replant);
 	// BW1W120 006ea8a0 BW1M119 01147c70
 	virtual PhysicsObject* InitialisePhysicsFromHand(LHPoint& velocity, LHPoint& angular_velocity,
 	                                                 GInterfaceStatus* status, Object* thrower, bool32_t dont_replant);
 	// BW1W120 006ea840 BW1M119 01147d70
-	virtual PhysicsInitialisation InitialisePhysics(const LHPoint& param_1, const LHPoint& param_2, Object* param_3,
-	                                                bool param_4, GInterfaceStatus* param_5);
+	virtual PhysicsInitialisation InitialisePhysics(const LHPoint& velocity, const LHPoint& angular_velocity,
+	                                                Object* thrower, bool create_physics, GInterfaceStatus* status);
 	// BW1W120 006e8770 BW1M119 0114b930
 	virtual PHYSICS_CONSTANTS_TYPE GetPhysicsConstantsType();
 	// BW1W120 006e8780 BW1M119 0114b790
@@ -170,6 +176,10 @@ public:
 	void SetToZero();
 	// BW1W120 006e8860 BW1M119 0114b700
 	void ForceBuildBuilding(GPlayer* player);
+	// BW1W120 006e9d10 BW1M119 01149150
+	int GetScaffoldValue();
+	// BW1W120 006e9d40 BW1M119 01149010
+	void SetScaffoldValue(uint32_t value);
 	// BW1W120 006ea950 BW1M119 01147a60
 	bool32_t IsPlannedValid(PLANNED_TYPE type);
 	// BW1W120 006e8c60 BW1M119 0114b120
@@ -184,6 +194,14 @@ public:
 	uint8_t GetWorkshopPosition() { return WorkshopPosition; }
 	// BW1W120 006e8b10 BW1M119 0114b420
 	bool32_t IsAvailableToBeBuiltWith();
+	// BW1W120 006e8890 BW1M119 0114b470
+	void SetPhantomMeshAndPosition();
+	// BW1W120 006e9250 BW1M119 0114a1e0
+	bool32_t BuildBuilding(GPlayer* player, bool32_t destroy_things_in_way);
+	// BW1W120 006eaa40 BW1M119 01147750
+	bool32_t OnlyRecentlyPlaced();
+	// BW1W120 006eab90 BW1M119 01146f60
+	void DestroyThingsInWay();
 };
 
 #endif /* BW1_DECOMP_SCAFFOLD_INCLUDED_H */

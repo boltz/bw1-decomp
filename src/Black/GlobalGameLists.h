@@ -104,7 +104,7 @@ public:
 	LHListHead<WayPoint>            waypoints;
 	LHListHead<GArena>              arenas;
 	LHLinkedList<Town*>             TownList;
-	LHLinkedList<GameThingWithPos*> game_thing_with_pos;
+	LHLinkedList<GameThingWithPos*> ScriptMarkers;
 	LHListHead<ScriptHighlight>     ScriptHighlights;
 	LHListHead<MagicFireBall>       MagicFireBalls;
 	LHListHead<MapShield>           MapShields;
@@ -140,8 +140,8 @@ public:
 
 	// Override methods
 
-	// BW1W120 0054b970 BW1M119 010d5300
-	virtual ~GlobalGameLists();
+	// BW1W120 0054bcb0 BW1M119 010d5300
+	virtual ~GlobalGameLists() { DeleteAll(); }
 	// BW1W120 005914d0 BW1M119 0133e730
 	virtual void Dump();
 
@@ -166,13 +166,12 @@ public:
 // GlobalGameLists itself only needs the element types declared, and its own TU has to see it
 // before any element header: MSVC6 emits LHListHead/LHLinkedList members in the order their
 // specialisations were created, and GlobalGameList.cpp's target follows this member order. The
-// element headers follow for the many consumers that reach them through Game.h. PuzzleGame.h and
-// Waterfall.h stay out: their static data members would bump the $S/$E counter in every one of
-// those TUs.
+// element headers follow for the many consumers that reach them through Game.h. PuzzleGame.h,
+// Waterfall.h and FootpathFinder.h stay out: their static data members would bump the $S/$E counter
+// in every one of those TUs.
 #include "AnimatedStatic.h"    /* For struct AnimatedStatic */
 #include "Arena.h"             /* For struct GArena */
 #include "Artifact.h"          /* For struct TownArtifact */
-#include "Ball.h"              /* For struct Ball */
 #include "BaseInfo.h"          /* For struct GBaseInfo */
 #include "BigForest.h"         /* For struct BigForest */
 #include "BuildingSite.h"      /* For struct BuildingSite */
@@ -185,7 +184,6 @@ public:
 #include "FishFarm.h"          /* For struct FishFarm */
 #include "Flock.h"             /* For struct Flock */
 #include "Footpath.h"          /* For struct GFootpath */
-#include "FootpathFinder.h"    /* For struct GFootpathFinder */
 #include "Forest.h"            /* For struct Forest */
 #include "Fragment.h"          /* For struct Fragment */
 #include "GameThing.h"         /* For struct GameThing */
@@ -195,14 +193,11 @@ public:
 #include "MagicFireBall.h"     /* For struct MagicFireBall */
 #include "MapShield.h"         /* For struct MapShield */
 #include "Mist.h"              /* For struct Mist */
-#include "MobileObject.h"      /* For struct MobileObject */
 #include "MultiMapFixed.h"     /* For struct MultiMapFixed */
 #include "Object.h"            /* For struct Object */
 #include "ParticleContainer.h" /* For struct GParticleContainer */
-#include "PileFood.h"          /* For struct PileFood */
 #include "Player.h"            /* For struct GPlayer */
 #include "Reaction.h"          /* For struct Reaction */
-#include "Reward.h"            /* For struct Reward */
 #include "ScriptHighlight.h"   /* For struct ScriptHighlight */
 #include "SoundTag.h"          /* For struct SoundTag */
 #include "Spell.h"             /* For struct Spell */
@@ -215,6 +210,5 @@ public:
 #include "Villager.h"          /* For struct Villager */
 #include "WayPoint.h"          /* For struct WayPoint */
 #include "WeatherThing.h"      /* For struct WeatherThing */
-#include "Whale.h"             /* For struct Whale */
 
 #endif /* BW1_DECOMP_GLOBAL_GAME_LISTS_INCLUDED_H */

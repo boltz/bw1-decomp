@@ -7,21 +7,23 @@
 #include <map>
 #include <set>
 
-#include "Collide.h"          /* For struct CircleHugInfo */
-#include "GameThingWithPos.h" /* For struct GameThingWithPos */
-#include "LHPTR.h"            /* For class LHPTR */
-#include "MapCoords.h"        /* For struct MapCoords */
-#include "Mobile.h"           /* For struct Mobile, struct MobileVftable */
-#include "Object.h"           /* For struct Object */
+#include "Collide.h"           /* For struct CircleHugInfo */
+#include "GameThingWithPos.h"  /* For struct GameThingWithPos */
+#include "LHPTR.h"             /* For class LHPTR */
+#include "MapCoords.h"         /* For struct MapCoords */
+#include "Mobile.h"            /* For struct Mobile */
+#include "MobileWallHugInfo.h" /* For class GMobileWallHugInfo */
+#include "Object.h"            /* For struct Object */
 
 #include <Lionhead/LH3DLib/development/LH3DMath.h> /* For LHSinTable */
 
 enum MOVE_TO_STATES
 {
 	MOVE_TO_STATES_ARRIVED = 0x1,
+	MOVE_TO_STATES_MOVING = 0x2,
 	MOVE_TO_STATES_FINAL_STEP = 0x4,
 	MOVE_TO_STATES_WANDER = 0x5,
-	MOVE_TO_STATES_0xa = 0xa,
+	MOVE_TO_STATES_REACHED_DESTINATION = 0xa,
 	MOVE_TO_STATES_STEP_THROUGH = 0xb,
 	MOVE_TO_STATES_LINEAR = 0xc,
 	MOVE_TO_STATES_LINEAR_CW = 0xd,
@@ -41,11 +43,8 @@ class MultiMapFixed;
 class GMobileWallHugInfo;
 class GameOSFile;
 class GameThing;
-struct GameThingVftable;
-struct GameThingWithPosVftable;
 struct LHPoint;
 class MultiMapFixed;
-struct ObjectVftable;
 
 struct GMoveBy
 {
@@ -114,8 +113,6 @@ public:
 	virtual float GetDefaultSpeedInMetresPerSecond();
 	// BW1W120 0060c040 BW1M119 013cb370
 	virtual void GetMovementDirection(LHPoint* direction);
-	// BW1W120 00416f80 BW1M119 0102efb0
-	virtual bool32_t IsMobileWallHug() const { return true; }
 	// BW1W120 0060c020 BW1M119 013cb440
 	virtual float GetFacingDirection();
 	// BW1W120 0060dac0 BW1M119 013c98d0
@@ -123,17 +120,23 @@ public:
 	// BW1W120 0060ad60 BW1M119 0104d590
 	virtual bool32_t AreWeThere(const MapCoords& coords, float extra_distance);
 #ifdef VERSION_BW1WCI
-	// BW1W120 0060ad40 BW1WCI 006239e0 BW1M119 01061c20
+	// BW1WCI 006239e0 BW1MCI119 01063380
 	virtual bool32_t AreWeThere(float extra_distance);
 #endif
 	// BW1W120 00416f70 BW1M119 0104ac10
-	virtual MapCoords* GetDestPos();
+	virtual MapCoords* GetDestPos() { return &goal; }
+#ifdef VERSION_BW1WCI
+	// BW1WCI 00417a40 BW1MCI119 010073a0
+	virtual int GetSpeed() const { return speed; }
+#endif
+	// BW1W120 00416f80 BW1M119 0102efb0
+	virtual bool32_t IsMobileWallHug() const { return true; }
 	// BW1W120 0060fc50 BW1M119 01086610
 	virtual void SetSpeed(int new_speed);
 	// BW1W120 00473e40 BW1M119 0107c070
-	virtual void SetTowardsAngle(uint16_t angle);
+	virtual void SetTowardsAngle(uint16_t angle) { SetGameAngle(angle); }
 	// BW1W120 0060aee0 BW1M119 013cbad0
-	virtual void MoveTo3D();
+	virtual int MoveTo3D();
 	// BW1W120 0060bc40 BW1M119 013cb7e0
 	virtual void SetNewWander(const MapCoords* centre, long min_dist, long max_dist);
 
@@ -154,17 +157,34 @@ public:
 	// BW1W120 inlined BW1M119 010713d0
 	const GMobileWallHugInfo* GetInfo() const { return (const GMobileWallHugInfo*)info; }
 	// BW1W120 inlined BW1M119 010222a0
-	int GetDefaultSpeed();
+	int GetDefaultSpeed() { return GetInfo()->speed; }
 	// BW1W120 inlined BW1M119 inlined
-	int GetRunningSpeed();
+	int GetRunningSpeed() { return GetInfo()->RunningSpeed; }
+	// BW1W120 inlined BW1M119 01171fd0
+	Object* GetDestObject() { return target.Get(); }
 	// BW1W120 inlined BW1M119 013cd370
 	uint8_t GetMoveState() { return MoveState; }
 	// BW1W120 inlined BW1M119 010a0b30
 	void SetMoveState(uint8_t state) { MoveState = state; }
+#ifdef VERSION_BW1WCI
+	// BW1WCI inlined BW1MCI119 010a31c0
+	long GetXByAngle(uint16_t angle)
+	{
+		long cosine = LHSinTable[angle + LH_SIN_TABLE_COSINE_OFFSET];
+		return ((GetSpeed() >> 4) * cosine) >> 12;
+	}
+	// BW1WCI inlined BW1MCI119 010a2cc0
+	long GetZByAngle(uint16_t angle)
+	{
+		long sine = LHSinTable[angle];
+		return ((GetSpeed() >> 4) * sine) >> 12;
+	}
+#else
 	// BW1W120 inlined BW1M119 010a0a40
-	long GetXByAngle(uint16_t angle) { return ((speed >> 4) * LHSinTable[angle + 0x200]) >> 12; }
+	long GetXByAngle(uint16_t angle) { return ((speed >> 4) * LHSinTable[angle + LH_SIN_TABLE_COSINE_OFFSET]) >> 12; }
 	// BW1W120 inlined BW1M119 010a0790
 	long GetZByAngle(uint16_t angle) { return ((speed >> 4) * LHSinTable[angle]) >> 12; }
+#endif
 	// fabricated: the Mac inlines this into InitStepsXZ and InitStepsXZSetAngle
 	// BW1W120 00609d10 BW1M119 inlined
 	void RebuildMoveByStep() { step.Init(GetXByAngle(GameAngle), GetZByAngle(GameAngle), 0.0f); }
@@ -172,6 +192,12 @@ public:
 	void InitStepsXZSetAngle(long angle)
 	{
 		SetGameAngle(angle);
+		RebuildMoveByStep();
+	}
+	// BW1W120 inlined BW1M119 0109dfb0
+	void InitStepsXZ(long angle)
+	{
+		SetTowardsAngle(angle);
 		RebuildMoveByStep();
 	}
 	// BW1W120 0060aad0 BW1M119 010303f0
