@@ -528,7 +528,8 @@ void SpellSeedGraphic::SetToZero()
 {
 	power_up_type = POWER_UP_TYPE_NONE;
 	SeedType = SPELL_SEED_TYPE_NONE;
-	InterpolateParticles = true;
+	bool& autoUpdate = InterpolateParticles;
+	autoUpdate = true;
 	Size = BandScale = 1.0f;
 	PSys = NULL;
 	Player.Clear();
