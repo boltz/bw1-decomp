@@ -191,8 +191,9 @@ bool32_t SpellIcon::GetInteract()
 
 bool32_t SpellIcon::IsSpellSeed(SPELL_SEED_TYPE type)
 {
-	const GSpellSeedInfo& info = GSpellSeedInfo::GetInfo()[type];
-	if (GetSpellSeedInfo() == info)
+	uintptr_t address = reinterpret_cast<uintptr_t>(GSpellSeedInfo::GetInfo()) + type * sizeof(GSpellSeedInfo);
+	const GSpellSeedInfo* info = reinterpret_cast<const GSpellSeedInfo*>(address);
+	if (operator==(GetSpellSeedInfo(), info))
 	{
 		return true;
 	}
@@ -297,7 +298,7 @@ Dance* SpellIcon::GetDance()
 
 uint32_t SpellIcon::Process()
 {
-	return true;
+	return 1;
 }
 
 int SpellIcon::MoveMapObject(const MapCoords& coords)
