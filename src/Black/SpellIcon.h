@@ -190,10 +190,4 @@ public:
 	void Create3DSpellObject();
 };
 
-// BW1W120 00727e50 BW1M119 inlined
-inline bool operator==(LHPTR<const GSpellSeedInfo> lhs, LHPTR<const GSpellSeedInfo> rhs)
-{
-	return lhs.Get() == rhs.Get();
-}
-
 #endif /* BW1_DECOMP_SPELL_ICON_INCLUDED_H */
