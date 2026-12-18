@@ -1,7 +1,7 @@
 #include "CellSize.h"
-#include <Lionhead/LH3DLib/development/LH3DMathConstants.h>
-#include <Lionhead/LH3DLib/development/LH3DScaleConstants.h>
 #include "ColourConstants.h"
+#include <Lionhead/LH3DLib/development/LH3DScaleConstants.h>
+#include <Lionhead/LH3DLib/development/LH3DMathConstants.h>
 #include "GenerateCreatureHTML.h"
 
 #include <stdio.h>
