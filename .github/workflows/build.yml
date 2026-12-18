@@ -61,33 +61,6 @@ jobs:
         python configure.py --version ${{ matrix.version }}
         ninja all_source build/${{ matrix.version }}/ok
 
-    - name: Identify changed file offsets on failure
-      if: failure()
-      env:
-        VERSION: ${{ matrix.version }}
-      run: |
-        python - <<'PY'
-        from pathlib import Path
-        import os, hashlib
-        p = os.environ['VERSION']
-        a = Path(Path('config',p,'build.sha1').read_text().splitlines()[0].split()[1]).read_bytes()
-        b = Path('build',p,'runblack.exe').read_bytes()
-        print('EXE', len(a), len(b), hashlib.sha1(b).hexdigest())
-        ends, differences = [], 0
-        for i,(x,y) in enumerate(zip(a,b)):
-            if x == y:
-                continue
-            differences += 1
-            if ends and i <= ends[-1][1] + 8:
-                ends[-1][1] = i
-            else:
-                ends.append([i,i])
-        print('DISTINCT',differences,len(ends))
-        for first,last in ends[:160]:
-            print('OFFSET',hex(first),hex(last))
-        PY
-        timeout 75 ninja build/${{ matrix.version }}/report.json
-
     # Merge queue entries skip the progress report: it dominates the run time,
     # and the pull request and the post-merge push to main produce one anyway.
     - name: Progress report
@@ -96,7 +69,7 @@ jobs:
 
     # Upload progress report
     - name: Upload report
-      if: '!cancelled() && github.event_name != ''merge_group'''
+      if: github.event_name != 'merge_group'
       uses: actions/upload-artifact@v4
       with:
         name: ${{ matrix.version }}_report
