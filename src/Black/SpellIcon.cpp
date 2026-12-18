@@ -33,11 +33,6 @@
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Lionhead/LH3DLib/development/LH3DZSorter.h>
 
-inline LightSheet::~LightSheet()
-{
-	Close();
-}
-
 const float          SpellIconSpellHeight = 1.0f;
 const float          SpellIconPulsePhase = 0.1f;
 const float          SpellIconPulseDuration = 1.0f;
