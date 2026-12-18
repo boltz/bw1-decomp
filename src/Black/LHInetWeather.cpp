@@ -24,6 +24,10 @@
 #include "HelpText.h"
 #include "Landscape.h"
 
+typedef BOOL(WINAPI* ISNETWORKALIVE)(LPDWORD flags);
+typedef BOOL(WINAPI* INTERNETGETCONNECTEDSTATE)(LPDWORD flags, DWORD reserved);
+typedef DWORD(WINAPI* RASENUMCONNECTIONS)(void* connections, LPDWORD size, LPDWORD count);
+
 #define LH_INETWEATHER_DOCUMENT_PADDING    100
 #define LH_INETWEATHER_STORM_LIFETIME      800000.0f
 #define LH_INETWEATHER_STORM_RADIUS        1000.0f
@@ -40,10 +44,6 @@
 
 static const char LH_INETWEATHER_FILE_ID[] = "LHWD";
 static const char LH_INETWEATHER_COUNTRY_FILE[] = ".\\scripts\\country.lhw";
-
-typedef BOOL(WINAPI* ISNETWORKALIVE)(LPDWORD flags);
-typedef BOOL(WINAPI* INTERNETGETCONNECTEDSTATE)(LPDWORD flags, DWORD reserved);
-typedef DWORD(WINAPI* RASENUMCONNECTIONS)(void* connections, LPDWORD size, LPDWORD count);
 
 // BW1W120 005e79e0 BW1M119 inlined
 char GetWeatherBubbleIcon(int weather_type);

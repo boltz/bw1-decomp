@@ -24,6 +24,7 @@ public:
 		Pointer = pointer;
 		return *this;
 	}
+	friend bool operator==(LHPTR lhs, LHPTR rhs) { return lhs.Pointer == rhs.Pointer; }
 };
 
 #endif /* BW1_DECOMP_LHPTR_INCLUDED_H */

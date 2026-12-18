@@ -55,26 +55,27 @@ public:
 
 	// Override methods
 
+	// BW1W120 00726e20 BW1M119 01528c80
+	virtual const char* GetText() { return "Seed Graphics"; }
+	// BW1W120 00726e30 BW1M119 01528cc0
+	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_SPELL_SEED_GRAPHIC; }
+	// BW1W120 00726e40 BW1M119 01528d00
+	virtual char* GetDebugText() { return "SpellSeedGraphic:"; }
+
 	// BW1W120 00726fe0 BW1M119 0152a830
 	virtual void ToBeDeleted(bool32_t delete_now);
 	// BW1W120 007276a0 BW1M119 01529ba0
 	virtual GPlayer* GetPlayer();
 	// BW1W120 007276b0 BW1M119 01529af0
 	virtual void SetPlayer(GPlayer* player);
-	// BW1W120 00726e40 BW1M119 01528d00
-	virtual char* GetDebugText();
 	// BW1W120 00727ac0 BW1M119 01529070
 	virtual bool32_t Load(GameOSFile& file);
 	// BW1W120 00727c70 BW1M119 01528db0
 	virtual bool32_t Save(GameOSFile& file);
-	// BW1W120 00726e30 BW1M119 01528cc0
-	virtual uint32_t GetSaveType();
 	// BW1W120 00727e30 BW1M119 01528d50
 	virtual void ResolveLoad();
 	// BW1W120 00727340 BW1M119 0152a280
 	virtual float GetScale();
-	// BW1W120 00726e20 BW1M119 01528c80
-	virtual const char* GetText();
 	// BW1W120 007277b0 BW1M119 01529770
 	virtual int ForDrawFXGetNumVertices();
 	// BW1W120 00727800 BW1M119 01529580

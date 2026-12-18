@@ -59,12 +59,6 @@ const float          SpellIconFlashDuration = 1.5f;
 extern const uint8_t SpellIconMinFlash = 50;
 extern const uint8_t SpellSeedGraphicBandAlpha = 60;
 
-// BW1W120 00d9d640
-static int Unused = 0;
-
-// BW1W120 00d9d3e8
-GSpellIconInfo GSpellIconInfo::Infos[SPELL_ICON_INFO_LAST];
-
 void* SpellSeedGraphic::operator new(size_t size, const char* file_name, uint32_t line)
 {
 	return operator new(size);
@@ -82,16 +76,11 @@ void SpellSeedGraphic::operator delete(void* ptr, size_t size, const char* file_
 
 void SpellSeedGraphic::operator delete[](void* ptr, size_t size, const char* file_name, uint32_t line) {}
 
-MESH_LIST GSpellIconInfo::GetMesh() const
-{
-	return Mesh;
-}
+// BW1W120 00d9d640
+static int Unused = 0;
 
-GBaseInfo* GSpellIconInfo::GetBaseInfo(uint32_t& info_count)
-{
-	info_count = SPELL_ICON_INFO_LAST;
-	return Infos;
-}
+// BW1W120 00d9d3e8
+GSpellIconInfo GSpellIconInfo::Infos[SPELL_ICON_INFO_LAST];
 
 void SpellIcon::UpdateChargingData() {}
 
@@ -138,6 +127,11 @@ void SpellIcon::SetToZero()
 int SpellIcon::GetSpellIconPlacementIndex()
 {
 	return 0;
+}
+
+bool SpellIcon::IsDrawSeedGraphic()
+{
+	return true;
 }
 
 void SpellIcon::GetSpellPos(MapCoords* pos)
@@ -443,7 +437,11 @@ void SpellIcon::TChargingData::Draw(SpellIcon* icon)
 		sheet->Init(SPELL_ICON_CHARGE_RING_POINTS);
 		for (int i = 0; i < SPELL_ICON_CHARGE_RING_POINTS; i++)
 		{
-			float   angle = (i * TWO_PI) / (SPELL_ICON_CHARGE_RING_POINTS - 1);
+#ifdef VERSION_BW1W130
+			float angle = (i * TWO_PI) * (1.0f / (SPELL_ICON_CHARGE_RING_POINTS - 1));
+#else
+			float angle = (i * TWO_PI) / (SPELL_ICON_CHARGE_RING_POINTS - 1);
+#endif
 			LHPoint point(cos(angle), 0.0f, sin(angle));
 			point *= SpellIconChargeRingRadius;
 			icon->Game3dObject->matrix.TransformPoint(point);
@@ -508,21 +506,6 @@ SpellSeedGraphic::SpellSeedGraphic()
 {
 	SetToZero();
 	SpellSeedGraphics.AddToFirst(this);
-}
-
-const char* SpellSeedGraphic::GetText()
-{
-	return "Seed Graphics";
-}
-
-uint32_t SpellSeedGraphic::GetSaveType()
-{
-	return GAME_THING_TYPE_SPELL_SEED_GRAPHIC;
-}
-
-char* SpellSeedGraphic::GetDebugText()
-{
-	return "SpellSeedGraphic:";
 }
 
 SpellSeedGraphic::SpellSeedGraphic(const MapCoords& coords, SPELL_SEED_TYPE type, GPlayer* player, float size,

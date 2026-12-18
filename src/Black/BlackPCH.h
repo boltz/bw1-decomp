@@ -340,8 +340,15 @@ inline void BlackPCHCodeAfterLH3DMapCoords(float* values)
 // every unit's own code, which moves c2's symbol-number tie-breaks (docs/msvc6_symbol_numbering.md). These
 // enumerators make up a count that every unit's code matches with again, for the declarations each version's
 // headers hold.
+#ifndef VERSION_BW1W110
 enum BLACK_PCH_PADDING
 {
+#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
+	BLACK_PCH_PADDING_0,
+	BLACK_PCH_PADDING_1,
+	BLACK_PCH_PADDING_2,
+	BLACK_PCH_PADDING_3,
+#elif defined(VERSION_BW1WCI)
 	BLACK_PCH_PADDING_0,
 	BLACK_PCH_PADDING_1,
 	BLACK_PCH_PADDING_2,
@@ -349,20 +356,10 @@ enum BLACK_PCH_PADDING
 	BLACK_PCH_PADDING_4,
 	BLACK_PCH_PADDING_5,
 	BLACK_PCH_PADDING_6,
-#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 	BLACK_PCH_PADDING_7,
-	BLACK_PCH_PADDING_8,
-	BLACK_PCH_PADDING_9,
-#elif defined(VERSION_BW1WCI)
-	BLACK_PCH_PADDING_7,
-	BLACK_PCH_PADDING_8,
-	BLACK_PCH_PADDING_9,
-	BLACK_PCH_PADDING_10,
-	BLACK_PCH_PADDING_11,
-	BLACK_PCH_PADDING_12,
-	BLACK_PCH_PADDING_13,
 #endif
 };
+#endif
 #else
 inline void BlackPCHCodeAfterObject(LHPoint* points)
 {
@@ -373,12 +370,6 @@ inline void BlackPCHPointArray()
 {
 	new LHPoint[2];
 }
-
-// The same for LH3DMapCoords's constructor alone.
-enum BLACK_PCH_PADDING
-{
-	BLACK_PCH_PADDING_0,
-};
 #endif
 
 #include <Lionhead/LH3DLib/development/LH3DObjectInline.h>

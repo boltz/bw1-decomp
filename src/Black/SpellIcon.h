@@ -140,7 +140,7 @@ public:
 	// Virtual methods
 
 	// BW1W120 00726130 BW1M119 0152ca60
-	virtual bool IsDrawSeedGraphic() { return true; }
+	virtual bool IsDrawSeedGraphic();
 	// BW1W120 00726120 BW1M119 0152caa0
 	virtual int GetSpellIconPlacementIndex();
 	// BW1W120 purecall BW1M119 purecall

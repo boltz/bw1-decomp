@@ -112,9 +112,6 @@ public:
 };
 
 // BW1W120 00727e50 BW1M119 inlined
-inline bool operator==(LHPTR<const GSpellSeedInfo> lhs, LHPTR<const GSpellSeedInfo> rhs)
-{
-	return lhs.Get() == rhs.Get();
-}
+inline bool operator==(LHPTR<const GSpellSeedInfo> lhs, LHPTR<const GSpellSeedInfo> rhs);
 
 #endif /* BW1_DECOMP_SPELL_SEED_INFO_INCLUDED_H */
