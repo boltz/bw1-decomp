@@ -52745,6 +52745,7 @@ _$S_00E1E588 = .data:0x00E1E588; // type:object size:0x1 scope:local
 _OneOverLogHalf = .data:0x00E1E58C; // type:object size:0x4 scope:local
 _SecondsPerYear = .data:0x00E1E590; // type:object size:0x4 scope:local
 ?Infos@GSpellIconInfo@@2PAV1@A = .data:0x00E1E598; // type:object size:0x258 scope:global
+_Unused = .data:0x00E1E7F0; // type:object size:0x4 scope:local
 _OneOverLogHalf = .data:0x00E1E7F8; // type:object size:0x4 scope:local
 _ParticleZeroPoint = .data:0x00E1E800; // type:object size:0xC scope:local
 _SecondsPerYear = .data:0x00E1E80C; // type:object size:0x4 scope:local

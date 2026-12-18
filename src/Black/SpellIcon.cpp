@@ -58,6 +58,9 @@ const float          SpellIconFlashDuration = 1.5f;
 extern const uint8_t SpellIconMinFlash = 50;
 extern const uint8_t SpellSeedGraphicBandAlpha = 60;
 
+// BW1W120 00d9d640
+static int Unused = 0;
+
 // BW1W120 00d9d3e8
 GSpellIconInfo GSpellIconInfo::Infos[SPELL_ICON_INFO_LAST];
 
