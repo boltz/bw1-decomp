@@ -58,8 +58,8 @@ jobs:
     # verbatim.
     - name: Build
       run: |
-        python configure.py --map --version ${{ matrix.version }}
-        ninja -d keeprsp all_source build/${{ matrix.version }}/ok
+        python configure.py --version ${{ matrix.version }}
+        ninja all_source build/${{ matrix.version }}/ok
 
     # Merge queue entries skip the progress report: it dominates the run time,
     # and the pull request and the post-merge push to main produce one anyway.
@@ -74,96 +74,3 @@ jobs:
       with:
         name: ${{ matrix.version }}_report
         path: build/${{ matrix.version }}/report.json
-
-    - name: Verify the compiled SpellIcon link against an extracted control after the normal checks
-      if: github.event_name == 'pull_request'
-      env:
-        VERSION: ${{ matrix.version }}
-        PR_HEAD: ${{ github.event.pull_request.head.sha }}
-        PR_BASE: ${{ github.event.pull_request.base.sha }}
-      run: |
-        python - <<'PY'
-        from pathlib import Path
-        import hashlib, json, os, re, shutil, subprocess
-        p=os.environ['VERSION']
-        assert p in ('BW1W100','BW1W110','BW1W120','BW1W130','BW1WCI')
-        root=Path('build')/p
-        out=Path('link-evidence')
-        out.mkdir(exist_ok=True)
-        digest=lambda b:hashlib.sha256(b).hexdigest()
-        assert Path('configure.py').read_text().count('GameCodeObject(Matching, "Black/SpellIcon.cpp")')==1
-        exe=root/'runblack.exe'
-        linked=root/'runblack-linked.exe'
-        gold=Path((Path('config')/p/'build.sha1').read_text().splitlines()[0].split()[1]).read_bytes()
-        assert exe.read_bytes()==gold
-        before=linked.read_bytes()
-        raw=(root/'src/Black/SpellIcon.o').read_bytes()
-        def image_metadata(data):
-         import pefile
-         pe=pefile.PE(data=data,fast_load=True)
-         pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY['IMAGE_DIRECTORY_ENTRY_DEBUG']])
-         info={'coff':pe.FILE_HEADER.get_field_absolute_offset('TimeDateStamp'),'time':pe.FILE_HEADER.TimeDateStamp,'cv':[]}
-         for item in getattr(pe,'DIRECTORY_ENTRY_DEBUG',[]):
-          ent=item.struct
-          if ent.Type!=2:continue
-          off=ent.PointerToRawData
-          info['cv'].append([ent.get_field_absolute_offset('TimeDateStamp'),ent.TimeDateStamp,off,ent.SizeOfData,data[off:off+4].hex(),digest(data[off+4:off+20])])
-         return info
-        def records(raw):
-         from tools.decomp_binary import Coff
-         obj=Coff(raw)
-         match=[s for s in obj.symbols.values() if s.name=='?SetToZero@SpellSeedGraphic@@QAEXXZ' and s.section>0]
-         out=[]
-         for sym in match:
-          section=obj.sections[sym.section-1]
-          out.append([section.name,sym.value,section.size,len(section.relocations),digest(raw[section.raw_offset:section.raw_offset+section.size])])
-         return out
-        def persist(name,compiled):
-         f=Path(str(linked)+'.rsp');txt=f.read_text()
-         opts=[x for x in txt.split()if x.endswith(('/Black/SpellIcon.o','/Black/SpellIcon.fold.o'))]
-         print(name,'SpellIcon',opts)
-         assert len(opts)==1 and ('/src/'if compiled else '/obj/')in opts[0]
-         if compiled and p=='BW1W100':assert opts[0].endswith('SpellIcon.fold.o')
-         for file in list(root.glob('*-linked.map'))+list(root.glob('*-linked.*.rsp')):
-          shutil.copyfile(file,out/(name+'-'+file.name))
-         assert (out/(name+'-runblack-linked.map')).exists()
-         return {'metadata':image_metadata(linked.read_bytes()),'body':records(Path(opts[0]).read_bytes()) if compiled else [],'unit':opts[0],'object':digest(Path(opts[0]).read_bytes()),'rsp':digest(f.read_bytes()),'link':digest(linked.read_bytes()),'map':digest((root/'runblack-linked.map').read_bytes())}
-        def compare(a,b):
-         regions=[];n=0
-         for i,(x,y)in enumerate(zip(a,b)):
-          if x==y:continue
-          n+=1
-          if regions and regions[-1][-1]+1==i:regions[-1][-1]=i
-          else:regions.append([i,i])
-         print('comparison',len(a),len(b),n,len(regions),regions[:9])
-         return {'lengths':[len(a),len(b)],'different':n,'runs':len(regions),'ranges':regions[:2048]}
-        result={'profile':p,'checkout':Path('.git/HEAD').read_text().strip(),'pr_head':os.environ['PR_HEAD'],'pr_base':os.environ['PR_BASE'],'compiled':persist('compiled',True),'source_object':digest(raw),'gold':digest(gold)}
-        assert result['checkout']==os.environ['GITHUB_SHA']
-        actual=exe.read_bytes()
-        result['final']=compare(gold,actual)
-        result['image']=digest(actual)
-        result['exact']=gold==actual
-        assert result['exact']
-        cfg=Path('configure.py')
-        content=cfg.read_bytes()
-        try:
-         cfg.write_bytes(content.replace(b'GameCodeObject(Matching, "Black/SpellIcon.cpp")',b'GameCodeObject(NonMatching, "Black/SpellIcon.cpp")'))
-         subprocess.run(['python','configure.py','--version',p,'--map'],check=True)
-         subprocess.run(['ninja','-d','keeprsp',str(linked)],check=True)
-         result['control']=persist('control',False)
-         assert (root/'src/Black/SpellIcon.o').read_bytes()==raw
-         result['before_postprocessing']=compare(linked.read_bytes(),before)
-         print('compiled SpellIcon exact',result['exact'])
-        finally:
-         cfg.write_bytes(content)
-         (out/'comparison.json').write_text(json.dumps(result,sort_keys=True,indent=1))
-        PY
-
-    - name: Save linker maps and comparison
-      if: always() && github.event_name == 'pull_request'
-      uses: actions/upload-artifact@v4
-      with:
-        name: ${{ matrix.version }}_link_evidence
-        path: link-evidence/
-        if-no-files-found: error
-        retention-days: 7
