@@ -1,0 +1,845 @@
+{
+  "build_jobs": {
+    "BW1W100": "success",
+    "BW1W110": "success",
+    "BW1W120": "success",
+    "BW1W130": "success",
+    "BW1WCI": "success"
+  },
+  "conclusion": "success",
+  "created_at": "2026-12-18T04:08:29Z",
+  "eligible": true,
+  "event": "push",
+  "head_branch": "main",
+  "head_sha": "5de65ce550644554c11c5da4fe316766e1b20420",
+  "ingested_at": "2026-12-18T04:15:01.001526+00:00",
+  "other_jobs": {
+    "check-image": "success",
+    "match-report": "skipped"
+  },
+  "report_storage": "summary_only",
+  "repository": "boltz/bw1-decomp",
+  "run_id": 50222401910,
+  "run_url": "https://github.com/boltz/bw1-decomp/actions/runs/50222401910",
+  "schema": "bw1-progress-snapshot-v1",
+  "version_identity": "GitHub Actions artifact name and matrix job; objdiff report v2 has no embedded game version",
+  "versions": {
+    "BW1W100": {
+      "artifact_name": "BW1W100_report",
+      "categories": [
+        {
+          "id": "dol",
+          "matched_code_percent": 65.845825,
+          "matched_data_percent": 11.64445,
+          "name": "runblack"
+        },
+        {
+          "id": "game",
+          "matched_code_percent": 64.18608,
+          "matched_data_percent": 11.833418,
+          "name": "Game Code"
+        },
+        {
+          "id": "sdk",
+          "matched_code_percent": 79.40778,
+          "matched_data_percent": 19.259066,
+          "name": "Engine Code"
+        },
+        {
+          "id": "LHDLL",
+          "matched_code_percent": 9.936064,
+          "matched_data_percent": 2.7149322,
+          "name": "LHDLL"
+        },
+        {
+          "id": "IFC22",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": null,
+          "name": "IFC22"
+        },
+        {
+          "id": "libcpmt",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 39.763115,
+          "name": "LIBCPMT"
+        },
+        {
+          "id": "LHFileLib",
+          "matched_code_percent": 75.29134,
+          "matched_data_percent": 25.78201,
+          "name": "LHFileLib"
+        },
+        {
+          "id": "dinput",
+          "matched_code_percent": null,
+          "matched_data_percent": null,
+          "name": "dinput"
+        },
+        {
+          "id": "libcmt",
+          "matched_code_percent": 92.07175,
+          "matched_data_percent": 70.18206,
+          "name": "LIBCMT"
+        },
+        {
+          "id": "LHLib",
+          "matched_code_percent": 41.621864,
+          "matched_data_percent": 7.001808,
+          "name": "LHLib"
+        },
+        {
+          "id": "slim",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 97.159096,
+          "name": "slim"
+        },
+        {
+          "id": "LH3DLib",
+          "matched_code_percent": 66.77862,
+          "matched_data_percent": 10.331407,
+          "name": "LH3DLib"
+        },
+        {
+          "id": "GameSpy",
+          "matched_code_percent": 96.40137,
+          "matched_data_percent": 84.53215,
+          "name": "GameSpy SDK"
+        },
+        {
+          "id": "dxguid",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": null,
+          "name": "dxguid"
+        },
+        {
+          "id": "LHJpeg",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 16.114021,
+          "name": "LHJpeg (libjpeg)"
+        },
+        {
+          "id": "modules",
+          "matched_code_percent": 86.96535,
+          "matched_data_percent": 42.729668,
+          "name": "DLLs"
+        },
+        {
+          "id": "LHAudio",
+          "matched_code_percent": 98.20795,
+          "matched_data_percent": 73.95006,
+          "name": "LHAudio"
+        },
+        {
+          "id": "LHLog",
+          "matched_code_percent": 97.44325,
+          "matched_data_percent": 31.720638,
+          "name": "LHLog"
+        },
+        {
+          "id": "LHMultiplayer",
+          "matched_code_percent": 80.082,
+          "matched_data_percent": 18.787983,
+          "name": "LHMultiplayer"
+        },
+        {
+          "id": "LHDialog",
+          "matched_code_percent": 56.132,
+          "matched_data_percent": 0.35149387,
+          "name": "LHDialog"
+        }
+      ],
+      "measures": {
+        "complete_code": 1826294,
+        "complete_code_percent": 40.180737,
+        "complete_data": 4448876,
+        "complete_data_percent": 56.920113,
+        "complete_units": 1141,
+        "matched_code": 3118837,
+        "matched_code_percent": 68.618286,
+        "matched_data": 1036864,
+        "matched_data_percent": 13.265917,
+        "matched_functions": 20491,
+        "total_code": 4545198,
+        "total_data": 7816000,
+        "total_functions": 26904,
+        "total_units": 2374
+      },
+      "sha256": "847b1f1a8976302b05b1a7c595d74d07fd0b799faf17af3081c3948dd0cd5abc",
+      "units_count": 2374
+    },
+    "BW1W110": {
+      "artifact_name": "BW1W110_report",
+      "categories": [
+        {
+          "id": "dol",
+          "matched_code_percent": 66.45899,
+          "matched_data_percent": 40.027393,
+          "name": "runblack"
+        },
+        {
+          "id": "game",
+          "matched_code_percent": 65.69512,
+          "matched_data_percent": 48.140537,
+          "name": "Game Code"
+        },
+        {
+          "id": "sdk",
+          "matched_code_percent": 76.35815,
+          "matched_data_percent": 22.77482,
+          "name": "Engine Code"
+        },
+        {
+          "id": "LH3DP3",
+          "matched_code_percent": 1.8559608,
+          "matched_data_percent": 0.052608043,
+          "name": "LH3DP3"
+        },
+        {
+          "id": "LHDLL",
+          "matched_code_percent": 8.59662,
+          "matched_data_percent": 3.0837004,
+          "name": "LHDLL"
+        },
+        {
+          "id": "IFC22",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": null,
+          "name": "IFC22"
+        },
+        {
+          "id": "libcpmt",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 39.502777,
+          "name": "LIBCPMT"
+        },
+        {
+          "id": "LHFileLib",
+          "matched_code_percent": 73.64771,
+          "matched_data_percent": 37.88702,
+          "name": "LHFileLib"
+        },
+        {
+          "id": "dinput",
+          "matched_code_percent": null,
+          "matched_data_percent": 100.0,
+          "name": "dinput"
+        },
+        {
+          "id": "libcmt",
+          "matched_code_percent": 96.19351,
+          "matched_data_percent": 60.814224,
+          "name": "LIBCMT"
+        },
+        {
+          "id": "LHLib",
+          "matched_code_percent": 42.41674,
+          "matched_data_percent": 11.903988,
+          "name": "LHLib"
+        },
+        {
+          "id": "slim",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 98.62069,
+          "name": "slim"
+        },
+        {
+          "id": "LH3DLib",
+          "matched_code_percent": 65.322464,
+          "matched_data_percent": 14.00439,
+          "name": "LH3DLib"
+        },
+        {
+          "id": "GameSpy",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 97.32362,
+          "name": "GameSpy SDK"
+        },
+        {
+          "id": "dxguid",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 100.0,
+          "name": "dxguid"
+        },
+        {
+          "id": "LHJpeg",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 16.274971,
+          "name": "LHJpeg (libjpeg)"
+        },
+        {
+          "id": "libcimt",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 4.789878,
+          "name": "LIBCIMT"
+        },
+        {
+          "id": "libircmt",
+          "matched_code_percent": 22.222223,
+          "matched_data_percent": 100.0,
+          "name": "LIBIRCMT"
+        },
+        {
+          "id": "amaths",
+          "matched_code_percent": 71.776436,
+          "matched_data_percent": 100.0,
+          "name": "AMaths"
+        },
+        {
+          "id": "modules",
+          "matched_code_percent": 87.6622,
+          "matched_data_percent": 53.1092,
+          "name": "DLLs"
+        },
+        {
+          "id": "LHAudio",
+          "matched_code_percent": 98.20795,
+          "matched_data_percent": 73.95006,
+          "name": "LHAudio"
+        },
+        {
+          "id": "LHLog",
+          "matched_code_percent": 98.04089,
+          "matched_data_percent": 73.153015,
+          "name": "LHLog"
+        },
+        {
+          "id": "LHMultiplayer",
+          "matched_code_percent": 81.286415,
+          "matched_data_percent": 20.258314,
+          "name": "LHMultiplayer"
+        },
+        {
+          "id": "LHDialog",
+          "matched_code_percent": 56.132,
+          "matched_data_percent": 0.35149387,
+          "name": "LHDialog"
+        }
+      ],
+      "measures": {
+        "complete_code": 2051316,
+        "complete_code_percent": 39.41118,
+        "complete_data": 4263369,
+        "complete_data_percent": 52.094734,
+        "complete_units": 1178,
+        "matched_code": 3585719,
+        "matched_code_percent": 68.8911,
+        "matched_data": 3329263,
+        "matched_data_percent": 40.680756,
+        "matched_functions": 27113,
+        "total_code": 5204909,
+        "total_data": 8183877,
+        "total_functions": 34800,
+        "total_units": 3011
+      },
+      "sha256": "ce022f0a8edf950cf5edb7d54bf5a0a17b9c18b4dd884e8670867a034cd66c0e",
+      "units_count": 3011
+    },
+    "BW1W120": {
+      "artifact_name": "BW1W120_report",
+      "categories": [
+        {
+          "id": "dol",
+          "matched_code_percent": 70.54593,
+          "matched_data_percent": 41.413177,
+          "name": "runblack"
+        },
+        {
+          "id": "game",
+          "matched_code_percent": 70.85434,
+          "matched_data_percent": 49.85718,
+          "name": "Game Code"
+        },
+        {
+          "id": "sdk",
+          "matched_code_percent": 78.88863,
+          "matched_data_percent": 23.585388,
+          "name": "Engine Code"
+        },
+        {
+          "id": "LH3DP3",
+          "matched_code_percent": 1.8559608,
+          "matched_data_percent": 0.052608043,
+          "name": "LH3DP3"
+        },
+        {
+          "id": "LHDLL",
+          "matched_code_percent": 8.59662,
+          "matched_data_percent": 3.0837004,
+          "name": "LHDLL"
+        },
+        {
+          "id": "IFC22",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": null,
+          "name": "IFC22"
+        },
+        {
+          "id": "libcpmt",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 41.607983,
+          "name": "LIBCPMT"
+        },
+        {
+          "id": "LHFileLib",
+          "matched_code_percent": 73.64771,
+          "matched_data_percent": 34.217194,
+          "name": "LHFileLib"
+        },
+        {
+          "id": "dinput",
+          "matched_code_percent": null,
+          "matched_data_percent": 100.0,
+          "name": "dinput"
+        },
+        {
+          "id": "libcmt",
+          "matched_code_percent": 96.907265,
+          "matched_data_percent": 70.367256,
+          "name": "LIBCMT"
+        },
+        {
+          "id": "LHLib",
+          "matched_code_percent": 46.885838,
+          "matched_data_percent": 11.846619,
+          "name": "LHLib"
+        },
+        {
+          "id": "slim",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 100.0,
+          "name": "slim"
+        },
+        {
+          "id": "LH3DLib",
+          "matched_code_percent": 65.37212,
+          "matched_data_percent": 14.031524,
+          "name": "LH3DLib"
+        },
+        {
+          "id": "GameSpy",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 97.32362,
+          "name": "GameSpy SDK"
+        },
+        {
+          "id": "dxguid",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 100.0,
+          "name": "dxguid"
+        },
+        {
+          "id": "LHJpeg",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 16.274971,
+          "name": "LHJpeg (libjpeg)"
+        },
+        {
+          "id": "libcimt",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 2.6821635,
+          "name": "LIBCIMT"
+        },
+        {
+          "id": "libircmt",
+          "matched_code_percent": 22.222223,
+          "matched_data_percent": 100.0,
+          "name": "LIBIRCMT"
+        },
+        {
+          "id": "amaths",
+          "matched_code_percent": 71.776436,
+          "matched_data_percent": 100.0,
+          "name": "AMaths"
+        },
+        {
+          "id": "modules",
+          "matched_code_percent": 93.7725,
+          "matched_data_percent": 56.78714,
+          "name": "DLLs"
+        },
+        {
+          "id": "LHAudio",
+          "matched_code_percent": 98.203125,
+          "matched_data_percent": 74.00827,
+          "name": "LHAudio"
+        },
+        {
+          "id": "LHLog",
+          "matched_code_percent": 98.01124,
+          "matched_data_percent": 68.23201,
+          "name": "LHLog"
+        },
+        {
+          "id": "LHMultiplayer",
+          "matched_code_percent": 93.139824,
+          "matched_data_percent": 36.983738,
+          "name": "LHMultiplayer"
+        },
+        {
+          "id": "LHDialog",
+          "matched_code_percent": 56.132,
+          "matched_data_percent": 0.35149387,
+          "name": "LHDialog"
+        }
+      ],
+      "measures": {
+        "complete_code": 2091820,
+        "complete_code_percent": 39.740433,
+        "complete_data": 4268017,
+        "complete_data_percent": 52.003128,
+        "complete_units": 1207,
+        "matched_code": 3851855,
+        "matched_code_percent": 73.17761,
+        "matched_data": 3460920,
+        "matched_data_percent": 42.169155,
+        "matched_functions": 31028,
+        "total_code": 5263707,
+        "total_data": 8207231,
+        "total_functions": 38082,
+        "total_units": 3044
+      },
+      "sha256": "0f380383773548ebd76c54ee031e7227584f3c3772806ace1e3b58e7378db9f3",
+      "units_count": 3044
+    },
+    "BW1W130": {
+      "artifact_name": "BW1W130_report",
+      "categories": [
+        {
+          "id": "dol",
+          "matched_code_percent": 65.63867,
+          "matched_data_percent": 40.36854,
+          "name": "runblack"
+        },
+        {
+          "id": "game",
+          "matched_code_percent": 65.10701,
+          "matched_data_percent": 48.01985,
+          "name": "Game Code"
+        },
+        {
+          "id": "sdk",
+          "matched_code_percent": 77.49705,
+          "matched_data_percent": 21.337345,
+          "name": "Engine Code"
+        },
+        {
+          "id": "LH3DP3",
+          "matched_code_percent": 1.8559608,
+          "matched_data_percent": 0.052608043,
+          "name": "LH3DP3"
+        },
+        {
+          "id": "LHDLL",
+          "matched_code_percent": 8.429395,
+          "matched_data_percent": 3.0837004,
+          "name": "LHDLL"
+        },
+        {
+          "id": "IFC22",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": null,
+          "name": "IFC22"
+        },
+        {
+          "id": "libcpmt",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 41.317017,
+          "name": "LIBCPMT"
+        },
+        {
+          "id": "LHFileLib",
+          "matched_code_percent": 73.046135,
+          "matched_data_percent": 36.333153,
+          "name": "LHFileLib"
+        },
+        {
+          "id": "dinput",
+          "matched_code_percent": null,
+          "matched_data_percent": 100.0,
+          "name": "dinput"
+        },
+        {
+          "id": "libcmt",
+          "matched_code_percent": 96.49396,
+          "matched_data_percent": 70.367256,
+          "name": "LIBCMT"
+        },
+        {
+          "id": "LHLib",
+          "matched_code_percent": 44.10044,
+          "matched_data_percent": 11.8453455,
+          "name": "LHLib"
+        },
+        {
+          "id": "slim",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 98.62069,
+          "name": "slim"
+        },
+        {
+          "id": "LH3DLib",
+          "matched_code_percent": 62.192894,
+          "matched_data_percent": 14.082499,
+          "name": "LH3DLib"
+        },
+        {
+          "id": "GameSpy",
+          "matched_code_percent": 99.93975,
+          "matched_data_percent": 97.32362,
+          "name": "GameSpy SDK"
+        },
+        {
+          "id": "dxguid",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": null,
+          "name": "dxguid"
+        },
+        {
+          "id": "LHJpeg",
+          "matched_code_percent": 99.97244,
+          "matched_data_percent": 11.5678215,
+          "name": "LHJpeg (libjpeg)"
+        },
+        {
+          "id": "libcimt",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 2.6726058,
+          "name": "LIBCIMT"
+        },
+        {
+          "id": "libircmt",
+          "matched_code_percent": 7.714286,
+          "matched_data_percent": 100.0,
+          "name": "LIBIRCMT"
+        },
+        {
+          "id": "amaths",
+          "matched_code_percent": 71.776436,
+          "matched_data_percent": 2.857143,
+          "name": "AMaths"
+        },
+        {
+          "id": "modules",
+          "matched_code_percent": 93.77485,
+          "matched_data_percent": 47.98119,
+          "name": "DLLs"
+        },
+        {
+          "id": "LHAudio",
+          "matched_code_percent": 98.20795,
+          "matched_data_percent": 73.95006,
+          "name": "LHAudio"
+        },
+        {
+          "id": "LHLog",
+          "matched_code_percent": 98.01774,
+          "matched_data_percent": 30.090683,
+          "name": "LHLog"
+        },
+        {
+          "id": "LHMultiplayer",
+          "matched_code_percent": 93.139824,
+          "matched_data_percent": 36.983738,
+          "name": "LHMultiplayer"
+        },
+        {
+          "id": "LHDialog",
+          "matched_code_percent": 56.132,
+          "matched_data_percent": 0.35149387,
+          "name": "LHDialog"
+        }
+      ],
+      "measures": {
+        "complete_code": 2141490,
+        "complete_code_percent": 39.60085,
+        "complete_data": 4602560,
+        "complete_data_percent": 52.89295,
+        "complete_units": 1205,
+        "matched_code": 3717339,
+        "matched_code_percent": 68.74176,
+        "matched_data": 3543457,
+        "matched_data_percent": 40.721657,
+        "matched_functions": 33906,
+        "total_code": 5407687,
+        "total_data": 8701652,
+        "total_functions": 48151,
+        "total_units": 3035
+      },
+      "sha256": "6a39a64d0cc818483ae143a246737fbb7dd40667c74f366ba250ab45a90cb79e",
+      "units_count": 3035
+    },
+    "BW1WCI": {
+      "artifact_name": "BW1WCI_report",
+      "categories": [
+        {
+          "id": "dol",
+          "matched_code_percent": 60.096855,
+          "matched_data_percent": 38.427155,
+          "name": "runblack"
+        },
+        {
+          "id": "game",
+          "matched_code_percent": 57.08208,
+          "matched_data_percent": 45.725418,
+          "name": "Game Code"
+        },
+        {
+          "id": "sdk",
+          "matched_code_percent": 77.70068,
+          "matched_data_percent": 21.418234,
+          "name": "Engine Code"
+        },
+        {
+          "id": "LH3DP3",
+          "matched_code_percent": 1.8559608,
+          "matched_data_percent": 0.052612886,
+          "name": "LH3DP3"
+        },
+        {
+          "id": "LHDLL",
+          "matched_code_percent": 8.59662,
+          "matched_data_percent": 3.0837004,
+          "name": "LHDLL"
+        },
+        {
+          "id": "IFC22",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": null,
+          "name": "IFC22"
+        },
+        {
+          "id": "libcpmt",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 38.44499,
+          "name": "LIBCPMT"
+        },
+        {
+          "id": "LHFileLib",
+          "matched_code_percent": 73.64771,
+          "matched_data_percent": 36.267414,
+          "name": "LHFileLib"
+        },
+        {
+          "id": "dinput",
+          "matched_code_percent": 86.27451,
+          "matched_data_percent": 100.0,
+          "name": "dinput"
+        },
+        {
+          "id": "libcmt",
+          "matched_code_percent": 93.49696,
+          "matched_data_percent": 54.5127,
+          "name": "LIBCMT"
+        },
+        {
+          "id": "LHLib",
+          "matched_code_percent": 44.79207,
+          "matched_data_percent": 14.812587,
+          "name": "LHLib"
+        },
+        {
+          "id": "slim",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 98.48693,
+          "name": "slim"
+        },
+        {
+          "id": "LH3DLib",
+          "matched_code_percent": 64.009705,
+          "matched_data_percent": 14.092131,
+          "name": "LH3DLib"
+        },
+        {
+          "id": "GameSpy",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 95.089325,
+          "name": "GameSpy SDK"
+        },
+        {
+          "id": "dxguid",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 100.0,
+          "name": "dxguid"
+        },
+        {
+          "id": "LHJpeg",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 20.65896,
+          "name": "LHJpeg (libjpeg)"
+        },
+        {
+          "id": "LHRedirectFileAccess",
+          "matched_code_percent": null,
+          "matched_data_percent": null,
+          "name": "LHRedirectFileAccess"
+        },
+        {
+          "id": "libcimt",
+          "matched_code_percent": 100.0,
+          "matched_data_percent": 9.968354,
+          "name": "LIBCIMT"
+        },
+        {
+          "id": "libircmt",
+          "matched_code_percent": 22.222223,
+          "matched_data_percent": 100.0,
+          "name": "LIBIRCMT"
+        },
+        {
+          "id": "amaths",
+          "matched_code_percent": 71.776436,
+          "matched_data_percent": 2.857143,
+          "name": "AMaths"
+        },
+        {
+          "id": "modules",
+          "matched_code_percent": 92.146286,
+          "matched_data_percent": 47.161144,
+          "name": "DLLs"
+        },
+        {
+          "id": "LHAudio",
+          "matched_code_percent": 97.680244,
+          "matched_data_percent": 80.92389,
+          "name": "LHAudio"
+        },
+        {
+          "id": "LHLog",
+          "matched_code_percent": 97.918015,
+          "matched_data_percent": 31.675941,
+          "name": "LHLog"
+        },
+        {
+          "id": "LHMultiplayer",
+          "matched_code_percent": 91.46026,
+          "matched_data_percent": 28.42223,
+          "name": "LHMultiplayer"
+        },
+        {
+          "id": "LHDialog",
+          "matched_code_percent": 56.132,
+          "matched_data_percent": 0.35149387,
+          "name": "LHDialog"
+        }
+      ],
+      "measures": {
+        "complete_code": 2106407,
+        "complete_code_percent": 39.171883,
+        "complete_data": 4446365,
+        "complete_data_percent": 51.433086,
+        "complete_units": 1199,
+        "matched_code": 3403102,
+        "matched_code_percent": 63.28593,
+        "matched_data": 3356674,
+        "matched_data_percent": 38.828144,
+        "matched_functions": 27904,
+        "total_code": 5377344,
+        "total_data": 8644951,
+        "total_functions": 35955,
+        "total_units": 2773
+      },
+      "sha256": "5aad8b3250428e43982aa4a8df0addd21c11b552fd08c5f23ccfa9c234289cf4",
+      "units_count": 2773
+    }
+  }
+}
