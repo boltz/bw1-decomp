@@ -311,6 +311,12 @@ python configure.py -v BW1W120 && ninja && python tools/relabel-initializers.py 
 The first `ninja` splits the target and compiles the units, which the tool reads; the second
 splits with the new names. A second run renames nothing.
 
+The executables' hashes cover the linked units only. A header change can pass all five and
+still move a function of a `NonMatching` unit: declaring
+`Creature::LearnActionAndConsiderShowingLesson` does, and lowers
+`TattooEditor::CreateFakeCreature` in 1.00, 1.20 and Creature Isle. Compare the reports of the
+units that include the header as well (`decomp-regress.py --refresh --baseline <saved report>`).
+
 ## 3. Which units used it
 
 The game was built from the Visual C++ IDE, whose project file (`.dsp`) sets the PCH options
@@ -360,17 +366,35 @@ the PCH now), and several units define an unused `static float` to fill a slot.
 ### The `std::ctype<unsigned short>` guard [measured]
 
 `<xlocale>` makes every unit that includes it register `std::ctype<unsigned short>::id` for
-destruction. In 1.20 and 1.30 nearly every target refers to it (429 of 447 in 1.20, 416 of 435
-in 1.30), including units whose sources include nothing that could pull it in (`Rand`, `Utils`,
-`Global`, the `HandState*` and `MPFE*` units). The units without it still used the PCH: those
-with a testable pair of header statics (`RandomBuildingPlacement` in 1.20, `GameOptionsRoom`
-in 1.30) hold them in reverse `.CRT$XCU` order, as `/Yu` lays them out.
-So the PCH did not carry the standard library; a header most units include after it did, which
-the sources do not show yet (no header of the tree is included by the 429 units and not by the
-18 without the guard). Until it is found, `GameThingWithPos.h` includes `<string>` in 1.20 and
+destruction. In 1.20 and 1.30 nearly every game unit has it: 491 of 512 in 1.20 and 486 of 508
+in 1.30, counting a unit when one of its `.CRT$XCU` slots in the executable calls a stub that
+tests the guard flag. They include units whose sources include nothing that could pull it in
+(`Rand`, `Utils`, `Global`, the `HandState*` units and most `MPFE*` units). The 21 without it in 1.20 are
+`AudioAnalyse`, `CarriedObject`, `CPUCheck`, `EditorIconBase`, `GestureSystem`,
+`GestureSystemData`, `GestureSystemDataList`, `GestureSystemSamples`, `HelpDudeLipSync`,
+`HelpEditor`, `LivingStates`, `MagicObjectInfo`, `MPFEDatabase`, `MPFENumberCodec`, `PSysBase`,
+`PSysBeam`, `ScriptDLL`, `SecretCreature`, `UtilsMath`, `Version` and `ZipData`; 1.30 has the
+same 21 and `TownStats`. Seven of them contradict `/Yu` on other grounds (§4).
+`RandomBuildingPlacement` and `GameOptionsRoom`, which hold a testable pair of header statics
+in reverse `.CRT$XCU` order, have the guard in both versions, so they do not show a unit that
+used the PCH and lacks the guard, and none of the 21 has been shown to. Whether the PCH carried
+the standard library is therefore open. If it did not, a header most units include after it
+did, which the sources do not show yet (no header of the tree is included by the 491 units and
+not by the 21 without the guard). Until it is found, `GameThingWithPos.h` includes `<string>` in 1.20 and
 1.30 to give the guard, and the units without it stay off the PCH there (§4). In 1.00, 1.10 and
 Creature Isle only units that include the standard library themselves have it (8, 9 and 12
 targets).
+
+The units once cited as lacking the guard, with the `.CRT$XCU` slot, the stub it holds and the
+guard flag the stub tests:
+
+| Version | Unit | Slot | Stub | Guard flag |
+|---|---|---|---|---|
+| 1.20 | `DialogBoxKeyBinding` | `0x009C6744` | `0x00513370` | `0x00FAC934` |
+| 1.20 | `HelpDudeControl` | `0x009C6B9C` | `0x005C3D90` | `0x00FAC934` |
+| 1.20 | `RandomBuildingPlacement` | `0x009C7580` | `0x006E0050` | `0x00FAC934` |
+| 1.30 | `MPFEConnectionStatus` | `0x00A47000` | `0x006317E0` | `0x0102DAF4` |
+| 1.30 | `GameOptionsRoom` | `0x00A47BB0` | `0x007927D0` | `0x0102DAF4` |
 
 ### COMDAT order [measured]
 
@@ -453,17 +477,23 @@ shares it) or of our sources.
   hash order, and `GestureSystemResult`, which follows `GestureSystemMatch` in link order and
   would reuse the PCH it had rebuilt, is the only one of the six in `/Yu` order.
 - **The `<string>` in our PCH** (`PCH_EXCEPT_NO_STRING`, `PCHExceptNoStringIn`): `AudioAnalyse`,
-  `CarriedObject`, `DialogBoxKeyBinding`, `HelpDudeControl`, `HelpEditor`,
-  `LivingStates`, `MagicObjectInfo`, `PSysBase`, `PSysBeam` and `ScriptDLL`
-  have no ctype guard in 1.20 and 1.30, `RandomBuildingPlacement` none in 1.20
-  and `GameOptionsRoom` and `MPFEConnectionStatus` none in 1.30 (an include that changed between
-  versions). `LoadingScreen` has the guard but calls `_iswspace`, which `<ctype.h>` gives only
-  before the standard library (after it, `iswspace` is an inline `iswctype` call). Their targets
-  show the PCH where they can be tested, and it did not carry `<string>` (§3); ours reaches it
-  through `GameThingWithPos.h` in 1.20 and 1.30, which would give them the guard or the inline
-  call, so they are built without it in those two versions and with it in 1.00, 1.10 and
-  Creature Isle. They get it back once `<string>` moves to the header that gave the other units
-  the guard.
+  `CarriedObject`, `HelpDudeLipSync`, `HelpEditor`, `LivingStates`, `MagicObjectInfo`,
+  `PSysBase`, `PSysBeam` and `ScriptDLL` have no ctype guard in 1.20 and 1.30.
+  `LoadingScreen` has the guard but calls `_iswspace`. `<ctype.h>` and `<wchar.h>` share the
+  guard `_WCTYPE_INLINE_DEFINED`: in C++ `<ctype.h>` defines nothing under it (its inline
+  functions are under `#elif 0`), while `<wchar.h>` defines `iswspace` as an inline `iswctype`
+  call, so whichever of the two a unit sees first decides for the whole unit, and `<windows.h>`
+  counts as `<ctype.h>` (through `winnt.h`). `<string>` reaches `<wchar.h>` first. Our PCH
+  reaches `<string>` through `GameThingWithPos.h` in 1.20 and 1.30, which would give these units
+  the guard or the inline call, so they are built without it in those two versions and with it
+  in 1.00, 1.10 and Creature Isle. They get it back once `<string>` moves to the header that
+  gave the other units the guard. The same rule limits what the PCH can hold in every version:
+  `audiotag` calls `_iswspace` seven times in all five, and a header that reaches `<wchar.h>`,
+  added to the PCH, turns them into `_iswctype` calls and grows `AudioTag::Parse` by 16 bytes.
+  `HelpDudeControl`, `RandomBuildingPlacement` (1.20) and `MPFEConnectionStatus` (1.30) are
+  built without the PCH under the same options, but their targets have the guard in 1.20 and
+  1.30, as `DialogBoxKeyBinding`'s and `GameOptionsRoom`'s do: the guard is not the reason
+  for these three, and they need another or the PCH back.
 
 - **`/vmg`: `Town` and `VillagerHome`.** cl only warns (C4652) when a `/Yu` compile's
   pointer-to-member representation differs from the PCH's, so under `/Yu` they could have used
