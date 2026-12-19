@@ -60,9 +60,6 @@ static_assert(sizeof(CreatureInetFileEntry) == 0xac, "CreatureInetFileEntry size
 class CreatureInetFile
 {
 public:
-	// BW1W120 009000f0
-	static const uint32_t CurrentVersion;
-
 	char                   Signature[6];
 	uint16_t               Version;
 	char                   field_0x8[16];

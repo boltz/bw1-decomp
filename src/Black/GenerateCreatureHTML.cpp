@@ -34,8 +34,6 @@ enum CreatureInetFileResult
 static uint32_t spare;
 static uint32_t unusedWords[2] = {0};
 
-const uint32_t CreatureInetFile::CurrentVersion = 1;
-
 char* CreatureInetFileKey = "Lf23KaM02Dl8qdJaSC0v9s2lakF1clWO";
 char* CreatureInetFileSignature = "LHNILD";
 char* CreatureInetFileName = CREATURE_INET_FILE_NAME;
@@ -145,6 +143,7 @@ CreatureInetFile::CreatureInetFile()
 	Last = NULL;
 	memset(this, 0, CREATURE_INET_FILE_HEADER_SIZE);
 	strcpy(reinterpret_cast<char*>(this), CreatureInetFileSignature);
+	static const uint32_t CurrentVersion = 1;
 	Version = CurrentVersion;
 	srand(time(NULL));
 	uint16_t seed = GRand::LocalRand(CREATURE_INET_FILE_SALT_RANGE);
