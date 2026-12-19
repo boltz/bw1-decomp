@@ -534,7 +534,7 @@ void LH3DCreature::Init(LHPoint& pos, void* owner)
 	BlinkTimer = 1000;
 	BlinkPeriod = 5000;
 	BlinkPhase = 0;
-	field_0x5168.SetNull();
+	m_lrb = m_lrf = m_bf = 0.0f;
 	ImpactTime = 0;
 	field_0x51b4 = 0;
 	field_0x48f8.SetNull();
@@ -3956,16 +3956,16 @@ void LH3DCreature::DoPointAction(bool while_moving)
 	{
 		angle = -angle;
 	}
-	field_0x5168.x = (angle + 0.5235988f) / 1.0471976f;
-	field_0x5168.z = pitch + 0.5f;
+	m_lrb = (angle + 0.5235988f) / 1.0471976f;
+	m_bf = pitch + 0.5f;
 	CycleAnim[0] = GetAnim(C_POINT_LO_LEFT, 0);
 	CycleAnim[1] = GetAnim(C_POINT_LO_RIGHT, 0);
 	CycleAnim[2] = GetAnim(C_POINT_HI_LEFT, 0);
 	CycleAnim[3] = GetAnim(C_POINT_HI_RIGHT, 0);
-	CycleWeight[0] = (1.0f - field_0x5168.x) * (1.0f - field_0x5168.z);
-	CycleWeight[1] = field_0x5168.x * (1.0f - field_0x5168.z);
-	CycleWeight[2] = (1.0f - field_0x5168.x) * field_0x5168.z;
-	CycleWeight[3] = field_0x5168.x * field_0x5168.z;
+	CycleWeight[0] = (1.0f - m_lrb) * (1.0f - m_bf);
+	CycleWeight[1] = m_lrb * (1.0f - m_bf);
+	CycleWeight[2] = (1.0f - m_lrb) * m_bf;
+	CycleWeight[3] = m_lrb * m_bf;
 	bool advance = false;
 	if ((while_moving && MotionState == LH3D_CREATURE_MOTION_STATE_POINTING) ||
 	    (!while_moving && MoveState == LH3D_CREATURE_STATE_FINISH_POINTING))
@@ -3981,7 +3981,7 @@ void LH3DCreature::DoPointAction(bool while_moving)
 
 void LH3DCreature::DoCatchAction()
 {
-	field_0x5168.x = field_0x5168.y = 0.5f;
+	m_lrb = m_lrf = 0.5f;
 	if (ActionObject)
 	{
 		PhysicsObject* physics = PhysicsObject::SearchForPhysicsObject(ActionObject);
@@ -3990,7 +3990,7 @@ void LH3DCreature::DoCatchAction()
 		if (physics)
 		{
 			const LHPoint& objectPos = physics->Physics.Matrix.GetPos();
-			field_0x5168.z = (objectPos.y - lowY) / (highY - lowY);
+			m_bf = (objectPos.y - lowY) / (highY - lowY);
 			float   angle = Heading - HALF_PI_F;
 			LHPoint right((float)sin(angle), 0.0f, -(float)cos(angle));
 			float   rightX = -CatchPositions[3].x * Size2;
@@ -4001,7 +4001,7 @@ void LH3DCreature::DoCatchAction()
 				side = -side;
 			}
 			float leftX = -CatchPositions[2].x * Size2;
-			field_0x5168.x = field_0x5168.y = (side - leftX) / (rightX - leftX);
+			m_lrb = m_lrf = (side - leftX) / (rightX - leftX);
 		}
 		else
 		{
@@ -4013,34 +4013,34 @@ void LH3DCreature::DoCatchAction()
 		ObjectActionStatus = 2;
 	}
 	bool clamped = false;
-	if (field_0x5168.z < -0.2f)
+	if (m_bf < -0.2f)
 	{
 		clamped = true;
-		field_0x5168.z = -0.2f;
+		m_bf = -0.2f;
 	}
-	if (field_0x5168.z > 1.2f)
+	if (m_bf > 1.2f)
 	{
 		clamped = true;
-		field_0x5168.z = 1.2f;
+		m_bf = 1.2f;
 	}
-	if (field_0x5168.x < -0.2f)
+	if (m_lrb < -0.2f)
 	{
 		clamped = true;
-		field_0x5168.x = field_0x5168.y = -0.2f;
+		m_lrb = m_lrf = -0.2f;
 	}
-	if (field_0x5168.x > 1.2f)
+	if (m_lrb > 1.2f)
 	{
 		clamped = true;
-		field_0x5168.x = field_0x5168.y = 1.2f;
+		m_lrb = m_lrf = 1.2f;
 	}
 	CycleAnim[0] = GetAnim(C_CATCH_LO_L, 0);
 	CycleAnim[1] = GetAnim(C_CATCH_LO_R, 0);
 	CycleAnim[2] = GetAnim(C_CATCH_HI_L, 0);
 	CycleAnim[3] = GetAnim(C_CATCH_HI_R, 0);
-	CycleWeight[0] = (1.0f - field_0x5168.z) * (1.0f - field_0x5168.x);
-	CycleWeight[1] = (1.0f - field_0x5168.z) * field_0x5168.x;
-	CycleWeight[2] = field_0x5168.z * (1.0f - field_0x5168.y);
-	CycleWeight[3] = field_0x5168.z * field_0x5168.y;
+	CycleWeight[0] = (1.0f - m_bf) * (1.0f - m_lrb);
+	CycleWeight[1] = (1.0f - m_bf) * m_lrb;
+	CycleWeight[2] = m_bf * (1.0f - m_lrf);
+	CycleWeight[3] = m_bf * m_lrf;
 	if (ObjectActionStatus == 1 || ObjectActionStatus == 3)
 	{
 		CycleTime[0] = AdvanceCyclic(C_CATCH_LO_L, CycleTime[0], AnimTimeInc);
@@ -5564,9 +5564,9 @@ void LH3DCreature::DoBlendedAction()
 			}
 			else
 			{
-				field_0x5168.x = lrb;
-				field_0x5168.y = lrf;
-				field_0x5168.z = bf;
+				m_lrb = lrb;
+				m_lrf = lrf;
+				m_bf = bf;
 			}
 		}
 		else
@@ -5575,10 +5575,10 @@ void LH3DCreature::DoBlendedAction()
 			ActionObject = NULL;
 		}
 	}
-	CycleWeight[0] = (1.0f - field_0x5168.z) * (1.0f - field_0x5168.x);
-	CycleWeight[1] = (1.0f - field_0x5168.z) * field_0x5168.x;
-	CycleWeight[2] = field_0x5168.z * (1.0f - field_0x5168.y);
-	CycleWeight[3] = field_0x5168.z * field_0x5168.y;
+	CycleWeight[0] = (1.0f - m_bf) * (1.0f - m_lrb);
+	CycleWeight[1] = (1.0f - m_bf) * m_lrb;
+	CycleWeight[2] = m_bf * (1.0f - m_lrf);
+	CycleWeight[3] = m_bf * m_lrf;
 	if (ObjectActionStatus == 1 || ObjectActionStatus == 3)
 	{
 		CycleTime[0] = AdvanceCyclic(anim, CycleTime[0], AnimTimeInc);
@@ -7020,20 +7020,20 @@ uint32_t LH3DCreature::GetInteractionCheckSum()
 	{
 		fprintf(GGame::g_game->CreatureLogFile, "DestroyTime:%lu\n", DestroyTime);
 	}
-	checkSum += getint(field_0x5168.x);
+	checkSum += getint(m_lrb);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->CreatureLogFile, "m_lrb:%lu\n", getint(field_0x5168.x));
+		fprintf(GGame::g_game->CreatureLogFile, "m_lrb:%lu\n", getint(m_lrb));
 	}
-	checkSum += getint(field_0x5168.y);
+	checkSum += getint(m_lrf);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->CreatureLogFile, "m_lrf:%lu\n", getint(field_0x5168.y));
+		fprintf(GGame::g_game->CreatureLogFile, "m_lrf:%lu\n", getint(m_lrf));
 	}
-	checkSum += getint(field_0x5168.z);
+	checkSum += getint(m_bf);
 	if (GGlobal::Global.debug.LogCreatures)
 	{
-		fprintf(GGame::g_game->CreatureLogFile, "m_bf:%lu\n", getint(field_0x5168.z));
+		fprintf(GGame::g_game->CreatureLogFile, "m_bf:%lu\n", getint(m_bf));
 	}
 	checkSum += TurningCompleted;
 	if (GGlobal::Global.debug.LogCreatures)

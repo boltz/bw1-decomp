@@ -349,7 +349,9 @@ public:
 	int                     AttackHitTimes[12];
 	int                     AttackBones[12];
 	int                     AttackCutTypes[12];
-	LHPoint                 field_0x5168;
+	float                   m_lrb;
+	float                   m_lrf;
+	float                   m_bf;
 	LHMatrix*               PreviousBuffer;
 	LHMatrix*               SafeBuffer0;
 	LHMatrix*               WorkBuffer;
