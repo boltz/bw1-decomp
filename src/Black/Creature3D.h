@@ -636,9 +636,9 @@ public:
 	// BW1W120 00483ed0 BW1M119 011fc870
 	LHPoint* GetDestination();
 	// BW1W120 00483f40 BW1M119 011fc720
-	bool32_t StartMovingToObject(Object* object, float arrive_distance, float end_clearance, float max_length);
+	int StartMovingToObject(Object* object, float arrive_distance, float end_clearance, float max_length);
 	// BW1W120 00483fe0 BW1M119 011fc3a0
-	bool32_t StartMovingToPoint(const LHPoint& pos, float arrive_distance, float end_clearance, float max_length);
+	int StartMovingToPoint(const LHPoint& pos, float arrive_distance, float end_clearance, float max_length);
 	// BW1W120 00484260 BW1M119 011fc260
 	bool32_t StopMoving();
 	// BW1W120 004842b0 BW1M119 011fc210

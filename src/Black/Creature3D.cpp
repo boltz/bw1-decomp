@@ -2141,11 +2141,18 @@ LHPoint* LH3DCreature::GetDestination()
 	return &destination;
 }
 
-bool32_t LH3DCreature::StartMovingToObject(Object* object, float arrive_distance, float end_clearance, float max_length)
+enum LH3D_CREATURE_ROUTE_RESULT
+{
+	LH3D_CREATURE_ROUTE_INVALID_DESTINATION = 0,
+	LH3D_CREATURE_ROUTE_NOT_STARTED = 1,
+	LH3D_CREATURE_ROUTE_ACCEPTED = 4,
+};
+
+int LH3DCreature::StartMovingToObject(Object* object, float arrive_distance, float end_clearance, float max_length)
 {
 	if (!IsMovingOrStanding())
 	{
-		return true;
+		return LH3D_CREATURE_ROUTE_NOT_STARTED;
 	}
 	LHPoint pos;
 	GLandscape::ConvertMapCoordToLandscapePoint(object->Pos, pos);
@@ -2155,20 +2162,19 @@ bool32_t LH3DCreature::StartMovingToObject(Object* object, float arrive_distance
 	return StartMovingToPoint(pos, arrive_distance, end_clearance, max_length);
 }
 
-bool32_t LH3DCreature::StartMovingToPoint(const LHPoint& pos, float arrive_distance, float end_clearance,
-                                          float max_length)
+int LH3DCreature::StartMovingToPoint(const LHPoint& pos, float arrive_distance, float end_clearance, float max_length)
 {
 	if (!IsMovingOrStanding())
 	{
-		return 1;
+		return LH3D_CREATURE_ROUTE_NOT_STARTED;
 	}
 	if (!IsDestinationValid(&pos))
 	{
-		return 0;
+		return LH3D_CREATURE_ROUTE_INVALID_DESTINATION;
 	}
 	if (InHand)
 	{
-		return 1;
+		return LH3D_CREATURE_ROUTE_NOT_STARTED;
 	}
 	if (MoveState != LH3D_CREATURE_STATE_MOVING)
 	{
@@ -2195,7 +2201,7 @@ bool32_t LH3DCreature::StartMovingToPoint(const LHPoint& pos, float arrive_dista
 		Point2D offset = target - RpFollow->Dest;
 		if (offset.DotProduct(&offset) < 0.01f)
 		{
-			return 4;
+			return LH3D_CREATURE_ROUTE_ACCEPTED;
 		}
 		NewRoutePending = false;
 	}
@@ -2208,7 +2214,7 @@ bool32_t LH3DCreature::StartMovingToPoint(const LHPoint& pos, float arrive_dista
 	LHPoint dest = pos;
 	if (!GetAnim(C_MOVE_WALK, 0) || !GetAnim(C_MOVE_RUN, 0))
 	{
-		return 1;
+		return LH3D_CREATURE_ROUTE_NOT_STARTED;
 	}
 	Point2D destPoint(dest.x, dest.z);
 	RpFollow->SetDest(destPoint, end_clearance, arrive_distance, GetNavRadius(), max_length);
@@ -2218,7 +2224,7 @@ bool32_t LH3DCreature::StartMovingToPoint(const LHPoint& pos, float arrive_dista
 		GLandscape::ConvertLandscapePointToMapCoord(dest, creature->DestPos);
 		creature->Moving = true;
 	}
-	return 4;
+	return LH3D_CREATURE_ROUTE_ACCEPTED;
 }
 
 bool32_t LH3DCreature::StopMoving()
@@ -7422,7 +7428,9 @@ void LH3DCreature::UpdateMotion()
 						SpiralCheckForValidPoint(&position, &validPos);
 						SetPos(validPos);
 						ResetLook();
-						if (StartMovingToPoint(dest, lastParam2, lastParam3, lastParam4) != 4 && creature)
+						if (StartMovingToPoint(dest, lastParam2, lastParam3, lastParam4) !=
+						        LH3D_CREATURE_ROUTE_ACCEPTED &&
+						    creature)
 						{
 							creature->CantFindRoute();
 						}
@@ -7532,7 +7540,8 @@ void LH3DCreature::ProcessMoveStraight()
 				SpiralCheckForValidPoint(&position, &validPos);
 				SetPos(validPos);
 				ResetLook();
-				if (StartMovingToPoint(dest, lastParam2, lastParam3, lastParam4) != 4 && creature)
+				if (StartMovingToPoint(dest, lastParam2, lastParam3, lastParam4) != LH3D_CREATURE_ROUTE_ACCEPTED &&
+				    creature)
 				{
 					creature->CantFindRoute();
 				}
