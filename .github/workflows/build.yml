@@ -61,6 +61,41 @@ jobs:
         python configure.py --version ${{ matrix.version }}
         ninja all_source build/${{ matrix.version }}/ok
 
+    - name: Identify changed file offsets on failure
+      if: failure()
+      env:
+        VERSION: ${{ matrix.version }}
+      run: |
+        python - <<'PY'
+        from pathlib import Path
+        import os, hashlib, pefile, re
+        p=os.environ['VERSION']
+        d=Path('build',p)
+        a=pefile.PE(Path('config',p,'build.sha1').read_text().splitlines()[0].split()[1],fast_load=True)
+        b=pefile.PE(str(d/('runblack.exe' if (d/'runblack.exe').exists() else 'runblack-linked.exe')),fast_load=True)
+        for l in (d/'runblack-linked.map').read_text(errors='replace').splitlines():
+         if 'generatecreaturehtml' in l.lower():print('MAPTU',l[:180])
+        for sec in a.sections:
+         s=sec.VirtualAddress
+         x=sec.get_data()
+         y=b.get_data(s,len(x))
+         ends=[]
+         for i,(aa,bb) in enumerate(zip(x,y)):
+          if aa==bb:continue
+          if ends and i<=ends[-1][1]+5: ends[-1][1]=i
+          else:ends.append([i,i])
+         if not ends:continue
+         print('DIFFSECTION',sec.Name,len(ends))
+         count=0
+         for i,j in ends:
+          va=s+a.OPTIONAL_HEADER.ImageBase+i
+          if p=='BW1W130' and not (0x57a9e0<=va<0x57bb10 or 0xc6fa90<=va<0xc6fc00 or 0x9050c0<=va<0x905150 or 0xa469a0<=va<0xa46a00):continue
+          print('VADIFF',hex(va),j-i+1,x[i:min(i+8,j+1)].hex(),y[i:min(i+8,j+1)].hex())
+          count+=1
+          if count>=80: break
+        PY
+        timeout 75 ninja build/${{ matrix.version }}/report.json
+
     # Merge queue entries skip the progress report: it dominates the run time,
     # and the pull request and the post-merge push to main produce one anyway.
     - name: Progress report
@@ -69,7 +104,7 @@ jobs:
 
     # Upload progress report
     - name: Upload report
-      if: github.event_name != 'merge_group'
+      if: '!cancelled() && github.event_name != ''merge_group'''
       uses: actions/upload-artifact@v4
       with:
         name: ${{ matrix.version }}_report
