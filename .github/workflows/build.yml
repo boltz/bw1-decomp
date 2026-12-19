@@ -73,8 +73,19 @@ jobs:
         d=Path('build',p)
         a=pefile.PE(Path('config',p,'build.sha1').read_text().splitlines()[0].split()[1],fast_load=True)
         b=pefile.PE(str(d/('runblack.exe' if (d/'runblack.exe').exists() else 'runblack-linked.exe')),fast_load=True)
-        for l in (d/'runblack-linked.map').read_text(errors='replace').splitlines():
-         if 'generatecreaturehtml' in l.lower():print('MAPTU',l[:180])
+        for path in d.glob('*.map'):
+         for l in path.read_text(errors='replace').splitlines():
+          if 'generatecreaturehtml' in l.lower():print('MAPTU',l[:180])
+        splits=Path('config',p,'splits.txt').read_text().split('Black/GenerateCreatureHTML.cpp:')[1].split('\n\n')[0]
+        bounds=[(int(lo,16),int(hi,16)) for lo,hi in re.findall(r'start:(0x\w+) end:(0x\w+)',splits)]
+        for lo,hi in bounds:
+         if lo==bounds[-1][0]:continue
+         rva=lo-a.OPTIONAL_HEADER.ImageBase
+         x=a.get_data(rva,hi-lo)
+         y=b.get_data(rva,hi-lo)
+         print('TURANGE',hex(lo),len(x),len(y))
+         for off in range(0,len(x),16):
+          if x[off:off+16]!=y[off:off+16]:print('TUCHANGE',hex(lo+off),x[off:off+16].hex(),y[off:off+16].hex())
         for sec in a.sections:
          s=sec.VirtualAddress
          x=sec.get_data()
