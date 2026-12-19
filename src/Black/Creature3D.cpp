@@ -145,11 +145,11 @@ void LH3DCreature::FollowerCallbackObjectEncountered(int creature, int object)
 	}
 }
 
-void LH3DCreature::FollowerCallbackPrepareAnims(int creature, float param_2, float node_length)
+void LH3DCreature::FollowerCallbackPrepareAnims(int creature, float unused, float node_length)
 {
 	if (creature)
 	{
-		((Creature*)creature)->GetCreature3D()->PrepareAnims(param_2, node_length);
+		((Creature*)creature)->GetCreature3D()->PrepareAnims(unused, node_length);
 	}
 }
 
@@ -187,7 +187,7 @@ float LH3DCreature::GetStopDist()
 	return 0.0f;
 }
 
-void LH3DCreature::PrepareAnims(float param_1, float node_length)
+void LH3DCreature::PrepareAnims(float, float node_length)
 {
 	switch (MotionState)
 	{
@@ -749,13 +749,13 @@ void LH3DCreature::GetKissPosition(float fraction, LHPoint* result)
 	result->Mul(Size2);
 }
 
-void LH3DCreature::GetPickUpFromHandPosition(LHPoint* result, bool param_2, float heading)
+void LH3DCreature::GetPickUpFromHandPosition(LHPoint* result, bool keep_unmirrored_offset, float heading)
 {
 	ValidatePickUpFromHandPosition();
 	LHMatrix rotation;
 	rotation.SetRotationY(heading);
 	result->Set(PickUpFromHandPosition);
-	if (!param_2)
+	if (!keep_unmirrored_offset)
 	{
 		result->x = -result->x;
 	}
@@ -1047,7 +1047,7 @@ bool32_t LH3DCreature::StartTurningAction(float heading)
 	return false;
 }
 
-float LH3DCreature::GetApproximateThrowTime(float param_1)
+float LH3DCreature::GetApproximateThrowTime(float)
 {
 	return 0.0f;
 }
@@ -2059,7 +2059,7 @@ void LH3DCreature::SpiralCheckForValidPoint(LHPoint* pos, LHPoint* result)
 	}
 }
 
-bool32_t LH3DCreature::AlwaysTrue(long param_1)
+bool32_t LH3DCreature::AlwaysTrue(long)
 {
 	return true;
 }
@@ -5013,7 +5013,7 @@ void LH3DCreature::AddFightIntersection(LHPoint& position, LHPoint& local_positi
 	}
 }
 
-void LH3DCreature::DoNothing(long param_1) {}
+void LH3DCreature::DoNothing(long) {}
 
 void LH3DCreature::ValidateFightEvent(unsigned long time)
 {

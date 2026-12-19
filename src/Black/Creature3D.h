@@ -499,7 +499,7 @@ public:
 	// BW1W120 0047f210 BW1M119 012036f0
 	static void FollowerCallbackObjectEncountered(int creature, int object);
 	// BW1W120 0047f260 BW1M119 01203660
-	static void FollowerCallbackPrepareAnims(int creature, float param_2, float node_length);
+	static void FollowerCallbackPrepareAnims(int creature, float unused, float node_length);
 	// BW1W120 0047f280 BW1M119 012035e0
 	static float FollowerCallbackGetStopDist(int creature);
 	// BW1W120 00483850 BW1M119 011fd140
@@ -528,7 +528,7 @@ public:
 	// BW1W120 0047f2a0 BW1M119 01203520
 	float GetStopDist();
 	// BW1W120 0047f300 BW1M119 012033f0
-	void PrepareAnims(float param_1, float node_length);
+	void PrepareAnims(float, float node_length);
 	// BW1W120 0047f8a0 BW1M119 012029d0
 	float GetDamageFraction();
 	// BW1W120 0047f8d0 BW1M119 012027f0
@@ -560,7 +560,7 @@ public:
 	// BW1W120 00480750 BW1M119 01201600
 	void GetKissPosition(float fraction, LHPoint* result);
 	// BW1W120 00480810 BW1M119 01201430
-	void GetPickUpFromHandPosition(LHPoint* result, bool param_2, float heading);
+	void GetPickUpFromHandPosition(LHPoint* result, bool keep_unmirrored_offset, float heading);
 	// BW1W120 00480900 BW1M119 012012d0
 	bool32_t CanKissCreature(LH3DCreature* other);
 	// BW1W120 00480a10 BW1M119 01201220
@@ -592,7 +592,7 @@ public:
 	// BW1W120 00481160 BW1M119 01200540
 	bool32_t StartTurningAction(float heading);
 	// BW1W120 00481190 BW1M119 012004f0
-	float GetApproximateThrowTime(float param_1);
+	float GetApproximateThrowTime(float);
 	// BW1W120 004811a0 BW1M119 012002e0
 	bool32_t ThrowAtPointGivenTime(LHPoint& pos, float time);
 	// BW1W120 00481390 BW1M119 01200280
@@ -889,7 +889,7 @@ public:
 	// BW1W120 00483870
 	static bool32_t IsDestinationValidForCreature(const LHPoint* pos);
 	// BW1W120 00483aa0
-	bool32_t AlwaysTrue(long param_1);
+	bool32_t AlwaysTrue(long);
 	// BW1W120 004846c0
 	void SetAutoFightAttackStrength(float value);
 	// BW1W120 004846d0
@@ -909,7 +909,7 @@ public:
 	// BW1W120 0048a370
 	bool ReturnTrue();
 	// BW1W120 0048a520
-	void DoNothing(long param_1);
+	void DoNothing(long);
 	// BW1W120 0048a530
 	void ValidateFightEvent(unsigned long time);
 	// BW1W120 0048a570
