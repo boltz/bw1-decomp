@@ -8,7 +8,6 @@
 #include <Lionhead/LHLib/ver5.0/LHReturn.h>     /* For enum LH_RETURN */
 
 #define CREATURE_INET_FILE_HEADER_SIZE    0x24
-#define CREATURE_INET_FILE_VERSION        1
 #define CREATURE_INET_FILE_SALT_RANGE     0x8000
 #define CREATURE_INET_FILE_BUFFER_PADDING 10
 #define CRYPT_BLOCK_SIZE                  8
@@ -60,6 +59,9 @@ static_assert(sizeof(CreatureInetFileEntry) == 0xac, "CreatureInetFileEntry size
 class CreatureInetFile
 {
 public:
+	// BW1W120 009000f0
+	static const uint32_t CurrentVersion;
+
 	char                   Signature[6];
 	uint16_t               Version;
 	char                   field_0x8[16];
