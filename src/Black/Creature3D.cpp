@@ -1869,8 +1869,7 @@ void LH3DCreature::PlayASoundEffect(long param_1, long param_2, bool param_3)
 		sound[2] = field_0x4830;
 		sound[3] = GSoundMap::GetSurfaceType(coords);
 		sound[4] = param_1;
-		LH_AudioBank* bank =
-			param_3 ? GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_CREATURE_GENERIC] : SoundBank;
+		LH_AudioBank* bank = param_3 ? GGlobal::Global.audio->GetBank(AUDIO_SFX_BANK_TYPE_CREATURE_GENERIC) : SoundBank;
 		if (param_3 || GGame::g_game->script->PlayCreatureSounds ||
 		    creature == GGame::g_game->MyPlayer()->GetCreature())
 		{
@@ -1913,10 +1912,11 @@ void LH3DCreature::PlayASoundEffect(long param_1, long param_2, bool param_3)
 		if (param_1 >= 3 && param_1 <= 5)
 		{
 			LHMatrix* matrices = TransformedMatrices;
-			LHMatrix* matrix = &matrices[RightFoot];
+			LHMatrix* right = &matrices[RightFoot];
 			LHMatrix* mirror = &matrices[GetMirrorBone(RightFoot)];
+			LHMatrix* matrix = right;
 			bool32_t  left = false;
-			if (mirror->_42 < matrix->_42)
+			if (mirror->_42 < right->_42)
 			{
 				left = true;
 				matrix = mirror;
