@@ -411,10 +411,7 @@ inline void BlackPCHCodeAfterObject(LHPoint* points)
 	BLACK_PCH_REPEAT_64(BLACK_PCH_REPEAT_64(points->x += points[1].y * points->z;))
 }
 
-inline void BlackPCHPointArray()
-{
-	new LHPoint[2];
-}
+#include <Lionhead/LHMultiplayer/ver4.0/LHMPServerStartInfo.h>
 #endif
 
 #include <Lionhead/LH3DLib/development/LH3DObjectInline.h>

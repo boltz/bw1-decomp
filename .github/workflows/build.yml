@@ -51,26 +51,32 @@ jobs:
       fail-fast: false
       matrix:
         version: [BW1W100]
+        revision: [candidate, control]
 
     steps:
     # Checkout the repository
     - name: Checkout
       uses: actions/checkout@v4
       with:
-        ref: ${{ github.event.pull_request.head.sha }}
-        fetch-depth: 3
+        ref: ${{ matrix.revision == 'candidate' && github.event.pull_request.head.sha || github.event.pull_request.base.sha }}
+        fetch-depth: 4
         persist-credentials: false
 
     - name: Verify diagnostic revisions
       env:
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        REVISION: ${{ matrix.revision }}
       run: |
         git config --global --add safe.directory "$GITHUB_WORKSPACE"
-        test "$(git rev-parse HEAD)" = "$HEAD_SHA"
-        test "$(git rev-parse HEAD^)" = "$BASE_SHA"
-        test "$(git rev-parse HEAD^^)" = c0bfdfc360669d3ffb6517666a2086011c9c2381
-        git diff --name-only "$BASE_SHA" "$HEAD_SHA"
+        test "$(git rev-parse "$BASE_SHA^")" = c0bfdfc360669d3ffb6517666a2086011c9c2381
+        if [ "$REVISION" = candidate ]; then
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git merge-base --is-ancestor "$BASE_SHA" HEAD
+          git diff --name-only "$BASE_SHA" "$HEAD_SHA"
+        else
+          test "$(git rev-parse HEAD)" = "$BASE_SHA"
+        fi
 
     # Copy the original files to the workspace
     - name: Prepare
@@ -87,19 +93,25 @@ jobs:
         test "$(wc -c < libc.lib)" -eq 886594
         test "$(wc -c < OLDNAMES.LIB)" -eq 65372
 
-    # Build the project, link and verify the artifact hashes against
-    # config/<version>/build.sha1. Static libs ship in the build container
-    # under orig/libs (copied above via /orig), where configure.py reads them
-    # verbatim.
-    - name: Build
+    - name: Compile all source
+      id: compile
       run: |
         python configure.py --map --version ${{ matrix.version }}
-        ninja all_source build/${{ matrix.version }}/ok
+        ninja all_source build/tools/objdiff-cli
 
+    # Use the configured objdiff command independently of the release target,
+    # which can reject the candidate after compilation has succeeded.
     - name: Progress report
-      run: timeout 120 ninja progress build/${{ matrix.version }}/report.json
+      id: report
+      run: |
+        ninja -t commands -s build/${{ matrix.version }}/report.json | sh -e
+
+    - name: Link and verify release hashes
+      if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+      run: ninja build/${{ matrix.version }}/ok
 
     - name: Compare with pinned upstream BW1W100 report
+      if: ${{ !cancelled() && steps.report.outcome == 'success' }}
       run: |
         if echo 'a69b18749b9d1c4bb5a52fc064ea25b7d53c7231f86bd29f249d076c3de000d6  build/BW1W100/report.json' | sha256sum -c -; then
           echo 'BW1W100 report is byte-identical to upstream run 50445167071.' >> "$GITHUB_STEP_SUMMARY"
@@ -112,14 +124,15 @@ jobs:
       if: ${{ !cancelled() }}
       uses: actions/upload-artifact@v4
       with:
-        name: ${{ matrix.version }}_maps
+        name: ${{ matrix.version }}_${{ matrix.revision }}_maps
         path: build/${{ matrix.version }}/**/*.map
         if-no-files-found: error
 
     # Upload progress report
     - name: Upload report
+      if: ${{ !cancelled() && steps.report.outcome == 'success' }}
       uses: actions/upload-artifact@v4
       with:
-        name: ${{ matrix.version }}_report
+        name: ${{ matrix.version }}_${{ matrix.revision }}_report
         path: build/${{ matrix.version }}/report.json
         if-no-files-found: error
