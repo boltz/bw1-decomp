@@ -153,6 +153,17 @@ void LH3DCreature::FollowerCallbackPrepareAnims(int creature, float param_2, flo
 	}
 }
 
+enum LH3D_CREATURE_MOTION_STATE
+{
+	LH3D_CREATURE_MOTION_STATE_STANDING_STILL,
+	LH3D_CREATURE_MOTION_STATE_CONFUSED,
+	LH3D_CREATURE_MOTION_STATE_LOOKING,
+	LH3D_CREATURE_MOTION_STATE_POINTING,
+	LH3D_CREATURE_MOTION_STATE_TURNING,
+	LH3D_CREATURE_MOTION_STATE_START_STEP,
+	LH3D_CREATURE_MOTION_STATE_STRAIGHT,
+};
+
 float LH3DCreature::FollowerCallbackGetStopDist(int creature)
 {
 	if (creature)
@@ -164,11 +175,11 @@ float LH3DCreature::FollowerCallbackGetStopDist(int creature)
 
 float LH3DCreature::GetStopDist()
 {
-	if (field_0x5190 == 4)
+	if (MotionState == LH3D_CREATURE_MOTION_STATE_TURNING)
 	{
 		return 0.05f;
 	}
-	if (field_0x5190 == 5)
+	if (MotionState == LH3D_CREATURE_MOTION_STATE_START_STEP)
 	{
 		LHPoint* offset = (LHPoint*)((uint8_t*)TurnAnim + 0x10);
 		return Size2 * offset->GetNorme() - RpFollow->DistanceAlongNode;
@@ -178,17 +189,17 @@ float LH3DCreature::GetStopDist()
 
 void LH3DCreature::PrepareAnims(float param_1, float node_length)
 {
-	switch (field_0x5190)
+	switch (MotionState)
 	{
-	case 0: {
+	case LH3D_CREATURE_MOTION_STATE_STANDING_STILL: {
 		float   heading = RpFollow->Heading;
 		LHPoint dest(sin(heading) * node_length, 0.0f, -cos(heading) * node_length);
 		dest.Add(position);
-		field_0x5190 = GetStartState(position, dest);
+		MotionState = GetStartState(position, dest);
 		break;
 	}
-	case 2:
-		field_0x5190 = 3;
+	case LH3D_CREATURE_MOTION_STATE_LOOKING:
+		MotionState = LH3D_CREATURE_MOTION_STATE_POINTING;
 		break;
 	}
 }
@@ -329,7 +340,8 @@ void LH3DCreature::ApplyForce(LHPoint& pos, LHPoint& impact_force)
 	{
 		return;
 	}
-	if (MoveState == LH3D_CREATURE_STATE_MOVING && (field_0x5190 == 4 || field_0x5190 == 5))
+	if (MoveState == LH3D_CREATURE_STATE_MOVING &&
+	    (MotionState == LH3D_CREATURE_MOTION_STATE_TURNING || MotionState == LH3D_CREATURE_MOTION_STATE_START_STEP))
 	{
 		return;
 	}
@@ -428,7 +440,7 @@ void LH3DCreature::Init(LHPoint& pos, void* owner)
 	SafeBuffer0 = NULL;
 	WorkBuffer = NULL;
 	SafeBuffer1 = NULL;
-	field_0x5190 = 0;
+	MotionState = LH3D_CREATURE_MOTION_STATE_STANDING_STILL;
 	ReverseAnim = 0;
 	UseLeftHand = false;
 	field_0x5234 = 0;
@@ -1767,7 +1779,7 @@ void LH3DCreature::UpdateLook()
 
 bool32_t LH3DCreature::IsStandingStill()
 {
-	return MoveState == LH3D_CREATURE_STATE_MOVING && field_0x5190 == 0;
+	return MoveState == LH3D_CREATURE_STATE_MOVING && MotionState == LH3D_CREATURE_MOTION_STATE_STANDING_STILL;
 }
 
 void LH3DCreature::UpdateRPLookPoint()
@@ -1810,7 +1822,7 @@ void LH3DCreature::ResetLook()
 	CurrentFacialAction = 0;
 	RequestedFacialAction = 0;
 	FacialAnimTime = 0;
-	field_0x5190 = 0;
+	MotionState = LH3D_CREATURE_MOTION_STATE_STANDING_STILL;
 	CycleTime[0] = 0;
 	NumSoundEffects = 0;
 	NewRoutePending = false;
@@ -1925,7 +1937,7 @@ bool32_t LH3DCreature::CanUpdateLook()
 	switch (MoveState)
 	{
 	case LH3D_CREATURE_STATE_MOVING:
-		return field_0x5190 != 5;
+		return MotionState != LH3D_CREATURE_MOTION_STATE_START_STEP;
 	case LH3D_CREATURE_STATE_STANDING:
 	case LH3D_CREATURE_STATE_CATCH_MAIN:
 	case LH3D_CREATURE_STATE_CATCH_STEP:
@@ -2067,7 +2079,7 @@ long LH3DCreature::GetStartState(LHPoint& pos, LHPoint& dest)
 		    !(anim2 = GetAnim(C_MOVE_L_STEP_180, 0)))
 		{
 			InitialiseTurning(RequiredHeading);
-			return 4;
+			return LH3D_CREATURE_MOTION_STATE_TURNING;
 		}
 		anim0->Distance = anim0->Movement.GetNorme();
 		anim1->Distance = anim1->Movement.GetNorme();
@@ -2080,7 +2092,7 @@ long LH3DCreature::GetStartState(LHPoint& pos, LHPoint& dest)
 		    !(anim2 = GetAnim(C_MOVE_R_STEP_180, 0)))
 		{
 			InitialiseTurning(RequiredHeading);
-			return 4;
+			return LH3D_CREATURE_MOTION_STATE_TURNING;
 		}
 		anim0->Distance = anim0->Movement.GetNorme();
 		anim1->Distance = anim1->Movement.GetNorme();
@@ -2093,10 +2105,10 @@ long LH3DCreature::GetStartState(LHPoint& pos, LHPoint& dest)
 		if ((float)fabs(angle_correct(RequiredHeading - Heading)) < 0.2617994f)
 		{
 			CycleTime[0] = CycleTime[1] = 0;
-			return 6;
+			return LH3D_CREATURE_MOTION_STATE_STRAIGHT;
 		}
 		InitialiseTurning(RequiredHeading);
-		return 4;
+		return LH3D_CREATURE_MOTION_STATE_TURNING;
 	}
 	CFrame* frame = GetAnim(C_MOVE_STAND, 0)->frames[0];
 	CycleTime[0] = 0;
@@ -2119,7 +2131,7 @@ long LH3DCreature::GetStartState(LHPoint& pos, LHPoint& dest)
 	LHPoint direction(sin(angle2), 0.0f, -cos(angle2));
 	LHPoint step = TurnAnim->Movement * scale;
 	TurnAnim->Duration = (long)(1000.0f * (Size2 * step.DotProduct(direction) / WalkSpeed * frames));
-	return 5;
+	return LH3D_CREATURE_MOTION_STATE_START_STEP;
 }
 
 LHPoint* LH3DCreature::GetDestination()
@@ -2168,7 +2180,7 @@ bool32_t LH3DCreature::StartMovingToPoint(const LHPoint& pos, float arrive_dista
 		}
 		Point2D currentPos(position.x, position.z);
 		RpFollow->SetPos(currentPos, GetNavRadius());
-		field_0x5190 = 0;
+		MotionState = LH3D_CREATURE_MOTION_STATE_STANDING_STILL;
 		IdleActionTimer = LH3D_CREATURE_IDLE_ACTION_TIME;
 		IdleActionDone = false;
 		RPLookPointTimer = 0;
@@ -2488,7 +2500,7 @@ bool32_t LH3DCreature::PointAt(LHPoint* pos, bool while_moving)
 	}
 	if (while_moving)
 	{
-		field_0x5190 = 2;
+		MotionState = LH3D_CREATURE_MOTION_STATE_LOOKING;
 		CycleTime[0] = 0;
 	}
 	else
@@ -2577,7 +2589,7 @@ bool32_t LH3DCreature::StartDeathAction(long action, int reverse_anim)
 	}
 	Point2D pos(position.x, position.z);
 	RpFollow->SetPos(pos, GetNavRadius());
-	field_0x5190 = 0;
+	MotionState = LH3D_CREATURE_MOTION_STATE_STANDING_STILL;
 	if (TurnAnim)
 	{
 		delete TurnAnim;
@@ -3943,7 +3955,8 @@ void LH3DCreature::DoPointAction(bool while_moving)
 	CycleWeight[2] = (1.0f - field_0x5168.x) * field_0x5168.z;
 	CycleWeight[3] = field_0x5168.x * field_0x5168.z;
 	bool advance = false;
-	if ((while_moving && field_0x5190 == 3) || (!while_moving && MoveState == LH3D_CREATURE_STATE_FINISH_POINTING))
+	if ((while_moving && MotionState == LH3D_CREATURE_MOTION_STATE_POINTING) ||
+	    (!while_moving && MoveState == LH3D_CREATURE_STATE_FINISH_POINTING))
 	{
 		advance = true;
 	}
@@ -5984,7 +5997,7 @@ void LH3DCreature::DoMovingAction()
 		if (RpFollow->FollowState == RPFOLLOW_STATE_TRAPPED)
 		{
 			MoveState = LH3D_CREATURE_STATE_STANDING;
-			field_0x5190 = 0;
+			MotionState = LH3D_CREATURE_MOTION_STATE_STANDING_STILL;
 			StateSet(LH3D_CREATURE_STATE_STANDING);
 			DoAppropriateAction();
 			Point2D pos(position.x, position.z);
@@ -6027,21 +6040,21 @@ void LH3DCreature::DoMovingAction()
 	}
 	if (RpFollow->FollowState == RPFOLLOW_STATE_STOPPED)
 	{
-		switch (field_0x5190)
+		switch (MotionState)
 		{
-		case 2:
-			field_0x5190 = 3;
+		case LH3D_CREATURE_MOTION_STATE_LOOKING:
+			MotionState = LH3D_CREATURE_MOTION_STATE_POINTING;
 			break;
-		case 5:
+		case LH3D_CREATURE_MOTION_STATE_START_STEP:
 			Heading = RpFollow->Heading;
-			field_0x5190 = 0;
+			MotionState = LH3D_CREATURE_MOTION_STATE_STANDING_STILL;
 			StateSet(LH3D_CREATURE_STATE_STANDING);
 			DoAppropriateAction();
 			break;
-		case 0:
-		case 6:
+		case LH3D_CREATURE_MOTION_STATE_STANDING_STILL:
+		case LH3D_CREATURE_MOTION_STATE_STRAIGHT:
 		case 7:
-			field_0x5190 = 0;
+			MotionState = LH3D_CREATURE_MOTION_STATE_STANDING_STILL;
 			StateSet(LH3D_CREATURE_STATE_STANDING);
 			DoAppropriateAction();
 			break;
@@ -7223,9 +7236,9 @@ void Creature::SetInCreatureHand(Creature* creature)
 
 void LH3DCreature::UpdateMotion()
 {
-	switch (field_0x5190)
+	switch (MotionState)
 	{
-	case 0:
+	case LH3D_CREATURE_MOTION_STATE_STANDING_STILL:
 		if (RpFollow->FollowState == RPFOLLOW_STATE_MOVING || RpFollow->FollowState == RPFOLLOW_STATE_REPLANNING)
 		{
 			float length = RpFollow->CurrentNode->GetLength(RpFollow->AvoidArray);
@@ -7236,7 +7249,7 @@ void LH3DCreature::UpdateMotion()
 			float   heading = RpFollow->Heading;
 			LHPoint dest((float)sin(heading) * length, 0.0f, -(float)cos(heading) * length);
 			dest.Add(position);
-			field_0x5190 = GetStartState(position, dest);
+			MotionState = GetStartState(position, dest);
 		}
 		else
 		{
@@ -7261,79 +7274,79 @@ void LH3DCreature::UpdateMotion()
 					{
 						ReverseAnim = GAME_RAND(8943, 2);
 						CycleTime[0] = 0;
-						field_0x5190 = 1;
+						MotionState = LH3D_CREATURE_MOTION_STATE_CONFUSED;
 					}
 					break;
 				}
 			}
 		}
 		break;
-	case 1:
+	case LH3D_CREATURE_MOTION_STATE_CONFUSED:
 		CycleAnim[0] = GetAnim(C_INDIVIDUAL_CONFUSED, 0);
 		if (CycleTime[0] + AnimTimeInc >= (long)CycleAnim[0]->Duration)
 		{
 			AdvanceSimple(C_INDIVIDUAL_CONFUSED, CycleTime[0], AnimTimeInc);
-			field_0x5190 = 0;
+			MotionState = LH3D_CREATURE_MOTION_STATE_STANDING_STILL;
 			IdleActionTimer = LH3D_CREATURE_IDLE_ACTION_TIME;
 		}
 		break;
-	case 2:
+	case LH3D_CREATURE_MOTION_STATE_LOOKING:
 		IdleActionTimer -= AnimTimeInc;
 		if (IdleActionTimer < 0)
 		{
-			field_0x5190 = 3;
+			MotionState = LH3D_CREATURE_MOTION_STATE_POINTING;
 		}
 		break;
-	case 3:
+	case LH3D_CREATURE_MOTION_STATE_POINTING:
 		if (TurningCompleted)
 		{
 			CycleAnim[0] = GetAnim(C_POINT_HI_LEFT, 0);
 			if (CycleTime[0] + AnimTimeInc >= (long)CycleAnim[0]->Duration)
 			{
 				AdvanceSimple(C_POINT_HI_LEFT, CycleTime[0], AnimTimeInc);
-				field_0x5190 = 0;
+				MotionState = LH3D_CREATURE_MOTION_STATE_STANDING_STILL;
 				IdleActionTimer = LH3D_CREATURE_IDLE_ACTION_TIME;
 				RPLookPointTimer = 0;
 			}
 		}
 		break;
 	}
-	switch (field_0x5190)
+	switch (MotionState)
 	{
-	case 0:
+	case LH3D_CREATURE_MOTION_STATE_STANDING_STILL:
 		DoStandingAction();
 		break;
-	case 1:
+	case LH3D_CREATURE_MOTION_STATE_CONFUSED:
 		CycleAnim[0] = GetAnim(C_INDIVIDUAL_CONFUSED, 0);
 		CycleTime[0] = AdvanceCyclic(C_INDIVIDUAL_CONFUSED, CycleTime[0], AnimTimeInc);
 		CycleWeight[0] = 1.0f;
 		break;
-	case 2:
+	case LH3D_CREATURE_MOTION_STATE_LOOKING:
 		UpdateRPLookPoint();
 		UpdatePointPoint(&RPLookPoint);
 		DoPointAction(true);
 		break;
-	case 3:
+	case LH3D_CREATURE_MOTION_STATE_POINTING:
 		DoPointAction(true);
 		break;
-	case 4:
+	case LH3D_CREATURE_MOTION_STATE_TURNING:
 		if (DoTheTurningBusiness())
 		{
 			Heading = RequiredHeading;
 			if (RpFollow->CurrentPlan != NULL && RpFollow->CurrentPlan->CurrentRoute != NULL)
 			{
-				field_0x5190 = 6;
+				MotionState = LH3D_CREATURE_MOTION_STATE_STRAIGHT;
 				CycleTime[1] = 0;
 				CycleTime[0] = 0;
 				ProcessMoveStraight();
 			}
 			else
 			{
-				field_0x5190 = 0;
+				MotionState = LH3D_CREATURE_MOTION_STATE_STANDING_STILL;
 			}
 		}
 		break;
-	case 5:
+	case LH3D_CREATURE_MOTION_STATE_START_STEP:
 		if ((float)fabs(angle_correct(RequiredHeading - RpFollow->Heading)) > 0.5235988f)
 		{
 			RpFollow->Speed = 0.0f;
@@ -7354,7 +7367,7 @@ void LH3DCreature::UpdateMotion()
 			delete TurnAnim;
 			TurnAnim = NULL;
 			DoStandingAction();
-			field_0x5190 = GetStartState(position, dest);
+			MotionState = GetStartState(position, dest);
 		}
 		else
 		{
@@ -7376,10 +7389,10 @@ void LH3DCreature::UpdateMotion()
 					CycleTime[1] = (long)((fraction - 0.5f) * (long)CycleAnim[1]->Duration);
 				}
 				CurrentSpeed = WalkSpeed;
-				field_0x5190 = 6;
+				MotionState = LH3D_CREATURE_MOTION_STATE_STRAIGHT;
 				delete TurnAnim;
 				TurnAnim = NULL;
-				field_0x5190 = 6;
+				MotionState = LH3D_CREATURE_MOTION_STATE_STRAIGHT;
 				ProcessMoveStraight();
 			}
 			else
@@ -7423,12 +7436,12 @@ void LH3DCreature::UpdateMotion()
 				else
 				{
 					Heading = RequiredHeading;
-					field_0x5190 = 0;
+					MotionState = LH3D_CREATURE_MOTION_STATE_STANDING_STILL;
 				}
 			}
 		}
 		break;
-	case 6:
+	case LH3D_CREATURE_MOTION_STATE_STRAIGHT:
 		ProcessMoveStraight();
 		break;
 	}
@@ -7441,7 +7454,7 @@ void LH3DCreature::ProcessMoveStraight()
 	case RPFOLLOW_STATE_UNPLACED:
 	case RPFOLLOW_STATE_STOPPED:
 	case RPFOLLOW_STATE_PLANNING:
-		field_0x5190 = 0;
+		MotionState = LH3D_CREATURE_MOTION_STATE_STANDING_STILL;
 		DoStandingAction();
 		break;
 	case RPFOLLOW_STATE_MOVING:
@@ -7507,7 +7520,7 @@ void LH3DCreature::ProcessMoveStraight()
 				LHPoint dest((float)sin(heading) * length, 0.0f, -(float)cos(heading) * length);
 				dest.Add(position);
 				DoStandingAction();
-				field_0x5190 = GetStartState(position, dest);
+				MotionState = GetStartState(position, dest);
 			}
 			if (!IsDestinationValidForCreature(&position))
 			{
