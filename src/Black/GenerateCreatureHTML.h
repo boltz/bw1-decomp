@@ -2,6 +2,7 @@
 #define BW1_DECOMP_GENERATE_CREATURE_HTML_INCLUDED_H
 
 #include <assert.h> /* For static_assert */
+#include <stddef.h>
 #include <stdint.h> /* For uint16_t */
 
 #include <Lionhead/LHLib/ver5.0/LHLinkedList.h> /* For class LHLinkedList */
@@ -97,6 +98,11 @@ public:
 	// BW1W120 00577da0 BW1M119 null
 	char Unpack(char* type, char* directory);
 };
+static_assert(offsetof(CreatureInetFile, Version) == 0x06, "CreatureInetFile Version offset is incorrect");
+static_assert(offsetof(CreatureInetFile, Salt) == 0x18, "CreatureInetFile Salt offset is incorrect");
+static_assert(offsetof(CreatureInetFile, SaltHigh) == 0x19, "CreatureInetFile SaltHigh offset is incorrect");
+static_assert(offsetof(CreatureInetFile, Last) == CREATURE_INET_FILE_HEADER_SIZE,
+              "CreatureInetFile Last offset is incorrect");
 static_assert(sizeof(CreatureInetFile) == 0x34, "CreatureInetFile size is incorrect");
 
 #endif /* BW1_DECOMP_GENERATE_CREATURE_HTML_INCLUDED_H */
