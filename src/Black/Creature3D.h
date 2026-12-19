@@ -382,7 +382,7 @@ public:
 	int                     DanceAnimSpeeds[7];
 	int                     field_0x5214;
 	bool32_t                SafeBufferLocked;
-	int                     field_0x521c;
+	int                     TurnSide;
 	CAnim*                  TurnAnim;
 	float                   Radius2D;
 	float                   BodyRadius;

@@ -2064,6 +2064,12 @@ bool32_t LH3DCreature::AlwaysTrue(long)
 	return true;
 }
 
+enum LH3D_CREATURE_TURN_SIDE
+{
+	LH3D_CREATURE_TURN_SIDE_LEFT = 1,
+	LH3D_CREATURE_TURN_SIDE_RIGHT = 2,
+};
+
 long LH3DCreature::GetStartState(LHPoint& pos, LHPoint& dest)
 {
 	LHPoint delta(dest.x - pos.x, 0.0f, dest.z - pos.z);
@@ -2084,7 +2090,7 @@ long LH3DCreature::GetStartState(LHPoint& pos, LHPoint& dest)
 		anim0->Distance = anim0->Movement.GetNorme();
 		anim1->Distance = anim1->Movement.GetNorme();
 		anim2->Distance = anim2->Movement.GetNorme();
-		field_0x521c = 1;
+		TurnSide = LH3D_CREATURE_TURN_SIDE_LEFT;
 	}
 	else
 	{
@@ -2097,7 +2103,7 @@ long LH3DCreature::GetStartState(LHPoint& pos, LHPoint& dest)
 		anim0->Distance = anim0->Movement.GetNorme();
 		anim1->Distance = anim1->Movement.GetNorme();
 		anim2->Distance = anim2->Movement.GetNorme();
-		field_0x521c = 2;
+		TurnSide = LH3D_CREATURE_TURN_SIDE_RIGHT;
 	}
 	float distance = sqrt(delta.x * delta.x + delta.z * delta.z + delta.y * delta.y) / Size2;
 	if (distance <= anim0->Distance || distance <= anim1->Distance || distance <= anim2->Distance)
@@ -5397,7 +5403,7 @@ bool32_t LH3DCreature::InitialiseTurning(float heading)
 		{
 			ok = false;
 		}
-		field_0x521c = 1;
+		TurnSide = LH3D_CREATURE_TURN_SIDE_LEFT;
 	}
 	else
 	{
@@ -5406,7 +5412,7 @@ bool32_t LH3DCreature::InitialiseTurning(float heading)
 		{
 			ok = false;
 		}
-		field_0x521c = 2;
+		TurnSide = LH3D_CREATURE_TURN_SIDE_RIGHT;
 	}
 	CycleTime[0] = 0;
 	if (!ok)
@@ -5414,7 +5420,7 @@ bool32_t LH3DCreature::InitialiseTurning(float heading)
 		return true;
 	}
 	CFrame* frame = GetAnim(C_MOVE_STAND, 0)->frames[0];
-	if (field_0x521c == 2)
+	if (TurnSide == LH3D_CREATURE_TURN_SIDE_RIGHT)
 	{
 		diff = -diff;
 	}
@@ -7386,7 +7392,7 @@ void LH3DCreature::UpdateMotion()
 				Heading = RequiredHeading;
 				float fraction = (float)CycleTime[0] / (long)CycleAnim[0]->Duration;
 				CycleAnim[1] = GetAnim(C_MOVE_WALK, 0);
-				if (field_0x521c == 2)
+				if (TurnSide == LH3D_CREATURE_TURN_SIDE_RIGHT)
 				{
 					CycleTime[1] = (long)((long)CycleAnim[1]->Duration * fraction);
 				}
