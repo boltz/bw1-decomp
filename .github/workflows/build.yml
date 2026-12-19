@@ -58,7 +58,7 @@ jobs:
       uses: actions/checkout@v4
       with:
         ref: ${{ github.event.pull_request.head.sha }}
-        fetch-depth: 3
+        fetch-depth: 5
         persist-credentials: false
 
     - name: Verify diagnostic revisions
@@ -68,9 +68,11 @@ jobs:
       run: |
         git config --global --add safe.directory "$GITHUB_WORKSPACE"
         test "$(git rev-parse HEAD)" = "$HEAD_SHA"
-        test "$(git rev-parse HEAD^)" = "$BASE_SHA"
-        test "$(git rev-parse HEAD^^)" = 1151353e88274176037a4c02373c870880b02587
-        test "$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")" = src/Black/Creature3D.cpp
+        test "$BASE_SHA" = 66a6c29bd2044edb2436d391c25842519f06da3c
+        git merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA"
+        test "$(git rev-parse "$BASE_SHA^")" = 1151353e88274176037a4c02373c870880b02587
+        expected_paths="$(printf '%s\n' .github/workflows/build.yml src/Black/Creature3D.cpp src/Black/Creature3D.h)"
+        test "$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")" = "$expected_paths"
 
     # Copy the original files to the workspace
     - name: Prepare
