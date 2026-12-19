@@ -357,7 +357,7 @@ public:
 	LH3DCreatureDamage*     Damage;
 	int                     field_0x5188;
 	int                     TurningCompleted;
-	int                     field_0x5190;
+	int                     MotionState;
 	uint8_t                 field_0x5194[0x4];
 	RPFollow*               RpFollow; /* 0x5198 */
 	bool32_t                NewRoutePending;
