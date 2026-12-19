@@ -176,6 +176,7 @@ enum LH3D_CREATURE_DRAW_MODE
 #define LH3D_CREATURE_IDLE_LOOK_TIME             6000
 #define LH3D_CREATURE_IDLE_PUZZLED_FACE_TIME     2000
 #define LH3D_CREATURE_FACIAL_ANIM_TIME           250
+#define LH3D_CREATURE_BLEED_TIME                 12000
 
 #define LH3D_CREATURE_SEGMENT_NAME "Creature"
 
@@ -287,7 +288,7 @@ public:
 	float     KissFraction;
 	int16_t   GameThrowingAngle;
 	uint8_t   field_0x4986[0x2];
-	float     field_0x4988;
+	float     BreathPhase;
 	float     BreathTime;
 	float     RequiredBreathTime;
 	int       MoveState;
@@ -325,12 +326,12 @@ public:
 	float                   FightStamina;
 	float                   field_0x4ab0;
 	int                     field_0x4ab4;
-	int                     field_0x4ab8;
+	int                     AutoFightResumeTimer;
 	int                     MaxFightQueueSize;
 	int                     FightQueueSize;
 	uint32_t                FightQueue[12];
 	uint32_t                FightQueueTimes[12];
-	bool                    field_0x4b24;
+	bool                    FightQueueTimePending;
 	uint8_t                 field_0x4b25[0x3];
 	MAGIC_TYPE              FightSpell;
 	int                     field_0x4b2c;
@@ -359,7 +360,7 @@ public:
 	int                     field_0x5190;
 	uint8_t                 field_0x5194[0x4];
 	RPFollow*               RpFollow; /* 0x5198 */
-	int                     field_0x519c;
+	bool32_t                NewRoutePending;
 	uint8_t                 field_0x51a0[0x14];
 	int                     field_0x51b4;
 	long                    HeadBone;
@@ -388,7 +389,7 @@ public:
 	int                     ReverseAnim;
 	bool32_t                UseLeftHand;
 	int                     field_0x5234;
-	int                     field_0x5238;
+	bool32_t                FinishActionRequested;
 	int                     field_0x523c;
 	float                   EventualHeading;
 	bool32_t                KickPositionValid;
@@ -411,7 +412,7 @@ public:
 	int                     field_0x5290[5];
 	int                     FightMove;
 	MeshIntersect           BloodIntersections[8];
-	int                     field_0x53e8[8];
+	int                     BleedTimes[8];
 	MeshIntersect           LipIntersect;
 	bool32_t                HasLipIntersect;
 	MeshIntersect           VomIntersect;
@@ -498,7 +499,7 @@ public:
 	// BW1W120 0047f210 BW1M119 012036f0
 	static void FollowerCallbackObjectEncountered(int creature, int object);
 	// BW1W120 0047f260 BW1M119 01203660
-	static void FollowerCallbackPrepareAnims(int creature, float param_2, float param_3);
+	static void FollowerCallbackPrepareAnims(int creature, float param_2, float node_length);
 	// BW1W120 0047f280 BW1M119 012035e0
 	static float FollowerCallbackGetStopDist(int creature);
 	// BW1W120 00483850 BW1M119 011fd140
@@ -527,7 +528,7 @@ public:
 	// BW1W120 0047f2a0 BW1M119 01203520
 	float GetStopDist();
 	// BW1W120 0047f300 BW1M119 012033f0
-	void PrepareAnims(float param_1, float param_2);
+	void PrepareAnims(float param_1, float node_length);
 	// BW1W120 0047f8a0 BW1M119 012029d0
 	float GetDamageFraction();
 	// BW1W120 0047f8d0 BW1M119 012027f0
@@ -559,7 +560,7 @@ public:
 	// BW1W120 00480750 BW1M119 01201600
 	void GetKissPosition(float fraction, LHPoint* result);
 	// BW1W120 00480810 BW1M119 01201430
-	void GetPickUpFromHandPosition(LHPoint* result, bool param_2, float param_3);
+	void GetPickUpFromHandPosition(LHPoint* result, bool param_2, float heading);
 	// BW1W120 00480900 BW1M119 012012d0
 	bool32_t CanKissCreature(LH3DCreature* other);
 	// BW1W120 00480a10 BW1M119 01201220
@@ -579,7 +580,7 @@ public:
 	// BW1W120 00480d40 BW1M119 01200be0
 	void OperateFace();
 	// BW1W120 00480e10 BW1M119 01200930
-	bool32_t StartBlendedAction(Object* object, long param_2);
+	bool32_t StartBlendedAction(Object* object, long state);
 	// BW1W120 00480fc0 BW1M119 01200830
 	bool32_t StartPickUpFromHandAction(Object* object);
 	// BW1W120 00481030 BW1M119 012007e0
@@ -693,7 +694,7 @@ public:
 	}
 #endif
 	// BW1W120 004846e0 BW1M119 011fb8d0
-	bool32_t StartFightAction(long action, float param_2);
+	bool32_t StartFightAction(long action, float strength);
 	// BW1W120 00484790 BW1M119 011fb6e0
 	bool32_t StartFightRecoilAction(long action);
 	// BW1W120 00484830 BW1M119 011fb5f0
@@ -703,7 +704,7 @@ public:
 	// BW1W120 004848f0 BW1M119 011fb4d0
 	bool32_t EndDanceAction();
 	// BW1W120 00484920 BW1M119 011fb2c0
-	bool32_t PointAt(LHPoint* pos, bool param_2);
+	bool32_t PointAt(LHPoint* pos, bool while_moving);
 	// BW1W120 00484ac0 BW1M119 011fb260
 	void UpdatePointPoint(LHPoint* pos);
 	// BW1W120 00484ae0 BW1M119 011fb210
@@ -741,7 +742,7 @@ public:
 	// BW1W120 00486390 BW1M119 011f8d40
 	void BeCut(LHPoint& pos, LHPoint& direction, long type, long sub_type);
 	// BW1W120 004866f0 BW1M119 011f8ac0
-	void ApplyBruise(MeshIntersect* intersect, long param_2, long param_3);
+	void ApplyBruise(MeshIntersect* intersect, long type, long sub_type);
 	// BW1W120 004867b0 BW1M119 011f8a20
 	float GetHeadHeight();
 	// BW1W120 00486800 BW1M119 011f8770
@@ -755,7 +756,7 @@ public:
 	// BW1W120 00487c70 BW1M119 011f7260
 	bool GetPointingHandPosition(LHPoint& pos);
 	// BW1W120 00487ce0 BW1M119 011f6f30
-	void DoPointAction(bool param_1);
+	void DoPointAction(bool while_moving);
 	// BW1W120 00487fa0 BW1M119 011f6aa0
 	void DoCatchAction();
 	// BW1W120 00488320 BW1M119 011f6800
@@ -773,11 +774,11 @@ public:
 	// BW1W120 00489930 BW1M119 011f4d30
 	void ShuntFightQueue();
 	// BW1W120 00489a20 BW1M119 011f4ae0
-	void AddToFightQueue(unsigned long action, bool param_2);
+	void AddToFightQueue(unsigned long action, bool clear_queue);
 	// BW1W120 00489b90 BW1M119 011f4930
-	bool FightClickGround(LHPoint& pos, bool param_2);
+	bool FightClickGround(LHPoint& pos, bool clear_queue);
 	// BW1W120 00489ce0 BW1M119 011f41b0
-	void AttemptAttack(long action, float param_2);
+	void AttemptAttack(long action, float strength);
 	// BW1W120 0048a380 BW1M119 011f4110
 	void IncFightQueueSize();
 	// BW1W120 0048a3d0 BW1M119 011f4070
@@ -1013,7 +1014,7 @@ void AddToVectorOfMovingLiving(Living* living, float time, LHPoint* pos);
 // BW1W120 00481c60
 bool32_t DoesPosIntersectAnyVertices(const LHPoint& pos, float radius, Object* object);
 // BW1W120 004867f0
-void LogCurrentBufferMatrixes(LHMatrix* matrices, int count, long param_3);
+void LogCurrentBufferMatrixes(LHMatrix* matrices, int count, long move_state);
 // BW1W120 0048f820
 uint32_t getint(float value);
 
