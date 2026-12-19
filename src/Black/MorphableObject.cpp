@@ -174,7 +174,7 @@ void Morphable::MorphInit(LHPoint& point, long type, void* owner)
 	}
 	NumSoundEffects = 0;
 	CycleWeight[0] = 1.0f;
-	field_0x4830 = 0;
+	SoundObject = 0;
 }
 
 uint32_t Morphable::AddHairGroup()
@@ -503,7 +503,7 @@ uint32_t Morphable::ReadBinary(LHFile* file, AnimInfo* info_1, AnimInfo* info_2)
 		}
 		if (version > 4)
 		{
-			field_0x4830 = file->ReadLong();
+			SoundObject = file->ReadLong();
 		}
 		long count = file->ReadLong();
 		for (int group = 0; group < count; group++)
@@ -631,7 +631,7 @@ void Morphable::WriteBinary(LHFile* file, long anim_count)
 			AnimSets[set].WriteBinary(file, anim_count, GetSetAnim(0, set, 0));
 		}
 	}
-	file->WriteLong(field_0x4830);
+	file->WriteLong(SoundObject);
 	file->WriteLong(HairGroupCount);
 	for (int group = 0; group < HairGroupCount; group++)
 	{

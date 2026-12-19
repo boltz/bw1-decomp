@@ -114,7 +114,7 @@ public:
 	bool32_t             HairVisible;
 	LH3DObjectHair*      L3dHairGroup;
 	LH3DComplexObject*   DynamicShadow;
-	uint32_t             field_0x4830;
+	uint32_t             SoundObject;
 
 	// Override methods
 
