@@ -3564,7 +3564,7 @@ void Creature::ConsiderTakingSnapshot()
 {
 	float seconds = (float)((GGame::g_game->data.GameTurn - GameTurnOfLastSnapshot) /
 	                        (1000 / GGameInfo::Info.MillisecondsPerGameTurn));
-	if (GetInterfaceStatusLookingAtCreature() && seconds > 10.0f && physical->Creature3d->SnapshotMoment)
+	if (GetInterfaceStatusLookingAtCreature() && seconds > 10.0f && physical->Creature3d->field_0x5268)
 	{
 		CREATURE_ACTION action = mind->agenda.CurrentPlan.creature_action;
 		for (LHLinkedNode<SnapshotData*>* node = Snapshots.GetStart(); node; node = node->next.Get())

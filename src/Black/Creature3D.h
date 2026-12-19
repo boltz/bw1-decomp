@@ -324,7 +324,7 @@ public:
 	float                   ArenaRadius;
 	float                   FightHealth;
 	float                   FightStamina;
-	float                   FightStyle;
+	float                   field_0x4ab0;
 	int                     field_0x4ab4;
 	int                     AutoFightResumeTimer;
 	int                     MaxFightQueueSize;
@@ -401,7 +401,7 @@ public:
 	bool32_t                KissPositionsValid;
 	bool32_t                RemovePositionsValid;
 	bool32_t                FightPositionsValid;
-	bool32_t                SnapshotMoment;
+	int                     field_0x5268;
 	bool32_t                InHandInteraction;
 	bool32_t                SafeBufferSelector;
 	bool32_t                BoundingSphereValid;
