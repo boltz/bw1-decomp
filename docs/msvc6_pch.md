@@ -385,6 +385,17 @@ not by the 21 without the guard). Until it is found, `GameThingWithPos.h` includ
 Creature Isle only units that include the standard library themselves have it (8, 9 and 12
 targets).
 
+The units once cited as lacking the guard, with the `.CRT$XCU` slot, the stub it holds and the
+guard flag the stub tests:
+
+| Version | Unit | Slot | Stub | Guard flag |
+|---|---|---|---|---|
+| 1.20 | `DialogBoxKeyBinding` | `0x009C6744` | `0x00513370` | `0x00FAC934` |
+| 1.20 | `HelpDudeControl` | `0x009C6B9C` | `0x005C3D90` | `0x00FAC934` |
+| 1.20 | `RandomBuildingPlacement` | `0x009C7580` | `0x006E0050` | `0x00FAC934` |
+| 1.30 | `MPFEConnectionStatus` | `0x00A47000` | `0x006317E0` | `0x0102DAF4` |
+| 1.30 | `GameOptionsRoom` | `0x00A47BB0` | `0x007927D0` | `0x0102DAF4` |
+
 ### COMDAT order [measured]
 
 Functions in target order without the PCH / with it, out of the functions both objects
