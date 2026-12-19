@@ -252,7 +252,7 @@ public:
 	float     LookRelativePitch;
 	LHPoint   Forces[LH3D_CREATURE_NUM_FORCES];
 	LHPoint   ForceOffsets[LH3D_CREATURE_NUM_FORCES];
-	LHPoint   field_0x48a0;
+	LHPoint   SmoothedLeash;
 	bool      ForceApplied;
 	uint8_t   field_0x48ad[0x3];
 	float     LeashForce;
@@ -268,7 +268,7 @@ public:
 	LHPoint   field_0x48e8;
 	float     field_0x48f4;
 	LHPoint   field_0x48f8;
-	int       field_0x4904;
+	bool32_t  HeldObjectWasHumanShadowed;
 	int       DiscardTime;
 	LHPoint   DiscardVelocity;
 	LHPoint   DiscardPosition;
@@ -298,7 +298,7 @@ public:
 #endif
 	bool32_t                IsBear;
 	int                     CurrentAnim;
-	float                   field_0x49a4;
+	float                   FightActionStrength;
 	float                   AutoFightAttackStrength;
 	long                    CurrentFacialAction;
 	long                    RequestedFacialAction;
@@ -324,7 +324,7 @@ public:
 	float                   ArenaRadius;
 	float                   FightHealth;
 	float                   FightStamina;
-	float                   field_0x4ab0;
+	float                   FightStyle;
 	int                     field_0x4ab4;
 	int                     AutoFightResumeTimer;
 	int                     MaxFightQueueSize;
@@ -334,7 +334,7 @@ public:
 	bool                    FightQueueTimePending;
 	uint8_t                 field_0x4b25[0x3];
 	MAGIC_TYPE              FightSpell;
-	int                     field_0x4b2c;
+	int                     FightCastTime;
 	int                     NumFightIntersections;
 	long                    FightIntersectionTypes[LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS];
 	uint32_t                FightIntersectionAges[LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS];
@@ -344,7 +344,7 @@ public:
 	LHPoint                 FightIntersectionPositions[LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS];
 	LHPoint                 AttackPositions[12];
 	DestructionBone         DestructionBones[12];
-	int                     field_0x5044;
+	bool32_t                DestructionActive;
 	LHPoint                 AttackVelocities[12];
 	int                     AttackHitTimes[12];
 	int                     AttackBones[12];
@@ -355,7 +355,7 @@ public:
 	LHMatrix*               WorkBuffer;
 	LHMatrix*               SafeBuffer1;
 	LH3DCreatureDamage*     Damage;
-	int                     field_0x5188;
+	int                     HealTickCounter;
 	int                     TurningCompleted;
 	int                     MotionState;
 	uint8_t                 field_0x5194[0x4];
@@ -374,7 +374,7 @@ public:
 	long                    Anus;
 	bool32_t                BuffersInitialised;
 	int                     ImpactTime;
-	int                     field_0x51e4;
+	int                     PooDelayCount;
 	LH3D_CREATURE_DRAW_MODE DrawMode;
 	bool32_t                InHand;
 	long*                   MirrorBones;
@@ -388,9 +388,9 @@ public:
 	float                   BodyRadius;
 	int                     ReverseAnim;
 	bool32_t                UseLeftHand;
-	int                     field_0x5234;
+	int                     BlendedActionMirrored;
 	bool32_t                FinishActionRequested;
-	int                     field_0x523c;
+	bool32_t                TurnToEventualHeadingPending;
 	float                   EventualHeading;
 	bool32_t                KickPositionValid;
 	bool32_t                CatchPositionsValid;
@@ -401,7 +401,7 @@ public:
 	bool32_t                KissPositionsValid;
 	bool32_t                RemovePositionsValid;
 	bool32_t                FightPositionsValid;
-	int                     field_0x5268;
+	bool32_t                SnapshotMoment;
 	bool32_t                InHandInteraction;
 	bool32_t                SafeBufferSelector;
 	bool32_t                BoundingSphereValid;
@@ -426,7 +426,7 @@ public:
 	MeshIntersect           EyeIntersects[4];
 	bool32_t                HasEyeIntersect[4];
 	float                   EyeNormalOffset[4];
-	Zoomer3d                field_0x5538[2];
+	Zoomer3d                EyeLookZoomers[2];
 	float                   EyeLidWideAngle[3];
 	float                   EyeLidClosedAngle[3];
 	float                   EyeLidOpenAngle[3];
@@ -435,10 +435,10 @@ public:
 	int                     TattooFlip[LH3D_CREATURE_NUM_TATTOOS];
 	int                     TattooRotate[LH3D_CREATURE_NUM_TATTOOS];
 	float                   TattooScale[LH3D_CREATURE_NUM_TATTOOS];
-	int                     field_0x571c;
+	int                     RouteUpdatesPerTurn;
 	LHPoint                 ThrowTarget;
 	float                   ThrowGivenTime;
-	int                     field_0x5730;
+	bool32_t                DoubleAnimSpeed;
 	int                     ConcurrentActionTime;
 	int                     ConcurrentAction;
 	int                     IdleActionTimer;
@@ -455,7 +455,7 @@ public:
 	LHPoint BraceletPos;
 #endif
 	CollideBox*      Boite;
-	int              field_0x57a8;
+	bool32_t         BoiteInitialised;
 	PhysOb*          PhysicsOb;
 	HandGlows*       Glows;
 	CameraExclusion* CameraExclusionDome;
