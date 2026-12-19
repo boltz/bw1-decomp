@@ -450,7 +450,7 @@ public:
 	char                    FileName[32];
 	char                    SoundBankName[32];
 	bool32_t                HandOrientation;
-	int                     field_0x5798;
+	bool32_t                AcceleratedHealing;
 	FIGHT_CONTROL_AI        AutoFightStatus;
 	int                     field_0x57a0;
 #ifdef VERSION_BW1WCI

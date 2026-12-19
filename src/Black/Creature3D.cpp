@@ -555,7 +555,7 @@ void LH3DCreature::Init(LHPoint& pos, void* owner)
 	}
 	InHandInteraction = false;
 	SafeBufferSelector = false;
-	field_0x5798 = 0;
+	AcceleratedHealing = false;
 	field_0x5268 = 0;
 	DoubleAnimSpeed = false;
 	ConcurrentAction = 0;
@@ -1455,7 +1455,7 @@ void LH3DCreature::UpdateTime(int time)
 			}
 		}
 	}
-	TimeWarpHeal(field_0x5798 ? 50 : 1);
+	TimeWarpHeal(AcceleratedHealing ? 50 : 1);
 	UpdateMorphing();
 	field_0x5268 = 0;
 	AddEvilGoodSparkles();
