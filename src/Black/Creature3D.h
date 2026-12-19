@@ -511,9 +511,9 @@ public:
 	// Constructors
 
 	// BW1W120 0047f490 BW1M119 01202d90
-	LH3DCreature(LH3DCreature& other, const LHPoint& pos, void* param_3);
+	LH3DCreature(LH3DCreature& other, const LHPoint& pos, void* owner);
 	// BW1W120 0047f770 BW1M119 01202a40
-	LH3DCreature(Creature* creature, const LHPoint& pos, void* param_3);
+	LH3DCreature(Creature* creature, const LHPoint& pos, void* owner);
 
 	// Destructor
 
@@ -541,23 +541,23 @@ public:
 	// BW1W120 0047fa80 BW1M119 012026e0
 	float GetMass();
 	// BW1W120 0047fac0 BW1M119 01202510
-	void ApplyForce(LHPoint& param_1, LHPoint& param_2);
+	void ApplyForce(LHPoint& pos, LHPoint& impact_force);
 	// BW1W120 0047fbf0 BW1M119 012024b0
-	void AnalyseLeashForcePacket(float param_1);
+	void AnalyseLeashForcePacket(float force);
 	// BW1W120 inlined BW1M119 inlined
 	float GetLeashForce() const { return LeashForce; }
 	// BW1W120 0047fc20 BW1M119 01201e20
-	void Init(LHPoint& pos, void* param_2);
+	void Init(LHPoint& pos, void* owner);
 	// BW1W120 004806c0 BW1M119 01201870
 	void StartHandInteraction();
 	// BW1W120 004806d0 BW1M119 01201820
 	void StopHandInteraction();
 	// BW1W120 004806e0 BW1M119 01201790
-	void DisconnectFromGame(long param_1);
+	void DisconnectFromGame(long action);
 	// BW1W120 00480730 BW1M119 01201710
 	void ReconnectToGame();
 	// BW1W120 00480750 BW1M119 01201600
-	void GetKissPosition(float param_1, LHPoint* result);
+	void GetKissPosition(float fraction, LHPoint* result);
 	// BW1W120 00480810 BW1M119 01201430
 	void GetPickUpFromHandPosition(LHPoint* result, bool param_2, float param_3);
 	// BW1W120 00480900 BW1M119 012012d0
@@ -625,19 +625,19 @@ public:
 	// BW1W120 00483160 BW1M119 011fd8f0
 	void* GetBoite();
 	// BW1W120 00483290 BW1M119 011fd380
-	void PlayASoundEffect(long param_1, long param_2, bool param_3);
+	void PlayASoundEffect(long sound_action, long play_action, bool generic_sound);
 	// BW1W120 00483750 BW1M119 011fd310
 	bool32_t ReachedLookDestination();
 	// BW1W120 00483780 BW1M119 011fd1b0
 	bool32_t IsDestinationValidAndClear(LHPoint* pos);
 	// BW1W120 00483ab0 BW1M119 011fc8f0
-	long GetStartState(LHPoint& param_1, LHPoint& param_2);
+	long GetStartState(LHPoint& pos, LHPoint& dest);
 	// BW1W120 00483ed0 BW1M119 011fc870
 	LHPoint* GetDestination();
 	// BW1W120 00483f40 BW1M119 011fc720
-	bool32_t StartMovingToObject(Object* object, float param_2, float param_3, float param_4);
+	bool32_t StartMovingToObject(Object* object, float arrive_distance, float end_clearance, float max_length);
 	// BW1W120 00483fe0 BW1M119 011fc3a0
-	bool32_t StartMovingToPoint(const LHPoint& pos, float param_2, float param_3, float param_4);
+	bool32_t StartMovingToPoint(const LHPoint& pos, float arrive_distance, float end_clearance, float max_length);
 	// BW1W120 00484260 BW1M119 011fc260
 	bool32_t StopMoving();
 	// BW1W120 004842b0 BW1M119 011fc210
@@ -653,9 +653,9 @@ public:
 	// BW1W120 00484360 BW1M119 011fbfa0
 	bool32_t StartConcurrentAction(long action);
 	// BW1W120 004843a0 BW1M119 011fbeb0
-	bool32_t StartStaticAction(long action, int param_2);
+	bool32_t StartStaticAction(long action, int reverse_anim);
 	// BW1W120 00484410 BW1M119 011fbcf0
-	bool32_t StartFighting(LH3DCreature* other, LHPoint& pos, float param_3);
+	bool32_t StartFighting(LH3DCreature* other, LHPoint& pos, float arena_radius);
 	// BW1W120 00484540 BW1M119 011fbc30
 	bool32_t StartSolitaryKissing();
 	// BW1W120 00484590 BW1M119 011fbb50
@@ -711,9 +711,9 @@ public:
 	// BW1W120 00484b00 BW1M119 011fb150
 	bool32_t StartIndividualAction(long action);
 	// BW1W120 00484b80 BW1M119 011fb090
-	bool32_t StartIndividualAction(long action, int param_2);
+	bool32_t StartIndividualAction(long action, int reverse_anim);
 	// BW1W120 00484c20 BW1M119 011fafe0
-	bool32_t ForceIndividualAction(long action, int param_2);
+	bool32_t ForceIndividualAction(long action, int reverse_anim);
 	// BW1W120 00484c60 BW1M119 011faf30
 	float GetBodyActionFraction();
 	// BW1W120 00484c80 BW1M119 011fae70
@@ -721,7 +721,7 @@ public:
 	// BW1W120 00484ce0 BW1M119 011fadd0
 	bool32_t StartDeathAction(long action);
 	// BW1W120 00484d30 BW1M119 011fac80
-	bool32_t StartDeathAction(long action, int param_2);
+	bool32_t StartDeathAction(long action, int reverse_anim);
 	// BW1W120 00484e10 BW1M119 011fac30
 	bool32_t IsActuallyDead();
 	// BW1W120 00484e20 BW1M119 011fab90
@@ -795,7 +795,7 @@ public:
 	// BW1W120 0048b650 BW1M119 011f27a0
 	float GetForwardExtent();
 	// BW1W120 0048b6e0 BW1M119 011f2690
-	void ReceivedFightImpact3d(long param_1, float param_2, Creature* attacker);
+	void ReceivedFightImpact3d(long impact, float strength, Creature* attacker);
 	// BW1W120 0048b780 BW1M119 011f2640
 	uint32_t GetObjectActionStatus();
 	// BW1W120 0048b790 BW1M119 011f2420
@@ -850,7 +850,7 @@ public:
 	// BW1W120 0048f5b0 BW1M119 011ed6f0
 	float CalculateRadius2D();
 	// BW1W120 0048f710 BW1M119 011ed600
-	void EndAnyActions(int param_1, int param_2);
+	void EndAnyActions(int stop_moving, int end_actions);
 	// BW1W120 0048f750 BW1M119 011ed590
 	void EndAnyAnimsRapidly();
 	// BW1W120 0048f7b0 BW1M119 011ed4e0
