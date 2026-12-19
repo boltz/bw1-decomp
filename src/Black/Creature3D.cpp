@@ -421,7 +421,7 @@ void LH3DCreature::Init(LHPoint& pos, void* owner)
 	HasLipIntersect = false;
 	HasVomIntersect = false;
 	EyeLidLevel = 0.0f;
-	FightStyle = 0.0f;
+	field_0x4ab0 = 0.0f;
 	field_0x4ab4 = 0;
 	MeshSize = 1.0f;
 	SetSize(1.0f);
@@ -556,7 +556,7 @@ void LH3DCreature::Init(LHPoint& pos, void* owner)
 	InHandInteraction = false;
 	SafeBufferSelector = false;
 	field_0x5798 = 0;
-	SnapshotMoment = false;
+	field_0x5268 = 0;
 	DoubleAnimSpeed = false;
 	ConcurrentAction = 0;
 	ConcurrentActionTime = 0;
@@ -1457,7 +1457,7 @@ void LH3DCreature::UpdateTime(int time)
 	}
 	TimeWarpHeal(field_0x5798 ? 50 : 1);
 	UpdateMorphing();
-	SnapshotMoment = false;
+	field_0x5268 = 0;
 	AddEvilGoodSparkles();
 	UpdateBlood();
 	BlinkTimer -= IntTimeInc;
@@ -3695,7 +3695,7 @@ void LH3DCreature::StateAction()
 		CycleTime[0] = AdvanceCyclic(CurrentAnim, oldTime, AnimTimeInc);
 		if (oldTime <= half && CycleTime[0] > half)
 		{
-			SnapshotMoment = true;
+			field_0x5268 = 1;
 		}
 		CycleWeight[0] = 1.0f;
 		break;
@@ -4403,7 +4403,7 @@ void LH3DCreature::DoKissingAction()
 	CycleTime[0] = CycleTime[1] = AdvanceCyclic(C_MISC_KISS_HI, CycleTime[0], IntTimeInc);
 	if (previousTime <= kissTime && CycleTime[0] > kissTime)
 	{
-		SnapshotMoment = true;
+		field_0x5268 = 1;
 	}
 }
 
@@ -4447,11 +4447,11 @@ void LH3DCreature::DoFightMainAction()
 				bool step = false;
 				bool block = false;
 				int  style = 1;
-				if (FightStyle > -0.33f)
+				if (field_0x4ab0 > -0.33f)
 				{
 					style = 2;
 				}
-				if (FightStyle < 0.33f)
+				if (field_0x4ab0 < 0.33f)
 				{
 					style = 0;
 				}
@@ -5289,7 +5289,7 @@ void LH3DCreature::DoFightActionAction()
 						FightCreature->StartFightRecoilAction(recoil);
 					}
 				}
-				SnapshotMoment = true;
+				field_0x5268 = 1;
 			}
 			if (FightCreature)
 			{
