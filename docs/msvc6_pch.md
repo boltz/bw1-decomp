@@ -359,18 +359,27 @@ the PCH now), and several units define an unused `static float` to fill a slot.
 
 ### The `std::ctype<unsigned short>` guard [measured]
 
-`<xlocale>` makes every unit that includes it register `std::ctype<unsigned short>::id` for
-destruction. In 1.20 and 1.30 nearly every target refers to it (429 of 447 in 1.20, 416 of 435
-in 1.30), including units whose sources include nothing that could pull it in (`Rand`, `Utils`,
-`Global`, the `HandState*` and `MPFE*` units). The units without it still used the PCH: those
-with a testable pair of header statics (`RandomBuildingPlacement` in 1.20, `GameOptionsRoom`
-in 1.30) hold them in reverse `.CRT$XCU` order, as `/Yu` lays them out.
-So the PCH did not carry the standard library; a header most units include after it did, which
-the sources do not show yet (no header of the tree is included by the 429 units and not by the
-18 without the guard). Until it is found, `GameThingWithPos.h` includes `<string>` in 1.20 and
-1.30 to give the guard, and the units without it stay off the PCH there (§4). In 1.00, 1.10 and
-Creature Isle only units that include the standard library themselves have it (8, 9 and 12
-targets).
+The MSVC standard-library headers can register
+`std::ctype<unsigned short>::id` for destruction through `<xlocale>`. The
+registration appears in most game units in the shipped 1.20 and 1.30 images,
+including units whose reconstructed source does not show the supplying include.
+
+Follow the image's `.CRT$XCU` slot to the initializer and check whether it
+accesses the guard byte for that version. The order of nearby header statics
+and the presence of a guard registration are separate observations. Examples:
+
+| Version | Unit | Slot | Initializer | Guard byte |
+| --- | --- | --- | --- | --- |
+| 1.20 | DialogBoxKeyBinding | `0x009C6744` | `0x00513370` | `0x00FAC934` |
+| 1.20 | HelpDudeControl | `0x009C6B9C` | `0x005C3D90` | `0x00FAC934` |
+| 1.20 | RandomBuildingPlacement | `0x009C7580` | `0x006E0050` | `0x00FAC934` |
+| 1.30 | MPFEConnectionStatus | `0x00A47000` | `0x006317E0` | `0x0102DAF4` |
+| 1.30 | GameOptionsRoom | `0x00A47BB0` | `0x007927D0` | `0x0102DAF4` |
+
+The 1.20 HelpDudeLipSync split has no matching guard registration. The
+examples above leave the original source of the common registration open.
+The reconstructed build supplies it through `<string>` in
+`GameThingWithPos.h` for 1.20 and 1.30.
 
 ### COMDAT order [measured]
 
@@ -452,18 +461,17 @@ shares it) or of our sources.
   fits the GestureSystem files: five are in
   hash order, and `GestureSystemResult`, which follows `GestureSystemMatch` in link order and
   would reuse the PCH it had rebuilt, is the only one of the six in `/Yu` order.
-- **The `<string>` in our PCH** (`PCH_EXCEPT_NO_STRING`, `PCHExceptNoStringIn`): `AudioAnalyse`,
-  `CarriedObject`, `DialogBoxKeyBinding`, `HelpDudeControl`, `HelpEditor`,
-  `LivingStates`, `MagicObjectInfo`, `PSysBase`, `PSysBeam` and `ScriptDLL`
-  have no ctype guard in 1.20 and 1.30, `RandomBuildingPlacement` none in 1.20
-  and `GameOptionsRoom` and `MPFEConnectionStatus` none in 1.30 (an include that changed between
-  versions). `LoadingScreen` has the guard but calls `_iswspace`, which `<ctype.h>` gives only
-  before the standard library (after it, `iswspace` is an inline `iswctype` call). Their targets
-  show the PCH where they can be tested, and it did not carry `<string>` (§3); ours reaches it
-  through `GameThingWithPos.h` in 1.20 and 1.30, which would give them the guard or the inline
-  call, so they are built without it in those two versions and with it in 1.00, 1.10 and
-  Creature Isle. They get it back once `<string>` moves to the header that gave the other units
-  the guard.
+- **The `<string>` in our PCH** (`PCH_EXCEPT_NO_STRING`, `PCHExceptNoStringIn`):
+  these exceptions describe how the reconstructed build is configured.
+  Determine guard presence from the target initializer in each profile
+  before using it to justify an exception (§3). Check CRT include order
+  independently. In MSVC 6.4 both `ctype.h` and `wchar.h` set
+  `_WCTYPE_INLINE_DEFINED`. If `ctype.h` reaches it first in C++, the
+  `iswspace` call stays out of line. If `wchar.h` reaches it first,
+  its C++ inline definition can produce a call to `iswctype` with
+  `_SPACE`. The shipped LoadingScreen and AudioTag objects call
+  `_iswspace`. That constrains include order and leaves the original
+  PCH contents unresolved.
 
 - **`/vmg`: `Town` and `VillagerHome`.** cl only warns (C4652) when a `/Yu` compile's
   pointer-to-member representation differs from the PCH's, so under `/Yu` they could have used
@@ -528,14 +536,23 @@ an added function.
 
 - Whether the original used `/Yu` with per-file overrides or `/YX`.
 - `EighthScale` and `PI_OVER_2` (§3).
-- The header that gave 429 of 1.20's units the ctype guard, for which `GameThingWithPos.h`'s
-  `<string>` stands in (§3); with it found, the units of §4's second group return to the PCH.
+- The source of the widespread ctype guard registration in 1.20 and
+  1.30, for which `GameThingWithPos.h`'s `<string>` stands in (§3).
 - The edge of the PCH's contents: `BaseInfo.h` and `ObjectInfo.h`, which the base-class headers
   being reworked will settle.
 - The inline code `BlackPCH.h` stands in for (§2): which headers held it, and what built 1.00's
   first array of constructed objects.
 
 ## Reproducing
+
+For changes to shared includes, compare all compiled consumers against a
+pinned report as well as checking the release hashes. A diagnostic adding
+`Creature::LearnActionAndConsiderShowingLesson` to `Creature.h` preserved
+the release hashes across all five Windows profiles at `c0bfdfc3` and
+lowered the score of `TattooEditor::CreateFakeCreature` in the unlinked
+`frontend.cpp` object in 1.00, 1.20 and Creature Isle. Check sections and
+relocation destinations along with function scores when classifying a
+report change.
 
 Run from `/work` with relative paths and keep test files under `build/scratch/` (ignored):
 
