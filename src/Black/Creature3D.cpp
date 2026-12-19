@@ -238,9 +238,9 @@ LH3DCreature::LH3DCreature(LH3DCreature& other, const LHPoint& pos, void* owner)
 	CameraExclusionDome = NULL;
 	creature = NULL;
 	RpFollow = NEW(465) RPFollow;
-	field_0x571c = 0x10;
+	RouteUpdatesPerTurn = 0x10;
 	RpFollow->Init((int)creature, FollowerCallbackFunction, FollowerCallbackPrepareAnims, FollowerCallbackGetStopDist,
-	               field_0x571c);
+	               RouteUpdatesPerTurn);
 	Init((LHPoint&)pos, owner);
 	DynamicShadow->CreateDynamicShadow();
 	if (DynamicShadow->GetShadowInfo())
@@ -270,9 +270,9 @@ LH3DCreature::LH3DCreature(Creature* creature, const LHPoint& pos, void* owner)
 	CameraExclusionDome = NULL;
 	this->creature = creature;
 	RpFollow = NEW(502) RPFollow;
-	field_0x571c = 0x10;
+	RouteUpdatesPerTurn = 0x10;
 	RpFollow->Init((int)creature, FollowerCallbackFunction, FollowerCallbackPrepareAnims, FollowerCallbackGetStopDist,
-	               field_0x571c);
+	               RouteUpdatesPerTurn);
 	Init((LHPoint&)pos, owner);
 	DynamicShadow->CreateDynamicShadow();
 	if (DynamicShadow->GetShadowInfo())
@@ -391,7 +391,7 @@ void LH3DCreature::Init(LHPoint& pos, void* owner)
 	BruiseColours[2].Set(0xff, 0x46, 0x3b, 0x4d);
 	IsAnimationTimeModified = false;
 	AutoFightAttackStrength = 0.5f;
-	field_0x49a4 = 0.0f;
+	FightActionStrength = 0.0f;
 	TattooOverride = 0;
 	SparklingCreature = NULL;
 	MorphInit(pos, 0, owner);
@@ -402,9 +402,9 @@ void LH3DCreature::Init(LHPoint& pos, void* owner)
 	LookPoint.SetNull();
 	HeldObject = NULL;
 	ActionObject = NULL;
-	field_0x4904 = 0;
+	HeldObjectWasHumanShadowed = false;
 	BreathPhase = 0.0f;
-	field_0x51e4 = 0;
+	PooDelayCount = 0;
 	LookHeadingRate = 0;
 	LookRelativeHeading = 0.0f;
 	LookPitchRate = 0;
@@ -413,15 +413,15 @@ void LH3DCreature::Init(LHPoint& pos, void* owner)
 	MaxFightQueueSize = 12;
 	NumFightIntersections = 0;
 	FightQueueSize = 0;
-	field_0x5188 = 0;
+	HealTickCounter = 0;
 	IsBear = false;
 	MoveState = LH3D_CREATURE_STATE_STANDING;
 	AutoFightStatus = FIGHT_CONTROL_AI_NEVER;
-	field_0x5044 = 0;
+	DestructionActive = false;
 	HasLipIntersect = false;
 	HasVomIntersect = false;
 	EyeLidLevel = 0.0f;
-	field_0x4ab0 = 0.0f;
+	FightStyle = 0.0f;
 	field_0x4ab4 = 0;
 	MeshSize = 1.0f;
 	SetSize(1.0f);
@@ -443,9 +443,9 @@ void LH3DCreature::Init(LHPoint& pos, void* owner)
 	MotionState = LH3D_CREATURE_MOTION_STATE_STANDING_STILL;
 	ReverseAnim = 0;
 	UseLeftHand = false;
-	field_0x5234 = 0;
+	BlendedActionMirrored = 0;
 	FinishActionRequested = false;
-	field_0x523c = 0;
+	TurnToEventualHeadingPending = false;
 	EventualHeading = 0.0f;
 	MirrorBones = NULL;
 	field_0x51f4 = 0;
@@ -461,7 +461,7 @@ void LH3DCreature::Init(LHPoint& pos, void* owner)
 	}
 	ForceApplied = false;
 	LeashForce = 0.0f;
-	field_0x48a0.SetNull();
+	SmoothedLeash.SetNull();
 	ThrowPosHigh.SetNull();
 	ThrowPosFlat.SetNull();
 	KissPositionA.SetNull();
@@ -511,7 +511,7 @@ void LH3DCreature::Init(LHPoint& pos, void* owner)
 		EyeNormalOffset[i] = 0;
 		if (i < 2)
 		{
-			field_0x5538[i].SetPosition(LHPoint(0.0f, 0.0f, 1.0f));
+			EyeLookZoomers[i].SetPosition(LHPoint(0.0f, 0.0f, 1.0f));
 		}
 		if (i < 3)
 		{
@@ -529,7 +529,7 @@ void LH3DCreature::Init(LHPoint& pos, void* owner)
 	}
 	EyeState = LH3D_CREATURE_EYE_STATE_OPEN;
 	Boite = NULL;
-	field_0x57a8 = 0;
+	BoiteInitialised = false;
 	PhysicsOb = NULL;
 	BlinkTimer = 1000;
 	BlinkPeriod = 5000;
@@ -556,8 +556,8 @@ void LH3DCreature::Init(LHPoint& pos, void* owner)
 	InHandInteraction = false;
 	SafeBufferSelector = false;
 	field_0x5798 = 0;
-	field_0x5268 = 0;
-	field_0x5730 = 0;
+	SnapshotMoment = false;
+	DoubleAnimSpeed = false;
 	ConcurrentAction = 0;
 	ConcurrentActionTime = 0;
 	BaseLookTurnRate = PI_F * 15.0f;
@@ -1275,9 +1275,9 @@ void LH3DCreature::TimeWarpHeal(long time)
 	bool healed = false;
 	for (long t = 0; t < time; t++)
 	{
-		if (++field_0x5188 == 600)
+		if (++HealTickCounter == 600)
 		{
-			field_0x5188 = 0;
+			HealTickCounter = 0;
 			LH3DCreatureDamage* damage = Damage;
 			unsigned long       i;
 			for (i = 0; i < damage->NumCuts; i++)
@@ -1410,7 +1410,7 @@ bool32_t DoesPosIntersectAnyVertices(const LHPoint& pos, float radius, Object* o
 void LH3DCreature::UpdateTime(int time)
 {
 	ProcessBreath();
-	field_0x57a8 = 0;
+	BoiteInitialised = false;
 	BoundingSphereValid = false;
 	IntTimeInc = time;
 	FloatTimeInc = IntTimeInc / 1000.0f;
@@ -1423,7 +1423,7 @@ void LH3DCreature::UpdateTime(int time)
 		float half = Size1 * 0.5f;
 		AnimTimeInc = (long)(time * (1.6f - half * 0.85f));
 	}
-	if (field_0x5730)
+	if (DoubleAnimSpeed)
 	{
 		AnimTimeInc *= 2;
 	}
@@ -1457,7 +1457,7 @@ void LH3DCreature::UpdateTime(int time)
 	}
 	TimeWarpHeal(field_0x5798 ? 50 : 1);
 	UpdateMorphing();
-	field_0x5268 = 0;
+	SnapshotMoment = false;
 	AddEvilGoodSparkles();
 	UpdateBlood();
 	BlinkTimer -= IntTimeInc;
@@ -1512,8 +1512,8 @@ void LH3DCreature::UpdateTime(int time)
 	if (ForceApplied)
 	{
 		bool    settled = true;
-		LHPoint diff = leash - field_0x48a0;
-		field_0x48a0.Add(diff * 0.15f);
+		LHPoint diff = leash - SmoothedLeash;
+		SmoothedLeash.Add(diff * 0.15f);
 		float dt = FloatTimeInc / 10.0f;
 		float mass = GetMass() * 0.5f;
 		float stiffness = -mass * 30.0f;
@@ -1523,7 +1523,7 @@ void LH3DCreature::UpdateTime(int time)
 		{
 			for (int j = 0; j < 10; j++)
 			{
-				LHPoint force = field_0x48a0;
+				LHPoint force = SmoothedLeash;
 				force.Add(ForceOffsets[i] * stiffness);
 				float lengthSq = Forces[i].GetNormeSq();
 				if (lengthSq > 36.0f)
@@ -1555,7 +1555,7 @@ void LH3DCreature::UpdateTime(int time)
 	{
 		CAnim* anim = GetAnim(ConcurrentAction, 0);
 		long   delta = AnimTimeInc;
-		if (field_0x5730)
+		if (DoubleAnimSpeed)
 		{
 			delta /= 2;
 		}
@@ -1594,7 +1594,7 @@ void LH3DCreature::UpdateTime(int time)
 	UpdateBuffers();
 	float radius = GetStandingHeight() * 0.05f;
 	float radiusSq = radius * radius;
-	if (field_0x5044)
+	if (DestructionActive)
 	{
 		for (int i = 0; i < 8; i++)
 		{
@@ -1803,10 +1803,10 @@ void LH3DCreature::UpdateRPLookPoint()
 
 void* LH3DCreature::GetBoite()
 {
-	if (!field_0x57a8)
+	if (!BoiteInitialised)
 	{
 		Boite->InitForCollision(GetMesh(), GetSafeBuffer());
-		field_0x57a8 = true;
+		BoiteInitialised = true;
 	}
 	return Boite;
 }
@@ -1833,7 +1833,7 @@ void LH3DCreature::ResetLook()
 		delete TurnAnim;
 		TurnAnim = NULL;
 	}
-	field_0x523c = 0;
+	TurnToEventualHeadingPending = false;
 	StateSet(LH3D_CREATURE_STATE_STANDING);
 	DoAppropriateAction();
 	UpdateBuffers();
@@ -2383,7 +2383,7 @@ float LH3DCreature::GetAutoFightAttackStrength()
 
 bool32_t LH3DCreature::StartFightAction(long action, float strength)
 {
-	field_0x49a4 = strength + 0.5f;
+	FightActionStrength = strength + 0.5f;
 	if (MoveState != LH3D_CREATURE_STATE_FIGHT_MAIN || !GetAnim(action, 0))
 	{
 		return false;
@@ -2660,11 +2660,11 @@ void LH3DCreature::StateSet(long state)
 			CycleAnim[i] = NULL;
 			CycleWeight[i] = 0.0f;
 		}
-		field_0x5730 = 0;
+		DoubleAnimSpeed = false;
 		CurrentSpeed = 0.0f;
-		if (field_0x523c)
+		if (TurnToEventualHeadingPending)
 		{
-			field_0x523c = 0;
+			TurnToEventualHeadingPending = false;
 			StartTurningAction(EventualHeading);
 		}
 		CurrentAnim = 0;
@@ -2860,7 +2860,7 @@ void LH3DCreature::StateSwitch()
 						creature->CastSpellOnObject(FightSpell, creature, 2.0f, false);
 					}
 				}
-				field_0x4b2c = 0;
+				FightCastTime = 0;
 				StateSet(LH3D_CREATURE_STATE_FIGHT_CAST);
 			}
 		}
@@ -2924,8 +2924,8 @@ void LH3DCreature::StateSwitch()
 		}
 		break;
 	case LH3D_CREATURE_STATE_FIGHT_CAST:
-		field_0x4b2c += IntTimeInc;
-		if (FinishActionRequested || field_0x4b2c > 2.0f)
+		FightCastTime += IntTimeInc;
+		if (FinishActionRequested || FightCastTime > 2.0f)
 		{
 			if (creature)
 			{
@@ -3293,7 +3293,7 @@ bool32_t LH3DCreature::IsInRangeImmediately(LHPoint& pos, long action, float* he
 	}
 	else
 	{
-		field_0x5234 = mirror;
+		BlendedActionMirrored = mirror;
 	}
 	float centreHeading = heading_from_direction_vector(mirror ? mirrored : centre);
 	float targetHeading = heading_from_direction_vector(pos - position);
@@ -3695,7 +3695,7 @@ void LH3DCreature::StateAction()
 		CycleTime[0] = AdvanceCyclic(CurrentAnim, oldTime, AnimTimeInc);
 		if (oldTime <= half && CycleTime[0] > half)
 		{
-			field_0x5268 = 1;
+			SnapshotMoment = true;
 		}
 		CycleWeight[0] = 1.0f;
 		break;
@@ -3762,8 +3762,8 @@ void LH3DCreature::DoStaticAction()
 	CycleWeight[0] = 1.0f;
 	if (CurrentAnim == C_STATIC_POO)
 	{
-		field_0x51e4++;
-		if (field_0x51e4 >= 5)
+		PooDelayCount++;
+		if (PooDelayCount >= 5)
 		{
 			CREATURE_ACTION action =
 				creature ? creature->mind->agenda.CurrentPlan.creature_action : NO_ACTION_SPECIFIED;
@@ -3820,7 +3820,7 @@ void LH3DCreature::DoStaticAction()
 					creature->NumPoos++;
 				}
 			}
-			field_0x51e4 = 0;
+			PooDelayCount = 0;
 		}
 	}
 	else if (CurrentAnim == C_STATIC_PUKE)
@@ -4403,7 +4403,7 @@ void LH3DCreature::DoKissingAction()
 	CycleTime[0] = CycleTime[1] = AdvanceCyclic(C_MISC_KISS_HI, CycleTime[0], IntTimeInc);
 	if (previousTime <= kissTime && CycleTime[0] > kissTime)
 	{
-		field_0x5268 = 1;
+		SnapshotMoment = true;
 	}
 }
 
@@ -4447,11 +4447,11 @@ void LH3DCreature::DoFightMainAction()
 				bool step = false;
 				bool block = false;
 				int  style = 1;
-				if (field_0x4ab0 > -0.33f)
+				if (FightStyle > -0.33f)
 				{
 					style = 2;
 				}
-				if (field_0x4ab0 < 0.33f)
+				if (FightStyle < 0.33f)
 				{
 					style = 0;
 				}
@@ -4738,12 +4738,12 @@ void LH3DCreature::AddToFightQueue(unsigned long action, bool clear_queue)
 		FightQueueTimes[FightQueueSize] = -1;
 		FightQueueSize++;
 	}
-	if (action == 4 || action & 0x4000)
+	if (action == 4 || action & LH3D_CREATURE_FIGHT_QUEUE_SPELL)
 	{
 		FightQueueTimePending = false;
 		FightQueueTimes[FightQueueSize - 1] = 1200;
 	}
-	else if (action == 3 || action & 0x8000)
+	else if (action == 3 || action & LH3D_CREATURE_FIGHT_QUEUE_SIDE_STEP)
 	{
 		FightQueueTimePending = false;
 		FightQueueTimes[FightQueueSize - 1] = 0;
@@ -4763,19 +4763,19 @@ bool LH3DCreature::FightClickGround(LHPoint& pos, bool clear_queue)
 	matrix.TransformVector(delta);
 	if (-delta.z > (float)fabs(delta.x))
 	{
-		AddToFightQueue(0x8000 | C_FIGHT_STEP_FORWARD, clear_queue);
+		AddToFightQueue(LH3D_CREATURE_FIGHT_QUEUE_SIDE_STEP | C_FIGHT_STEP_FORWARD, clear_queue);
 	}
 	else if (delta.z > (float)fabs(delta.x))
 	{
-		AddToFightQueue(0x8000 | C_FIGHT_STEP_BACK, clear_queue);
+		AddToFightQueue(LH3D_CREATURE_FIGHT_QUEUE_SIDE_STEP | C_FIGHT_STEP_BACK, clear_queue);
 	}
 	else if (-delta.x > (float)fabs(delta.z))
 	{
-		AddToFightQueue(0x8000 | C_FIGHT_STEP_RIGHT, clear_queue);
+		AddToFightQueue(LH3D_CREATURE_FIGHT_QUEUE_SIDE_STEP | C_FIGHT_STEP_RIGHT, clear_queue);
 	}
 	else
 	{
-		AddToFightQueue(0x8000 | C_FIGHT_STEP_LEFT, clear_queue);
+		AddToFightQueue(LH3D_CREATURE_FIGHT_QUEUE_SIDE_STEP | C_FIGHT_STEP_LEFT, clear_queue);
 	}
 	return true;
 }
@@ -5187,7 +5187,7 @@ void LH3DCreature::DoFightActionAction()
 					AddLiquidParticle(hitPos, spark, 0x30f0c070, Size1 * 7.0f, 4);
 				}
 				float strength = (WeakStrong + 3.0f) / (FightCreature->WeakStrong + 3.0f) *
-				                 (Size1 / FightCreature->Size1) * field_0x49a4;
+				                 (Size1 / FightCreature->Size1) * FightActionStrength;
 				strength = strength > 0.04f ? (min(strength, 2.0f)) : 0.04f;
 				if (CurrentAnim == C_FIGHT_ATTACK_SPECIAL)
 				{
@@ -5289,7 +5289,7 @@ void LH3DCreature::DoFightActionAction()
 						FightCreature->StartFightRecoilAction(recoil);
 					}
 				}
-				field_0x5268 = 1;
+				SnapshotMoment = true;
 			}
 			if (FightCreature)
 			{
@@ -5527,7 +5527,7 @@ void LH3DCreature::DoBlendedAction()
 		CycleAnim[1] = GetAnim(C_DESTROY_BACK_RIGHT, 0);
 		CycleAnim[2] = GetAnim(C_DESTROY_FRONT_LEFT, 0);
 		anim = C_DESTROY_FRONT_RIGHT;
-		ReverseAnim = field_0x5234;
+		ReverseAnim = BlendedActionMirrored;
 	}
 	CycleAnim[3] = GetAnim(anim, 0);
 	if (!ActionObject && !HeldObject && ObjectActionStatus != 3)
@@ -5862,9 +5862,9 @@ void LH3DCreature::ReleaseHeldObject()
 	if (!HeldObject->IsCreature())
 	{
 		HeldObject->Game3dObject->SetLinked(false);
-		if (field_0x4904)
+		if (HeldObjectWasHumanShadowed)
 		{
-			field_0x4904 = 0;
+			HeldObjectWasHumanShadowed = false;
 			HeldObject->Game3dObject->SetHumanShadowed(true);
 		}
 	}
@@ -5883,7 +5883,7 @@ void LH3DCreature::DropHeldObject(Object* object)
 		HeldObject->Game3dObject->SetLinked(true);
 		if (HeldObject->Game3dObject->IsHumanShadowed())
 		{
-			field_0x4904 = 1;
+			HeldObjectWasHumanShadowed = true;
 			HeldObject->Game3dObject->SetHumanShadowed(false);
 		}
 	}
@@ -6179,7 +6179,7 @@ void LH3DCreature::InitialiseDestructionBones()
 
 void LH3DCreature::StartDestruction()
 {
-	field_0x5044 = 1;
+	DestructionActive = true;
 	for (int i = 0; i < 8; i++)
 	{
 		DestructionBones[i].Pos = SafeBuffer0[DestructionBones[i].Bone].GetPos();
@@ -6188,7 +6188,7 @@ void LH3DCreature::StartDestruction()
 
 void LH3DCreature::ClearField5044()
 {
-	field_0x5044 = 0;
+	DestructionActive = false;
 }
 
 void LH3DCreature::AdvanceMovementAnimations(float distance)
@@ -6443,9 +6443,9 @@ void LH3DCreature::DrawNow()
 				look.Add(normal * (0.1f - dot));
 			}
 			look.FastNormalize();
-			field_0x5538[eye].SetDestinationWithTime(look, time);
-			field_0x5538[eye].Update(IntTimeInc * 0.001f);
-			eyeball->matrix.GetVectorZ() = field_0x5538[eye].GetCurrentValue();
+			EyeLookZoomers[eye].SetDestinationWithTime(look, time);
+			EyeLookZoomers[eye].Update(IntTimeInc * 0.001f);
+			eyeball->matrix.GetVectorZ() = EyeLookZoomers[eye].GetCurrentValue();
 			eyeball->matrix.GetVectorZ().FastNormalize();
 			eyeball->matrix.GetVectorX() = eyeball->matrix.GetVectorZ() ^ LHPoint(0.0f, 1.0f, 0.0f);
 			eyeball->matrix.GetVectorX().FastNormalize();
@@ -6786,7 +6786,7 @@ void LH3DCreature::EndAnyAnimsRapidly()
 	case LH3D_CREATURE_STATE_FIGHT:
 	case LH3D_CREATURE_STATE_FINISH_FIGHT:
 	case LH3D_CREATURE_STATE_CREATION:
-		field_0x5730 = 1;
+		DoubleAnimSpeed = true;
 		break;
 	}
 }
@@ -6802,7 +6802,7 @@ void LH3DCreature::EndAnyActionsThenTurnToHeading(float heading)
 	{
 		EndAnyActions(true, true);
 		EventualHeading = heading;
-		field_0x523c = 1;
+		TurnToEventualHeadingPending = true;
 	}
 }
 
