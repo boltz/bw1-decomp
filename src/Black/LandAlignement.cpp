@@ -237,7 +237,7 @@ void CloudInSky::Open()
 	{
 		NumClouds = CLOUD_IN_SKY_MAX_CLOUDS;
 	}
-	NumCloudsAllocated = NumCloudsToDraw = NumClouds;
+	NumCloudsToDraw = NumCloudsAllocated = NumClouds;
 	Clouds = (CloudInSky*)LH3DMem::Alloc(NumClouds * sizeof(CloudInSky));
 	for (uint32_t i = 0; i < NumClouds; i++)
 	{
@@ -315,8 +315,17 @@ void CloudInSky::Draw()
 		alpha = alpha * (GLandAlignement::LightColour >> 24) / 255;
 		Clouds[i].Pos.x = x;
 		Clouds[i].Mist->SetColorSpecular((GLandAlignement::LightColour & LH3D_COLOR_RGB_MASK) | (alpha << 24), 0);
-		float   px = Clouds[i].Pos.x * CosWindAngle + CLOUD_IN_SKY_CENTRE - Clouds[i].Pos.z * SinWindAngle;
-		float   pz = Clouds[i].Pos.x * SinWindAngle + Clouds[i].Pos.z * CosWindAngle + CLOUD_IN_SKY_CENTRE;
+		float px = Clouds[i].Pos.x;
+		px *= CosWindAngle;
+		px += CLOUD_IN_SKY_CENTRE;
+		float xFromZ = Clouds[i].Pos.z;
+		xFromZ *= SinWindAngle;
+		px -= xFromZ;
+		float pz = Clouds[i].Pos.x;
+		pz *= SinWindAngle;
+		const float cloudZ = Clouds[i].Pos.z;
+		pz += cloudZ * CosWindAngle;
+		pz += CLOUD_IN_SKY_CENTRE;
 		LHPoint pos(px, 0.0f, pz);
 		Clouds[i].Mist->SetPosition(px, Clouds[i].Pos.y, pz);
 		if (alpha)
