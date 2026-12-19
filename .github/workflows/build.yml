@@ -71,7 +71,7 @@ jobs:
         test "$BASE_SHA" = 66a6c29bd2044edb2436d391c25842519f06da3c
         git merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA"
         test "$(git rev-parse "$BASE_SHA^")" = 1151353e88274176037a4c02373c870880b02587
-        expected_paths="$(printf '%s\n' .github/workflows/build.yml src/Black/Creature3D.cpp src/Black/Creature3D.h src/Black/Morphable.h src/Black/MorphableObject.cpp)"
+        expected_paths="$(printf '%s\n' .github/workflows/build.yml config/BW1W120/symbols.txt config/BW1W130/symbols.txt src/Black/Creature3D.cpp src/Black/Creature3D.h src/Black/Morphable.h src/Black/MorphableObject.cpp)"
         test "$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")" = "$expected_paths"
 
     # Copy the original files to the workspace
