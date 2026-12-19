@@ -144,7 +144,7 @@ CreatureInetFile::CreatureInetFile()
 	First = NULL;
 	Last = NULL;
 	memset(this, 0, CREATURE_INET_FILE_HEADER_SIZE);
-	strcpy(Signature, CreatureInetFileSignature);
+	strcpy(reinterpret_cast<char*>(this), CreatureInetFileSignature);
 	Version = CurrentVersion;
 	srand(time(NULL));
 	uint16_t seed = GRand::LocalRand(CREATURE_INET_FILE_SALT_RANGE);
