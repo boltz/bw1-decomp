@@ -1,19 +1,52 @@
 name: Build
 
 on:
-  push:
-    branches:
-      - main
   pull_request:
-  merge_group:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  check-image:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check fork package permission
+        if: github.repository == 'boltz/bw1-decomp'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api /users/boltz/packages/container/bw1-build --jq '{visibility, repository:.repository.full_name}'
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check build image access
+        env:
+          BUILD_IMAGE: ${{ vars.BW1_BUILD_IMAGE }}
+        run: docker manifest inspect "$BUILD_IMAGE" > /dev/null
+
   build:
+    needs: check-image
     # This is a *private* build container.
     # See docs/github_actions.md for more information.
-    container: ghcr.io/openblack/bw1-build:main
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    container:
+      image: ${{ vars.BW1_BUILD_IMAGE }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
 
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -23,42 +56,67 @@ jobs:
     # Checkout the repository
     - name: Checkout
       uses: actions/checkout@v4
+      with:
+        ref: ${{ github.event.pull_request.head.sha }}
+        fetch-depth: 3
+        persist-credentials: false
+
+    - name: Verify diagnostic revisions
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      run: |
+        git config --global --add safe.directory "$GITHUB_WORKSPACE"
+        test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+        test "$(git rev-parse HEAD^)" = "$BASE_SHA"
+        test "$(git rev-parse HEAD^^)" = 1151353e88274176037a4c02373c870880b02587
+        test "$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")" = src/Black/Creature3D.cpp
 
     # Copy the original files to the workspace
     - name: Prepare
       run: cp -a /orig .
 
-    # Caching doesn't save much time and breaks some changesets such as inline header definitions
-    # # Restore cached files
-    # - name: Cache build
-    #   uses: actions/cache@v4
-    #   with:
-    #     path: |
-    #       build
-    #       .ninja_deps
-    #       .ninja_log
-    #     key: ${{ runner.os }}-${{ matrix.version }}-${{ github.sha }}
-    #     restore-keys: ${{ runner.os }}-${{ matrix.version }}-
-
-    # Build the project, link and verify the artifact hashes against
-    # config/<version>/build.sha1. Static libs ship in the build container
-    # under orig/libs (copied above via /orig), where configure.py reads them
-    # verbatim.
-    - name: Build
+    - name: Verify VC6 libraries from the private image
       run: |
-        python configure.py --version ${{ matrix.version }}
-        ninja all_source build/${{ matrix.version }}/ok
+        set -eu
+        cd orig/libs/msvc6.5
+        echo '9bfe3af117de0d676f74448666b3b906cafaba15f21dbc04b88a359426a111e0  libc.lib' | sha256sum -c -
+        echo '348a220e94f90bd9f530514ae59ff9b044b76e2056f52b45df406c12d2156afb  OLDNAMES.LIB' | sha256sum -c -
+        echo '5f928a2b38f02e01e3011469efe4a98badcab80c  libc.lib' | sha1sum -c -
+        echo 'c1aa3076ed46f9a3750f8374d75ac059ee5188da  OLDNAMES.LIB' | sha1sum -c -
+        test "$(wc -c < libc.lib)" -eq 886594
+        test "$(wc -c < OLDNAMES.LIB)" -eq 65372
 
-    # Merge queue entries skip the progress report: it dominates the run time,
-    # and the pull request and the post-merge push to main produce one anyway.
+    - name: Compile all source
+      id: compile
+      run: |
+        python configure.py --map --version ${{ matrix.version }}
+        ninja all_source build/tools/objdiff-cli
+
+    # Use the configured objdiff command independently of the release target,
+    # which can reject the candidate after compilation has succeeded.
     - name: Progress report
-      if: github.event_name != 'merge_group'
-      run: timeout 15 ninja progress build/${{ matrix.version }}/report.json
+      id: report
+      run: |
+        ninja -t commands -s build/${{ matrix.version }}/report.json | sh -e
+
+    - name: Link and verify release hashes
+      if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+      run: ninja build/${{ matrix.version }}/ok
+
+    - name: Upload map
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ matrix.version }}_maps
+        path: build/${{ matrix.version }}/**/*.map
+        if-no-files-found: error
 
     # Upload progress report
     - name: Upload report
-      if: github.event_name != 'merge_group'
+      if: ${{ !cancelled() && steps.report.outcome == 'success' }}
       uses: actions/upload-artifact@v4
       with:
         name: ${{ matrix.version }}_report
         path: build/${{ matrix.version }}/report.json
+        if-no-files-found: error
