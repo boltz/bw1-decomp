@@ -298,7 +298,7 @@ public:
 	bool32_t                IsBear;
 	int                     CurrentAnim;
 	float                   field_0x49a4;
-	float                   field_0x49a8;
+	float                   AutoFightAttackStrength;
 	long                    CurrentFacialAction;
 	long                    RequestedFacialAction;
 	long                    FacialActionTime;
@@ -890,9 +890,9 @@ public:
 	// BW1W120 00483aa0
 	bool32_t AlwaysTrue(long param_1);
 	// BW1W120 004846c0
-	void SetField49a8(float value);
+	void SetAutoFightAttackStrength(float value);
 	// BW1W120 004846d0
-	float GetField49a8();
+	float GetAutoFightAttackStrength();
 	// BW1W120 004848a0
 	bool32_t SetDanceAnimTime(int time);
 	// BW1W120 00484bd0

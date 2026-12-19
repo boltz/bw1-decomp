@@ -388,7 +388,7 @@ void LH3DCreature::Init(LHPoint& pos, void* owner)
 	BruiseColours[1].Set(0xff, 0x74, 0x59, 0x7c);
 	BruiseColours[2].Set(0xff, 0x46, 0x3b, 0x4d);
 	IsAnimationTimeModified = false;
-	field_0x49a8 = 0.5f;
+	AutoFightAttackStrength = 0.5f;
 	field_0x49a4 = 0.0f;
 	TattooOverride = 0;
 	SparklingCreature = NULL;
@@ -2378,14 +2378,14 @@ bool32_t LH3DCreature::EndFighting()
 	return false;
 }
 
-void LH3DCreature::SetField49a8(float value)
+void LH3DCreature::SetAutoFightAttackStrength(float value)
 {
-	field_0x49a8 = value;
+	AutoFightAttackStrength = value;
 }
 
-float LH3DCreature::GetField49a8()
+float LH3DCreature::GetAutoFightAttackStrength()
 {
-	return field_0x49a8;
+	return AutoFightAttackStrength;
 }
 
 bool32_t LH3DCreature::StartFightAction(long action, float param_2)
@@ -4608,7 +4608,7 @@ void LH3DCreature::DoFightMainAction()
 				}
 				if (attack)
 				{
-					AttemptAttack(GAME_RAND(5725, 3), field_0x49a8);
+					AttemptAttack(GAME_RAND(5725, 3), AutoFightAttackStrength);
 				}
 				if (block)
 				{
