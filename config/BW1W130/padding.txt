@@ -2283,6 +2283,14 @@
 0x005B9151 jmp_run 0x005B8D9B  # HandStateMultiPickUp
 0x005B9195 jmp_run 0x005B9151  # HandStateMultiPickUp
 0x005B91B4 jmp_run 0x005B9195  # HandStateMultiPickUp
+0x005B9213 jmp_run 0x005B91B4  # HandStateNormal
+0x005B923B jmp_run 0x005B9213  # HandStateNormal
+0x005B9263 copy_run 0x005B923B  # HandStateNormal
+0x005B9281 copy_run 0x005B9263  # HandStateNormal
+0x005B92A1 copy_run 0x005B9281  # HandStateNormal
+0x005B92C1 copy_run 0x005B92A1  # HandStateNormal
+0x005B941A call_filler 0x004034F9 0xFF  # HandStateNormal
+0x005B9431 jmp_run 0x005B941A  # HandStateNormal
 0x005BAA93 jmp_run 0x005B9431  # HandStatePlayAnim
 0x005BAABB jmp_run 0x005BAA93  # HandStatePlayAnim
 0x005BAAE8 copy_run 0x005BAABB  # HandStatePlayAnim
