@@ -84,8 +84,8 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 		firstTime = false;
 	}
 
-	CameraModeNew3* mode = dynamic_cast<CameraModeNew3*>(GGame::g_game->GetCamera()->GetCurrentMode());
-	bool            inFight = mode != NULL && mode->HasFight;
+	CameraModeNew3* fightMode = dynamic_cast<CameraModeNew3*>(GGame::g_game->GetCamera()->GetCurrentMode());
+	bool            inFight = fightMode != NULL && fightMode->HasFight;
 	bool            givingToCreature = hand->GetCreatureToGiveTo() != NULL;
 	bool            overCreature = false;
 
@@ -225,7 +225,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 				if (intersect.GetNearestIntersection(mesh, matrices, &cameraPos, &direction, false, &pos, &normal,
 				                                     false))
 				{
-					normal.Normalise();
+					normal.Normalize();
 
 					LHPoint toCamera = cameraPos - pos;
 					float   depth = -(direction * toCamera);
@@ -278,8 +278,8 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 	}
 	else if (bubble == NULL && !leashInteract)
 	{
-		mode = dynamic_cast<CameraModeNew3*>(GGame::g_game->GetCamera()->GetCurrentMode());
-		uint32_t triconFlags = mode != NULL && use_camera_tricons ? mode->MouseTriconFlags : 0;
+		CameraModeNew3* mode = dynamic_cast<CameraModeNew3*>(GGame::g_game->GetCamera()->GetCurrentMode());
+		uint32_t        triconFlags = mode != NULL && use_camera_tricons ? mode->MouseTriconFlags : 0;
 
 		if (GGame::g_game->MyInterface()->IsPlayBack(0))
 		{
@@ -304,8 +304,8 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 			{
 				anim = HAND_ANIM_ROTATE;
 				normal.Set(*LH3DTech::GetCameraTarget() - pos);
-				normal.y += normal.GetNorme() * 0.3f;
-				normal.Normalise();
+				normal.y += normal.GetNormSq() * 0.3f;
+				normal.Normalize();
 			}
 			else
 			{
@@ -340,7 +340,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 		useLandNormal = false;
 		normal.Set(*LH3DTech::GetCameraTarget() - pos);
 		normal.y += normal.GetNorme() * 0.3f;
-		normal.Normalise();
+		normal.Normalize();
 	}
 
 	float distance;
@@ -413,7 +413,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 	{
 		LH3DIsland::GetNormal(LHPoint(&hand_pos), &normal);
 	}
-	normal.Normalise();
+	normal.SetLength(1.0f);
 
 	CHand::GetStandardSize();
 
