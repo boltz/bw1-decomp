@@ -115,9 +115,8 @@ struct Zoomer
 			float t4 = (1.0f / 6.0f) * (t2 * t2);
 			CurrentSpeed = NonLinearAcceleration.x * CurrentTime + NonLinearAcceleration.y * t2 +
 			               NonLinearAcceleration.z * t3 + StartSpeed;
-			float elapsed = CurrentTime;
 			CurrentValue = NonLinearAcceleration.z * t4 + NonLinearAcceleration.y * t3 + NonLinearAcceleration.x * t2 +
-			               static_cast<double>(StartSpeed * elapsed) + StartValue;
+			               StartSpeed * CurrentTime + StartValue;
 		}
 	}
 };
