@@ -84,8 +84,8 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 		firstTime = false;
 	}
 
-	CameraModeNew3* fightMode = dynamic_cast<CameraModeNew3*>(GGame::g_game->GetCamera()->GetCurrentMode());
-	bool            inFight = fightMode != NULL && fightMode->HasFight;
+	CameraModeNew3* mode = dynamic_cast<CameraModeNew3*>(GGame::g_game->GetCamera()->GetCurrentMode());
+	bool            inFight = mode != NULL && mode->HasFight;
 	bool            givingToCreature = hand->GetCreatureToGiveTo() != NULL;
 	bool            overCreature = false;
 
@@ -278,8 +278,8 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 	}
 	else if (bubble == NULL && !leashInteract)
 	{
-		CameraModeNew3* mode = dynamic_cast<CameraModeNew3*>(GGame::g_game->GetCamera()->GetCurrentMode());
-		uint32_t        triconFlags = mode != NULL && use_camera_tricons ? mode->MouseTriconFlags : 0;
+		mode = dynamic_cast<CameraModeNew3*>(GGame::g_game->GetCamera()->GetCurrentMode());
+		uint32_t triconFlags = mode != NULL && use_camera_tricons ? mode->MouseTriconFlags : 0;
 
 		if (GGame::g_game->MyInterface()->IsPlayBack(0))
 		{
@@ -343,10 +343,10 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 		normal.Normalise();
 	}
 
-#ifdef VERSION_BW1WCI
 	float distance;
 	if (leashInteract)
 		distance = (cameraPos - pos).GetNorme() - distanceOffset;
+#ifdef VERSION_BW1WCI
 	else if (bubble != NULL)
 		distance = gameInterface->interface_collide.GetBubbleDistance();
 	else if (object != NULL && object->Game3dObject != NULL &&
@@ -355,9 +355,9 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 	else
 		distance = (cameraPos - pos).GetNorme() - distanceOffset;
 #else
-	float distance = leashInteract    ? (cameraPos - pos).GetNorme() - distanceOffset
-	                 : bubble != NULL ? gameInterface->interface_collide.GetBubbleDistance()
-	                                  : (cameraPos - pos).GetNorme() - distanceOffset;
+	else
+		distance = bubble != NULL ? gameInterface->interface_collide.GetBubbleDistance()
+		                          : (cameraPos - pos).GetNorme() - distanceOffset;
 #endif
 
 	static float normalZoomTime = 0.28f;
@@ -375,14 +375,13 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 	{
 		zoomTime = approachZoomTime;
 	}
+	else if ((inFight || givingToCreature) && DistanceFromViewZoomer.CurrentSpeed > -1.0f)
+	{
+		zoomTime = fightZoomTime;
+	}
 	else
 	{
-		bool slow = false;
-		if ((inFight || givingToCreature) && DistanceFromViewZoomer.CurrentSpeed > -1.0f)
-		{
-			slow = true;
-		}
-		zoomTime = slow ? fightZoomTime : normalZoomTime;
+		zoomTime = normalZoomTime;
 	}
 	DistanceFromViewZoomer.SetDestination(distance, zoomTime);
 	DistanceFromViewZoomer.Update(dt);
