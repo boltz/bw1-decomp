@@ -198,7 +198,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 
 			LHPoint direction;
 			direction.Set(pos - cameraPos);
-			direction.Normalise();
+			direction.Normalize();
 
 			LHPoint cursorDirection;
 			if (hand->HeldObject != NULL)
@@ -206,7 +206,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 				cursorDirection = direction;
 				direction.Set(HandLandPos - cameraPos);
 				direction.y += HeldObjectHeight;
-				direction.Normalise();
+				direction.Normalize();
 			}
 
 			if (useObjectRadius)
@@ -242,7 +242,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 					}
 					else
 					{
-						toCamera.Normalise();
+						toCamera.SetLength(1.0f);
 					}
 
 					if (hand->HeldObject != NULL)
@@ -346,19 +346,18 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 	float distance;
 	if (leashInteract)
 		distance = (cameraPos - pos).GetNorme() - distanceOffset;
-#ifdef VERSION_BW1WCI
 	else if (bubble != NULL)
-		distance = gameInterface->interface_collide.GetBubbleDistance();
+	{
+		double bubbleDistance = gameInterface->interface_collide.GetBubbleDistance();
+		distance = bubbleDistance;
+	}
+#ifdef VERSION_BW1WCI
 	else if (object != NULL && object->Game3dObject != NULL &&
 	         object->Game3dObject->GetMesh() == LH3DMesh::GetPackedMesh(MSH_B_CREATURE_DOJO))
 		distance = gameInterface->interface_collide.ObjectDistance;
+#endif
 	else
 		distance = (cameraPos - pos).GetNorme() - distanceOffset;
-#else
-	else
-		distance = bubble != NULL ? gameInterface->interface_collide.GetBubbleDistance()
-		                          : (cameraPos - pos).GetNorme() - distanceOffset;
-#endif
 
 	static float normalZoomTime = 0.28f;
 	static float fightZoomTime = 2.0f;
@@ -399,14 +398,12 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 
 	if (tilt != 0.0f)
 	{
-		normal.x = 0.0f;
-		normal.y = 1.0f;
-		normal.z = 0.0f;
+		normal.Set(0.0f, 1.0f, 0.0f);
 
 		LHPoint toCamera;
 		GGame::g_game->GetCamera()->GetPosition(toCamera);
 		toCamera -= hand_pos;
-		toCamera.Normalise();
+		toCamera.SetLength(1.0f);
 
 		LHMatrix matrix;
 		matrix.SetFromVectorAndAngle(toCamera, tilt);
