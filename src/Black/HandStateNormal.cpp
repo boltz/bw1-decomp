@@ -4,6 +4,11 @@
 #include "GameTimeConstants.h"
 #include "HandStateNormal.h"
 
+#ifdef VERSION_BW1WCI
+#include <chlasm/AllMeshes.h>
+#include <Lionhead/LH3DLib/development/LH3DMesh.h>
+#endif
+
 #include <Lionhead/LH3DLib/development/CAnim.h>         /* For struct CAnim */
 #include <Lionhead/LH3DLib/development/LH3DAnim.h>      /* For struct LH3DAnim */
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>    /* For LH3DIsland */
@@ -338,9 +343,22 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 		normal.Normalise();
 	}
 
+#ifdef VERSION_BW1WCI
+	float distance;
+	if (leashInteract)
+		distance = (cameraPos - pos).GetNorme() - distanceOffset;
+	else if (bubble != NULL)
+		distance = gameInterface->interface_collide.GetBubbleDistance();
+	else if (object != NULL && object->Game3dObject != NULL &&
+	         object->Game3dObject->GetMesh() == LH3DMesh::GetPackedMesh(MSH_B_CREATURE_DOJO))
+		distance = gameInterface->interface_collide.ObjectDistance;
+	else
+		distance = (cameraPos - pos).GetNorme() - distanceOffset;
+#else
 	float distance = leashInteract    ? (cameraPos - pos).GetNorme() - distanceOffset
 	                 : bubble != NULL ? gameInterface->interface_collide.GetBubbleDistance()
 	                                  : (cameraPos - pos).GetNorme() - distanceOffset;
+#endif
 
 	static float normalZoomTime = 0.28f;
 	static float fightZoomTime = 2.0f;
@@ -397,11 +415,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 	}
 	else if (useLandNormal || (object != NULL && altitude < handSize))
 	{
-#if defined(VERSION_BW1WCI)
-		LH3DIsland::GetNormal(LH3DMapCoords(hand_pos.x, hand_pos.z), &normal);
-#else
 		LH3DIsland::GetNormal(LHPoint(&hand_pos), &normal);
-#endif
 	}
 	normal.Normalise();
 
