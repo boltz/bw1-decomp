@@ -242,7 +242,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 					}
 					else
 					{
-						toCamera.Normalize();
+						toCamera.SetLength(1.0f);
 					}
 
 					if (hand->HeldObject != NULL)
@@ -304,7 +304,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 			{
 				anim = HAND_ANIM_ROTATE;
 				normal.Set(*LH3DTech::GetCameraTarget() - pos);
-				normal.y += normal.GetNormSq() * 0.3f;
+				normal.y += normal.GetNorme() * 0.3f;
 				normal.Normalize();
 			}
 			else
@@ -403,7 +403,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 		LHPoint toCamera;
 		GGame::g_game->GetCamera()->GetPosition(toCamera);
 		toCamera -= hand_pos;
-		toCamera.Normalize();
+		toCamera.SetLength(1.0f);
 
 		LHMatrix matrix;
 		matrix.SetFromVectorAndAngle(toCamera, tilt);
