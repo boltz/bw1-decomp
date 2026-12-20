@@ -250,7 +250,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 						float clearance = 0.0f;
 						if (overCreature)
 						{
-							float creatureDistance = pos.GetDistance2D(creature3d->GetPos());
+							float creatureDistance = pos.GetDistance2D(creature3d->position);
 							float bodyRadius = creature3d->BodyRadius;
 							if (creatureDistance < bodyRadius)
 							{
@@ -304,8 +304,8 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 			{
 				anim = HAND_ANIM_ROTATE;
 				normal.Set(*LH3DTech::GetCameraTarget() - pos);
-				normal.y += normal.GetNorme() * 0.3f;
-				normal.Normalize();
+				normal.y += normal.GetNormSq() * 0.3f;
+				normal.SetLength(1.0f);
 			}
 			else
 			{
@@ -340,7 +340,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 		useLandNormal = false;
 		normal.Set(*LH3DTech::GetCameraTarget() - pos);
 		normal.y += normal.GetNorme() * 0.3f;
-		normal.Normalize();
+		normal.SetLength(1.0f);
 	}
 
 	float distance;
@@ -348,7 +348,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 		distance = (cameraPos - pos).GetNormSq() - distanceOffset;
 	else if (bubble != NULL)
 	{
-		double bubbleDistance = gameInterface->interface_collide.GetBubbleDistance();
+		double bubbleDistance = gameInterface->interface_collide.BubbleDistance;
 		distance = bubbleDistance;
 	}
 #ifdef VERSION_BW1WCI
@@ -363,7 +363,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 	static float fightZoomTime = 2.0f;
 	static float approachZoomTime = 0.1f;
 
-	double currentDistance = DistanceFromViewZoomer.GetCurrentValue();
+	double currentDistance = DistanceFromViewZoomer.CurrentValue;
 	if (distance < 1.0f)
 	{
 		distance = 1.0f;
@@ -384,7 +384,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 	}
 	DistanceFromViewZoomer.SetDestination(distance, zoomTime);
 	DistanceFromViewZoomer.Update(dt);
-	if (DistanceFromViewZoomer.GetCurrentValue() < 1.0f)
+	if (DistanceFromViewZoomer.CurrentValue < 1.0f)
 	{
 		DistanceFromViewZoomer.SetPosition(1.0f);
 	}
@@ -403,7 +403,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 		LHPoint toCamera;
 		GGame::g_game->GetCamera()->GetPosition(toCamera);
 		toCamera -= hand_pos;
-		toCamera.SetLength(1.0f);
+		toCamera.Normalize();
 
 		LHMatrix matrix;
 		matrix.SetFromVectorAndAngle(toCamera, tilt);
