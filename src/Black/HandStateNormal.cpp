@@ -242,7 +242,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 					}
 					else
 					{
-						toCamera.SetLength(1.0f);
+						toCamera.Normalize();
 					}
 
 					if (hand->HeldObject != NULL)
@@ -345,7 +345,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 
 	float distance;
 	if (leashInteract)
-		distance = (cameraPos - pos).GetNorme() - distanceOffset;
+		distance = (cameraPos - pos).GetNormSq() - distanceOffset;
 	else if (bubble != NULL)
 	{
 		double bubbleDistance = gameInterface->interface_collide.GetBubbleDistance();
@@ -357,7 +357,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 		distance = gameInterface->interface_collide.ObjectDistance;
 #endif
 	else
-		distance = (cameraPos - pos).GetNorme() - distanceOffset;
+		distance = (cameraPos - pos).GetNormSq() - distanceOffset;
 
 	static float normalZoomTime = 0.28f;
 	static float fightZoomTime = 2.0f;
@@ -403,7 +403,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 		LHPoint toCamera;
 		GGame::g_game->GetCamera()->GetPosition(toCamera);
 		toCamera -= hand_pos;
-		toCamera.SetLength(1.0f);
+		toCamera.Normalize();
 
 		LHMatrix matrix;
 		matrix.SetFromVectorAndAngle(toCamera, tilt);
