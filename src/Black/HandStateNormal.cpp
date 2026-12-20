@@ -397,7 +397,11 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 	}
 	else if (useLandNormal || (object != NULL && altitude < handSize))
 	{
+#if defined(VERSION_BW1WCI)
+		LH3DIsland::GetNormal(LH3DMapCoords(hand_pos.x, hand_pos.z), &normal);
+#else
 		LH3DIsland::GetNormal(LHPoint(&hand_pos), &normal);
+#endif
 	}
 	normal.Normalise();
 
