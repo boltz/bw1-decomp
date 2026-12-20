@@ -622,6 +622,8 @@
 0x005B13CB call_rel32 0x004017F9  # HandStateCreature
 0x005B3A2B call_rel32 0x004017F9  # HandStateHolding
 0x005B57CB call_rel32 0x004017F9  # HandStateMultiPickUp
+0x005B5C6B call_rel32 0x004017F9  # HandStateNormal
+0x005B5E4A call_indirect 0x008A93BC  # HandStateNormal
 0x005B74EB call_rel32 0x004017F9  # HandStatePlayAnim
 0x005B779B call_rel32 0x004017F9  # HandStateTotem
 0x005B7DCB call_rel32 0x004017F9  # HandStateTug
