@@ -91,6 +91,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 
 	LHPoint cameraPos;
 	GGame::g_game->GetCamera()->GetPosition(cameraPos);
+	const LHPoint& cameraTarget = *LH3DTech::GetCameraTarget();
 
 	float standardDistance = hand->WorkOutStandardDistanceFromView(keep_clear_of_land);
 	hand->SetDistanceFromView(standardDistance);
@@ -206,7 +207,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 				cursorDirection = direction;
 				direction.Set(HandLandPos - cameraPos);
 				direction.y += HeldObjectHeight;
-				direction.Normalize();
+				direction.SetLength(1.0f);
 			}
 
 			if (useObjectRadius)
@@ -225,7 +226,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 				if (intersect.GetNearestIntersection(mesh, matrices, &cameraPos, &direction, false, &pos, &normal,
 				                                     false))
 				{
-					normal.Normalize();
+					normal.SetLength(1.0f);
 
 					LHPoint toCamera = cameraPos - pos;
 					float   depth = -(direction * toCamera);
@@ -303,8 +304,8 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 			if (CameraHelp::EnabledFeatures & CAMERA_FEATURE_ROTATE)
 			{
 				anim = HAND_ANIM_ROTATE;
-				normal.Set(*LH3DTech::GetCameraTarget() - pos);
-				normal.y += normal.GetNormSq() * 0.3f;
+				normal.Set(cameraTarget - pos);
+				normal.y += normal.GetNorme() * 0.3f;
 				normal.SetLength(1.0f);
 			}
 			else
@@ -338,7 +339,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 	{
 		anim = HAND_ANIM_ROTATE;
 		useLandNormal = false;
-		normal.Set(*LH3DTech::GetCameraTarget() - pos);
+		normal.Set(cameraTarget - pos);
 		normal.y += normal.GetNorme() * 0.3f;
 		normal.SetLength(1.0f);
 	}
@@ -403,7 +404,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 		LHPoint toCamera;
 		GGame::g_game->GetCamera()->GetPosition(toCamera);
 		toCamera -= hand_pos;
-		toCamera.Normalize();
+		toCamera.SetLength(1.0f);
 
 		LHMatrix matrix;
 		matrix.SetFromVectorAndAngle(toCamera, tilt);
@@ -425,7 +426,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 
 	up = UpZoomer.GetCurrentValue();
 	up.Normalise();
-	HandUp = up;
+	HandUp.Set(up);
 
 	if (FightIntersectionPosPending)
 	{
