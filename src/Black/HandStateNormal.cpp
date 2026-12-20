@@ -391,9 +391,9 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 		DistanceFromViewZoomer.SetPosition(1.0f);
 	}
 
-	float distanceFromView = min(standardDistance, DistanceFromViewZoomer.GetCurrentValue());
-	hand->SetDistanceFromView(distanceFromView);
-	distanceFromView = hand->DistanceFromView;
+	distance = min(standardDistance, DistanceFromViewZoomer.GetCurrentValue());
+	hand->SetDistanceFromView(distance);
+	distance = hand->DistanceFromView;
 
 	float altitude = hand_pos.y - LH3DIsland::GetAltitude(hand_pos);
 	float handSize = CHand::GetStandardSize() * hand->DistanceScale * 0.5f;
@@ -438,7 +438,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 	}
 	else
 	{
-		GUtils::SetPointFromScreenPointAndDistance(&hand->ScreenPos, distanceFromView, &hand_pos);
+		GUtils::SetPointFromScreenPointAndDistance(&hand->ScreenPos, distance, &hand_pos);
 	}
 }
 
