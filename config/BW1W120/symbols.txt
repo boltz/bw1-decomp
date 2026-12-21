@@ -45581,7 +45581,6 @@ lbl_009D961B = .data:0x009D961B; // type:object size:0x25
 lbl_009D9697 = .data:0x009D9697; // type:object size:0x29
 ??_R0?AVWorshipSite@@@8 = .data:0x009D96C0; // type:object size:0x1A comdat
 ??_R0?AVTree@@@8 = .data:0x009D96E0; // type:object size:0x13 comdat
-lbl_009D96F3 = .data:0x009D96F3; // type:object size:0x79
 ??_C@_02MMAH@rt?$AA@ = .data:0x009D976C; // type:object size:0x3 scope:global data:string comdat
 ??_C@_0CI@EGDC@C?3?2dev?2MP?2Black?2CreatureDevelopm@ = .data:0x009D97A0; // type:object size:0x28 scope:global data:string
 ??_R0?AVFishFarm@@@8 = .data:0x009D97C8; // type:object size:0x17
