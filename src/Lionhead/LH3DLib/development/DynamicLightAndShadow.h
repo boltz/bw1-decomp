@@ -7,6 +7,8 @@
 
 #include "LHPoint.h" /* For struct LHPoint */
 
+#define DYNAMIC_LIGHT_AND_SHADOW_MAX_LIGHTS 200
+
 class DynamicLightAndShadow
 {
 public:
@@ -32,6 +34,11 @@ public:
 		uint32_t  Intensity;
 		LightType Type;
 	};
+
+	// BW1W120 00fa51c0 BW1M119 011f38d0 (LHCombined Release)
+	static uint32_t g_current_nb_stored;
+	// BW1W120 00fa2920 BW1M119 011f38d4 (LHCombined Release)
+	static StoreInfo g_info[DYNAMIC_LIGHT_AND_SHADOW_MAX_LIGHTS];
 
 	// BW1W120 0086cff0 BW1M119 010203a0 (LHCombined Release)
 	static void __fastcall AddLight(LHPoint* pos, uint8_t* map, long size, bool32_t centred, float intensity,
