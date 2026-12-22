@@ -776,6 +776,9 @@ block_relocations:
   - source: 0x00A2604C
   - source: 0x00A26058
   - source: 0x00A26104
+# CreatureBeliefTypeName's "Citadel" and "Pot" entries read as pointers into code.
+  - source: 0x008D0FF4
+  - source: 0x008D1370
 # GDebug::ObjectTypeNames' "dry\0" and "Pot\0" and GDebug::AnimalTypeNames' "Pig\0" read as addresses
 # inside .text.
   - source: 0x008DC628
@@ -1580,6 +1583,11 @@ add_relocations:
     type: x86_abs32
     target: '?MagicActionKnownAboutInfo@CreatureMagicActionKnownAboutEntry@@2PAV1@A'
     addend: 0x1260
+# CreatureMimicInfo::Infos' atexit destructor loop starts from one past its last entry.
+  - source: 0x004EC057
+    type: x86_abs32
+    target: '?Infos@CreatureMimicInfo@@2PAV1@A'
+    addend: 0x2280
 # Creature::ProcessSpellsReceived walks CreatureReceiveSpellEntry::Table by its Sound members: the loop ends one entry
 # past the table.
   - source: 0x004F6E73

@@ -74,6 +74,9 @@ block_relocations:
   - source: 0x007980DE
 # libjpeg rgb_ycc_start's CBCR_OFFSET + ONE_HALF-1 (0x807fff) is an immediate, not a pointer into LH3DPrimitive::ComputeBoundingBox.
   - source: 0x007E6EC8
+# CreatureBeliefTypeName's "Citadel" and "Pot" entries read as pointers into code.
+  - source: 0x0080AEBC
+  - source: 0x0080B238
 # String tails ("Pot\0", "Pit\0", " %s\0"), credit names in wide characters, MPFEData::TeamColors' grey and
 # the puzzle game's character grids read as addresses inside library code.
   - source: 0x0080B238
@@ -677,6 +680,11 @@ add_relocations:
     type: x86_abs32
     target: '?MagicActionKnownAboutInfo@CreatureMagicActionKnownAboutEntry@@2PAV1@A'
     addend: 0x1260
+# CreatureMimicInfo::Infos' atexit destructor loop starts from one past its last entry.
+  - source: 0x004CA8B7
+    type: x86_abs32
+    target: '?Infos@CreatureMimicInfo@@2PAV1@A'
+    addend: 0x2280
 # Creature::ProcessSpellsReceived walks CreatureReceiveSpellEntry::Table by its Sound members: the loop ends one entry
 # past the table.
   - source: 0x004D4903
