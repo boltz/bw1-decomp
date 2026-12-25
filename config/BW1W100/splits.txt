@@ -5161,7 +5161,7 @@ lib/libcmt/ehvecdtr.obj:
 
 lib/libcmt/strspn.obj:
 	.text       start:0x007E8EA0 end:0x007E8EDE align:1
-	.data       start:0x00B5DF40 end:0x00B5DF40 align:1
+	.data       start:0x00B5DF40 end:0x00B5DF40 align:8
 
 lib/libcmt/ehvecctr.obj:
 	.text       start:0x007E8EDE end:0x007E8F60 align:1
@@ -5170,7 +5170,7 @@ lib/libcmt/ehvecctr.obj:
 lib/libcmt/clock.obj:
 	.text       start:0x007E8F60 end:0x007E8FD8 align:1
 	.CRT$XIC    start:0x008F7570 end:0x008F7574 align:4
-	.bss        start:0x00ECC698 end:0x00ECC6A0
+	.bss        start:0x00ECC698 end:0x00ECC6A0 align:8
 
 lib/libcmt/towlower.obj:
 	.text       start:0x007E8FD8 end:0x007E904D align:1
