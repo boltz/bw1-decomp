@@ -3,7 +3,7 @@
 size_t strlen_tail(const char* string)
 {
 	const char* end = string;
-	char c = *end++;
+	char        c = *end++;
 	while (c)
 	{
 		c = *end++;
