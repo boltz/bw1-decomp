@@ -3532,6 +3532,7 @@ _$S_1006107C = .data:0x1006107C; // type:object size:0x4 scope:local
 ___xc_z = .data:0x10061094; // type:object size:0x4 scope:global
 ___xi_a = .data:0x10061098; // type:object size:0x4 scope:global
 _pinit = .data:0x1006109C; // type:object size:0x4 scope:local
+_pinit = .data:0x100610A8; // type:object size:0x4 scope:local
 ___xi_z = .data:0x100610B0; // type:object size:0x4 scope:global
 ___xp_a = .data:0x100610B4; // type:object size:0x4 scope:global
 _pterm = .data:0x100610B8; // type:object size:0x4 scope:local
