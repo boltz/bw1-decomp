@@ -274,9 +274,11 @@ if config.version == "BW1W100":
     # SetGotoWorshipSpeed and CheckRequestGoHome have no callers in 1.00, so
     # they were dropped too, with the only users of WorshipSite's
     # GetWorshipSpeed and AddVillagerRequestingToGoHome. Nothing calls
-    # LH3DAnim::CreateCachedFile, the only user of LHFile::WriteSegment. Setup's
-    # BrushSizeCommandProcess has no callers in 1.00 either, and it is the only
-    # user of RandomBuildingPlacement's brush settings.
+    # LH3DAnim::CreateCachedFile, the only user of LHFile::WriteSegment. Nothing
+    # calls RandomBuildingPlacement's functions in 1.00, the only users of
+    # RandomBuildingPlacementDefence's Create and ProcessAll. VillagerShepherd's
+    # Villager::FindClosestFlockAnimal has no callers either, and it is the only
+    # caller of Flock::FindClosestFlock.
     for _dead_function in [
         "?IsNameUsed@PersistentOwner@@QAEHPBD@Z",
         "___RTtypeid",
@@ -284,9 +286,9 @@ if config.version == "BW1W100":
         "?GetWorshipSpeed@WorshipSite@@QAEMXZ",
         "?AddVillagerRequestingToGoHome@WorshipSite@@QAEXPAVVillager@@@Z",
         "?WriteSegment@LHFile@@QAEIPAULHSegment@@@Z",
-        "?BrushRadius@RandomBuildingPlacement@@2MA",
-        "?BrushDepth@RandomBuildingPlacement@@2MA",
-        "?BrushWidth@RandomBuildingPlacement@@2MA",
+        "?Create@RandomBuildingPlacementDefence@@SAXPAVTown@@M@Z",
+        "?ProcessAll@RandomBuildingPlacementDefence@@SAXXZ",
+        "?FindClosestFlock@Flock@@SAPAV1@ABUMapCoords@@M@Z",
     ]:
         config.base_ldflags.append(f"/alternatename:{_dead_function}=_abort")
     # MapCoords's GetCollideStep, GetGlobalCollideStep, AddAngleBigDistance and
@@ -324,21 +326,9 @@ if config.version == "BW1W100":
         "__Getcvt",
     ]:
         config.base_ldflags.append(f"/alternatename:{_dead_function}=_abort")
-    # bodge_to_force_compilation_of_versions has no callers, so /OPT:REF dropped it
-    # and every LHScriptX/LHScriptCommandX member only it calls.
-    for _dead_function in [
-        "?Load@?$LHScriptX@D@@QAE?AW4LH_RETURN@@PADPAJ@Z",
-        "?Load@?$LHScriptX@D@@QAE?AW4LH_RETURN@@PADPAPADP6A?AW42@JPAJ@Z2@Z",
-        "?Load@?$LHScriptX@D@@QAE?AW4LH_RETURN@@PADPAU?$LHScriptCommandX@D@@P6A?AW42@JPAU?$LHScriptPramX@D@@@ZPAPADP6A?AW42@JPAJ@Z5@Z",
-        "?Load@?$LHScriptX@G@@QAE?AW4LH_RETURN@@PADPAJ@Z",
-        "?Load@?$LHScriptX@G@@QAE?AW4LH_RETURN@@PADPAPAGP6A?AW42@JPAJ@Z2@Z",
-        "?Load@?$LHScriptX@G@@QAE?AW4LH_RETURN@@PADPAU?$LHScriptCommandX@G@@P6A?AW42@JPAU?$LHScriptPramX@G@@@ZPAPAGP6A?AW42@JPAJ@Z5@Z",
-        "?SetVariables@?$LHScriptX@G@@QAE?AW4LH_RETURN@@PAU?$LHScriptCommandX@G@@P6A?AW42@JPAU?$LHScriptPramX@G@@@ZPAJ@Z",
-        "?DontProcessNumLines@?$LHScriptX@G@@QAE_NAAVLHOSFile@@PAGK@Z",
-        "?InitIfLevel@?$LHScriptX@G@@QAEXXZ",
-        "?GetCommandAsText@?$LHScriptCommandX@D@@QAEPADPAD@Z",
-        "?GetCommandAsText@?$LHScriptCommandX@G@@QAEPAGPAG@Z",
-    ]:
+    # LHStringOps<wchar_t>'s strchr, strrchr, strpbrk and strspn have no callers in 1.00;
+    # /OPT:REF dropped them with the CRT functions only they call.
+    for _dead_function in ["_wcschr", "_wcspbrk", "_wcsrchr", "_wcsspn"]:
         config.base_ldflags.append(f"/alternatename:{_dead_function}=_abort")
     # GAudio's MusicSwitch, Shutdown and bank SampleSet3DPosition wrappers have
     # no callers in 1.00; /OPT:REF dropped them and their LHAudio imports.
@@ -372,11 +362,19 @@ if config.version == "BW1W100":
     for _dead_function in ["_GetSaveFileNameA@4", "_GetOpenFileNameA@4"]:
         config.base_ldflags.append(f"/alternatename:{_dead_function}=_abort")
     # Utils's GUtils::DrawTextBox has no callers in 1.00; /OPT:REF dropped it and the
-    # LHText and LHDraw members that only it calls.
+    # LHDraw member that only it calls.
+    config.base_ldflags.append(
+        "/alternatename:?EmbossedBox16@LHDraw@@QAE?AW4LH_RETURN@@JJJJVLHPixel16@@0EEK@Z=_abort"
+    )
+    # LHText's LHText::Draw has no callers in 1.00; /OPT:REF dropped it with
+    # LHText::DrawActualTextSprites and the LHDraw members only that calls.
     for _dead_function in [
-        "?StringHeight@LHText@@QAEHPAD0@Z",
-        "?Draw@LHText@@QAEHJJPADK@Z",
-        "?EmbossedBox16@LHDraw@@QAE?AW4LH_RETURN@@JJJJVLHPixel16@@0EEK@Z",
+        "?OneColorSprite16@LHDraw@@QAE?AW4LH_RETURN@@JJPAULHSprite@@VLHPixel16@@K@Z",
+        "?OneColorSprite24@LHDraw@@QAE?AW4LH_RETURN@@JJPAULHSprite@@ULHColor@@K@Z",
+        "?Sprite16@LHDraw@@QAEHJJPAULHSprite@@@Z",
+        "?Sprite24@LHDraw@@QAEHJJPAULHSprite@@@Z",
+        "?HVLine16@LHDraw@@QAE?AW4LH_RETURN@@JJJJVLHPixel16@@K@Z",
+        "?HVLine24@LHDraw@@QAE?AW4LH_RETURN@@JJJJULHColor@@K@Z",
     ]:
         config.base_ldflags.append(f"/alternatename:{_dead_function}=_abort")
     # camerahelp's CameraHelp::DrawStats has no callers in 1.00; /OPT:REF dropped it and
@@ -416,6 +414,17 @@ if config.version == "BW1W100":
     for _dead_function in [
         "?SetFocus@CameraModeNew3@@QAEXABULHPoint@@@Z",
         "?SetHeadingAndPitch@CameraModeNew3@@QAEXMM@Z",
+    ]:
+        config.base_ldflags.append(f"/alternatename:{_dead_function}=_abort")
+    # Nothing creates a CameraModeFlyAndClick in 1.00; /OPT:REF dropped its functions and the
+    # CameraModeNew3 constructor only its Update calls.
+    config.base_ldflags.append("/alternatename:??0CameraModeNew3@@QAE@PAVGCamera@@ABULHPoint@@M@Z=_abort")
+    # Nothing creates CameraEditor's GCameraEditor in 1.00; /OPT:REF dropped the editor
+    # and, with its InfoTrack::Rebuild, the LH3DWay members only that calls.
+    for _dead_function in [
+        "?Create@LH3DWay@@SAPAV1@J@Z",
+        "?SetPointIndexed@LH3DWay@@QAEXJPAULHPoint@@@Z",
+        "?FinishSetup@LH3DWay@@QAEXXZ",
     ]:
         config.base_ldflags.append(f"/alternatename:{_dead_function}=_abort")
     # LHSystem's MemProfile_BeginEntry and MemProfile_EndEntry have no callers in
@@ -546,6 +555,9 @@ if config.version == "BW1WCI":
 # link resolves its shared COMDATs first-wins, as lld-link does, so its recompiled
 # units link as compiled.
 config.icf_links = ["LHLog"]
+# Built with /Gy, LHVersion.cpp's static LHLogDebugBreak is a COMDAT too: the fold kept
+# LogUtils.cpp's, the later of the two.
+config.icf_static_folds["LHLog"] = ["?LHLogDebugBreak@@YAXXZ"]
 if config.version == "BW1W100":
     config.icf_links.append("runblack")
     # CRT statics identical in two objects, folded onto the copy the image kept: a_map.obj's
@@ -566,7 +578,7 @@ if config.version == "BW1W100":
         "_piGetBasicUserInfoCallback",
     ]
     # The other way round in LHLogR.dll: ehvecdtr.obj's ArrayUnwindFilter folded onto frame.obj's.
-    config.icf_static_folds["LHLog"] = ["?ArrayUnwindFilter@@YAHPAU_EXCEPTION_POINTERS@@@Z"]
+    config.icf_static_folds["LHLog"].append("?ArrayUnwindFilter@@YAHPAU_EXCEPTION_POINTERS@@@Z")
 if config.version == "BW1WCI":
     config.icf_links.append("LHAudio")
     # Built with /Gy, the LHFile and LHAudio units' static LHLogDebugBreak copies are COMDATs:
@@ -841,8 +853,8 @@ def LibObject(completed, archive, member, module=None, **options):
 cflags_multiplayer = [*(f for f in cflags_base if f != "/GR"), "/GX", "/D_LH_MULTIPLAYER_LIB_"]
 
 
-def MultiplayerObject(completed, name, **options):
-    return Object(completed, name, cflags=cflags_multiplayer, **options)
+def MultiplayerObject(completed, name, pch=True, **options):
+    return Object(completed, name, cflags=cflags_multiplayer, pch=lhmultiplayer_pch if pch else None, **options)
 
 
 # LHaudiodllR.dll is the same file in 1.00, 1.10, 1.20 and 1.30: its Rich header lists 19
@@ -955,11 +967,10 @@ gamecode_pch = PrecompiledHeader("BlackPCH.h", "src/Black/BlackPCH.cpp")
 
 
 # For a game-code object's `pch`: the precompiled header, except in the versions named, in
-# which the unit's target has no <string> while ours brings it in through GameThingWithPos.h
+# which the unit's target has no <string> while ours brings it in through BlackPCH.h
 # (1.20 and 1.30; the original PCH did not carry it, docs/msvc6_pch.md §3). The target shows
-# this by lacking the std::ctype<unsigned short> guard or, LoadingScreen, by calling iswspace
-# as compiled before the standard library. These units used the PCH and get it back once
-# <string> moves to the header that gave the other units the guard.
+# this by lacking the std::ctype<unsigned short> guard. These units used the PCH and get it
+# back once <string> moves to the header that gave the other units the guard.
 def PCHExceptNoStringIn(*versions):
     return config.version not in versions
 
@@ -1008,6 +1019,10 @@ lhaudio_pch = PrecompiledHeader("LHAudioPCH.h", "src/Lionhead/LHAudio/ver7.0/LHA
 # (MSVC 7.0), whose name hashes differ. MSVC 7.0's /Yc does not run under wibo, so the units
 # 1.20 and 1.30 build from within their directory (cl_dir) go without it.
 lhlog_pch = PrecompiledHeader("LHLogPCH.h", "src/Lionhead/LHLog/ver4.0/LHLogPCH.cpp") if lhlog_compiler_version != msvc70_version else None
+
+# LHMultiplayerR.dll's precompiled header, the StdAfx.h of a Win32 DLL project: its units'
+# uninitialised statics sit in .bss in reverse order of first mention, as only /Yu lays them out.
+lhmultiplayer_pch = PrecompiledHeader("StdAfx.h", "src/Lionhead/LHMultiplayer/ver4.0/StdAfx.cpp")
 
 
 # An LH3DLib object, compiled with cflags_lh3dlib (Pentium Pro, /G6) and counted
@@ -1115,9 +1130,10 @@ config.libs = [
             GameCodeObject(Matching, "Black/BWGameSpy.cpp"),
             GameCodeObject(Matching, "Black/BWLan.cpp"),
             GameCodeObject(Matching, "Black/Camera.cpp"),
-            GameCodeObject(NonMatching, "Black/CameraEditor.cpp"),
-            GameCodeObject(NonMatching, "Black/camerahelp.cpp"),
-            GameCodeObject(NonMatching, "Black/CameraModeCitadel.cpp"),
+            GameCodeObject(Matching, "Black/CameraEditor.cpp", pch=False),
+            GameCodeObject(Matching, "Black/camerahelp.cpp"),
+            GameCodeObject(NonMatching, "Black/CameraModeCannon.cpp"),
+            GameCodeObject(Matching, "Black/CameraModeCitadel.cpp"),
             GameCodeObject(Matching, "Black/CameraModeCtrInteract.cpp"),
             GameCodeObject(Matching, "Black/CameraModeDance.cpp"),
             GameCodeObject(Matching, "Black/CameraModeFlyAndClick.cpp"),
@@ -1129,25 +1145,26 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/CameraModeNew3.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/CameraModePath.cpp"),
             GameCodeObject(Matching, "Black/CameraModeScript.cpp"),
-            GameCodeObject(NonMatching, "Black/CameraModeTwoObjects.cpp"),
+            GameCodeObject(Matching, "Black/CameraModeTwoObjects.cpp"),
+            GameCodeObject(NonMatching, "Black/Cannon.cpp"),
             GameCodeObject(Matching, "Black/CarriedObject.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(NonMatching, "Black/ChallengeRoom.cpp"),
             GameCodeObject(NonMatching, "Black/ChallengeRoomCamera.cpp"),
             GameCodeObject(Matching, "Black/Citadel.cpp"),
             GameCodeObject(NonMatching, "Black/CitadelHeart.cpp"),
             GameCodeObject(Matching, "Black/CitadelPart.cpp"),
-            GameCodeObject(NonMatching, "Black/citadelpeople.cpp"),
-            GameCodeObject(NonMatching, "Black/Collide.cpp"),
+            GameCodeObject(Matching, "Black/citadelpeople.cpp"),
+            GameCodeObject(Matching, "Black/Collide.cpp"),
             GameCodeObject(Matching, "Black/Config.cpp"),
             GameCodeObject(Matching, "Black/Container.cpp", pch=PCH_PENDING),
             GameCodeObject(NonMatching, "Black/ControlHand.cpp"),
-            GameCodeObject(NonMatching, "Black/ControlMap.cpp"),
+            GameCodeObject(Matching, "Black/ControlMap.cpp"),
             GameCodeObject(Matching, "Black/CPUCheck.cpp", pch=False),
             GameCodeObject(NonMatching, "Black/Creature.cpp"),
             GameCodeObject(NonMatching, "Black/Creature3D.cpp"),
             GameCodeObject(NonMatching, "Black/CreatureAction.cpp"),
-            GameCodeObject(NonMatching, "Black/CreatureActionOpinions.cpp"),
-            GameCodeObject(NonMatching, "Black/CreatureDecideAction.cpp"),
+            GameCodeObject(Matching, "Black/CreatureActionOpinions.cpp"),
+            GameCodeObject(Matching, "Black/CreatureDecideAction.cpp"),
             GameCodeObject(Matching, "Black/CreatureAnimInfo.cpp"),
             GameCodeObject(Matching, "Black/CreatureAttitudeToCreature.cpp"),
             GameCodeObject(Matching, "Black/CreatureCitadel.cpp"),
@@ -1162,10 +1179,10 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/CreatureIslesBuildings.cpp"),
             GameCodeObject(Matching, "Black/CreatureLeash.cpp"),
             GameCodeObject(Matching, "Black/CreatureLessonChooser.cpp"),
-            GameCodeObject(NonMatching, "Black/CreatureLook.cpp"),
+            GameCodeObject(Matching, "Black/CreatureLook.cpp"),
             GameCodeObject(Matching, "Black/CreatureMental.cpp"),
             GameCodeObject(Matching, "Black/CreatureMentalActionTests.cpp"),
-            GameCodeObject(NonMatching, "Black/CreatureMentalAgenda.cpp"),
+            GameCodeObject(Matching, "Black/CreatureMentalAgenda.cpp"),
             GameCodeObject(Matching, "Black/CreatureMentalAttribute.cpp"),
             GameCodeObject(NonMatching, "Black/CreatureMentalAttributeTest.cpp"),
             GameCodeObject(NonMatching, "Black/CreatureMentalBelief.cpp"),
@@ -1177,13 +1194,13 @@ config.libs = [
             GameCodeObject(Matching, "Black/CreatureMentalEditor.cpp"),
             GameCodeObject(Matching, "Black/CreatureMentalExploration.cpp"),
             GameCodeObject(Matching, "Black/CreatureMentalLearn.cpp"),
-            GameCodeObject(NonMatching, "Black/CreatureMentalLearnAction.cpp"),
+            GameCodeObject(Matching, "Black/CreatureMentalLearnAction.cpp"),
             GameCodeObject(Matching, "Black/CreatureMentalMisc.cpp"),
             GameCodeObject(Matching, "Black/CreatureMentalObjectMultipliers.cpp"),
             GameCodeObject(Matching, "Black/CreatureMentalObjectTests.cpp"),
             GameCodeObject(NonMatching, "Black/CreatureMentalSaveAndLoad.cpp"),
             GameCodeObject(Matching, "Black/CreatureMentalUsefulness.cpp"),
-            GameCodeObject(NonMatching, "Black/CreatureMimic.cpp"),
+            GameCodeObject(Matching, "Black/CreatureMimic.cpp"),
             GameCodeObject(Matching, "Black/CreatureMorph.cpp"),
             GameCodeObject(Matching, "Black/CreaturePen.cpp"),
             GameCodeObject(NonMatching, "Black/CreaturePhysical.cpp"),
@@ -1197,11 +1214,11 @@ config.libs = [
             GameCodeObject(Matching, "Black/CreatureRoomInfo.cpp"),
             GameCodeObject(Matching, "Black/Credits.cpp"),
             GameCodeObject(Matching, "Black/CreatureRespond.cpp"),
-            GameCodeObject(NonMatching, "Black/CreatureScript.cpp"),
+            GameCodeObject(Matching, "Black/CreatureScript.cpp"),
             GameCodeObject(Matching, "Black/CreatureSelect.cpp"),
             GameCodeObject(Matching, "Black/CreatureShowLesson.cpp"),
             GameCodeObject(Matching, "Black/CreatureSigmoid.cpp"),
-            GameCodeObject(NonMatching, "Black/CreatureSpell.cpp"),
+            GameCodeObject(Matching, "Black/CreatureSpell.cpp"),
             GameCodeObject(Matching, "Black/CreatureSubAction.cpp"),
             GameCodeObject(NonMatching, "Black/CreatureSubActions.cpp"),
             GameCodeObject(Matching, "Black/CreatureTests.cpp"),
@@ -1214,7 +1231,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/Dance.cpp"),
             GameCodeObject(NonMatching, "Black/DanceGroup.cpp"),
             GameCodeObject(NonMatching, "Black/DanceKey.cpp"),
-            GameCodeObject(NonMatching, "Black/DanceLight.cpp"),
+            GameCodeObject(Matching, "Black/DanceLight.cpp"),
             GameCodeObject(Matching, "Black/DanceShape.cpp"),
             GameCodeObject(Matching, "Black/Data.cpp"),
             GameCodeObject(Matching, "Black/DeadTree.cpp"),
@@ -1231,7 +1248,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/EditorIcon.cpp"),
             GameCodeObject(Matching, "Black/EditorIconBase.cpp", pch=False),
             GameCodeObject(NonMatching, "Black/EditorIconGraph.cpp"),
-            GameCodeObject(NonMatching, "Black/EditorIconPDM.cpp"),
+            GameCodeObject(Matching, "Black/EditorIconPDM.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/EditorIconPlace.cpp", pch=PCH_PENDING),
             GameCodeObject(NonMatching, "Black/EditorIconStrip.cpp"),
             GameCodeObject(Matching, "Black/EditorPhysics.cpp"),
@@ -1246,7 +1263,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/FishFarm.cpp"),
             # EndPhysics passes a 16-byte member-function pointer to MapCoords::FindObject.
             GameCodeObject(Matching, "Black/Fixed.cpp", extra_cflags=["/vmg"]),
-            GameCodeObject(NonMatching, "Black/Flock.cpp"),
+            GameCodeObject(Matching, "Black/Flock.cpp"),
             GameCodeObject(NonMatching, "Black/FootBall.cpp"),
             GameCodeObject(NonMatching, "Black/FootballProcess.cpp"),
             GameCodeObject(NonMatching, "Black/Footpath.cpp"),
@@ -1263,7 +1280,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/GameOSFile.cpp", objdiff_options=slow_report_options),
             GameCodeObject(NonMatching, "Black/GameStats.cpp"),
             GameCodeObject(NonMatching, "Black/GameStatsFrontEnd.cpp"),
-            GameCodeObject(Matching, "Black/GameThing.cpp", pch=PCH_PENDING),
+            GameCodeObject(Matching, "Black/GameThing.cpp"),
             GameCodeObject(NonMatching, "Black/GatheringInterface.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/GatheringText.cpp"),
             GameCodeObject(Matching, "Black/GenerateCreatureHTML.cpp", pch=PCH_PENDING),
@@ -1279,8 +1296,9 @@ config.libs = [
             GameCodeObject(Matching, "Black/GJSpline.cpp"),
             GameCodeObject(Matching, "Black/GJVnoise.cpp"),
             GameCodeObject(Matching, "Black/Global.cpp"),
-            GameCodeObject(NonMatching, "Black/GlobalGameList.cpp", pch=PCH_PENDING),
+            GameCodeObject(Matching, "Black/GlobalGameList.cpp"),
             GameCodeObject(Matching, "Black/GraveYard.cpp"),
+            GameCodeObject(Matching, "Black/Group.cpp"),
             GameCodeObject(NonMatching, "Black/GroupBehaviour.cpp"),
             GameCodeObject(Matching, "Black/GSFunctions.cpp"),
             GameCodeObject(NonMatching, "Black/GSLobbybox.cpp"),
@@ -1289,7 +1307,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/HandStateCitadel.cpp"),
             GameCodeObject(Matching, "Black/HandStateCreature.cpp"),
             GameCodeObject(Matching, "Black/HandStateGesture.cpp"),
-            GameCodeObject(NonMatching, "Black/HandStateGrain.cpp"),
+            GameCodeObject(Matching, "Black/HandStateGrain.cpp"),
             GameCodeObject(Matching, "Black/HandStateHolding.cpp"),
             GameCodeObject(Matching, "Black/HandStateMultiPickUp.cpp"),
             GameCodeObject(NonMatching, "Black/HandStateNormal.cpp"),
@@ -1301,7 +1319,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/HelpDudeLipSync.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(Matching, "Black/HelpEditor.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(Matching, "Black/HelpProfile.cpp"),
-            GameCodeObject(NonMatching, "Black/HelpSpirit.cpp"),
+            GameCodeObject(Matching, "Black/HelpSpirit.cpp"),
             GameCodeObject(Matching, "Black/HelpSystem.cpp"),
             GameCodeObject(Matching, "Black/HelpSystemBanter.cpp"),
             GameCodeObject(Matching, "Black/HelpSystemBubble.cpp"),
@@ -1316,7 +1334,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/Influence.cpp"),
             GameCodeObject(NonMatching, "Black/Interface.cpp"),
             GameCodeObject(NonMatching, "Black/InterfaceAction.cpp"),
-            GameCodeObject(NonMatching, "Black/InterfaceActionStates.cpp"),
+            GameCodeObject(Matching, "Black/InterfaceActionStates.cpp"),
             GameCodeObject(Matching, "Black/InterfaceCollide.cpp"),
             GameCodeObject(Matching, "Black/InterfaceConstants.cpp"),
             GameCodeObject(Matching, "Black/InterfaceFlags.cpp"),
@@ -1334,7 +1352,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/Joypad.cpp"),
             GameCodeObject(Matching, "Black/JustMapXZ.cpp"),
             GameCodeObject(Matching, "Black/KeyBuffer.cpp"),
-            GameCodeObject(NonMatching, "Black/LandAlignement.cpp"),
+            GameCodeObject(Matching, "Black/LandAlignement.cpp", pch=False),
             GameCodeObject(Matching, "Black/LandBalance.cpp"),
             GameCodeObject(Matching, "Black/LandFeature.cpp"),
             GameCodeObject(NonMatching, "Black/Landscape.cpp"),
@@ -1345,15 +1363,15 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/LHNetBase.cpp"),
             GameCodeObject(NonMatching, "Black/Living.cpp"),
             GameCodeObject(NonMatching, "Black/LivingProjectile.cpp"),
-            GameCodeObject(NonMatching, "Black/LivingReaction.cpp"),
-            GameCodeObject(NonMatching, "Black/LivingStates.cpp", pch=PCH_EXCEPT_NO_STRING),
+            GameCodeObject(Matching, "Black/LivingReaction.cpp"),
+            GameCodeObject(Matching, "Black/LivingStates.cpp", pch=False),
             GameCodeObject(Matching, "Black/LoaderAnon.cpp"),
-            GameCodeObject(NonMatching, "Black/LoadingScreen.cpp", pch=PCH_EXCEPT_NO_STRING),
+            GameCodeObject(Matching, "Black/LoadingScreen.cpp", pch=False),
             GameCodeObject(NonMatching, "Black/Lobbybox.cpp"),
             GameCodeObject(Matching, "Black/LocalBase.cpp"),
             GameCodeObject(Matching, "Black/logo.cpp"),
             GameCodeObject(Matching, "Black/MagicCreatureSpellInfo.cpp"),
-            GameCodeObject(NonMatching, "Black/MagicFood.cpp"),
+            GameCodeObject(Matching, "Black/MagicFood.cpp"),
             GameCodeObject(Matching, "Black/MagicFoodInfo.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/MagicForestInfo.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/MagicHand.cpp"),
@@ -1362,7 +1380,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/MagicObjectInfo.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(Matching, "Black/MagicShieldInfo.cpp", pch=PCH_PENDING),
             GameCodeObject(NonMatching, "Black/MagicTeleport.cpp"),
-            GameCodeObject(NonMatching, "Black/MagicTree.cpp"),
+            GameCodeObject(Matching, "Black/MagicTree.cpp", pch=False),
             GameCodeObject(NonMatching, "Black/MagicVortex.cpp"),
             GameCodeObject(Matching, "Black/MagicWood.cpp"),
             GameCodeObject(NonMatching, "Black/Map.cpp"),
@@ -1373,15 +1391,15 @@ config.libs = [
             GameCodeObject(Matching, "Black/MobileObject.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/MobileStatic.cpp"),
             GameCodeObject(NonMatching, "Black/MobileWallHug.cpp"),
-            GameCodeObject(NonMatching, "Black/MorphableObject.cpp"),
+            GameCodeObject(Matching, "Black/MorphableObject.cpp"),
             GameCodeObject(Matching, "Black/Mouse.cpp"),
             GameCodeObject(Matching, "Black/MPFEAlexDialog.cpp"),
             GameCodeObject(Matching, "Black/MPFEChannelData.cpp"),
             GameCodeObject(Matching, "Black/MPFEChannelDetails.cpp"),
             GameCodeObject(Matching, "Black/MPFEChannelMessages.cpp"),
-            GameCodeObject(NonMatching, "Black/MPFEChannelSelector.cpp"),
+            GameCodeObject(Matching, "Black/MPFEChannelSelector.cpp"),
             GameCodeObject(Matching, "Black/MPFEChooseConnection.cpp"),
-            GameCodeObject(NonMatching, "Black/MPFEClanDetails.cpp"),
+            GameCodeObject(Matching, "Black/MPFEClanDetails.cpp", pch=False),
             GameCodeObject(Matching, "Black/MPFEConditionMessages.cpp", pch=False),
             GameCodeObject(NonMatching, "Black/MPFEConnectionStatus.cpp", pch=PCHExceptNoStringIn("BW1W130")),
             GameCodeObject(Matching, "Black/MPFECreatureDownload.cpp", pch=False),
@@ -1394,15 +1412,19 @@ config.libs = [
             GameCodeObject(Matching, "Black/MPFEMapMessages.cpp", pch=False),
             GameCodeObject(Matching, "Black/MPFENumberCodec.cpp", pch=False),
             GameCodeObject(Matching, "Black/MPFEPlayerDetails.cpp"),
-            GameCodeObject(NonMatching, "Black/MPFEStartGameData.cpp"),
-            GameCodeObject(NonMatching, "Black/MultiplayerDatabase.cpp"),
+            GameCodeObject(Matching, "Black/MPFEStartGameData.cpp", pch=False),
+            GameCodeObject(Matching, "Black/MPFETeamMessages.cpp", pch=False),
+            GameCodeObject(Matching, "Black/MPFETykeMessages.cpp", pch=False),
+            GameCodeObject(Matching, "Black/MultiplayerDatabase.cpp", pch=False),
             GameCodeObject(Matching, "Black/MusicMood.cpp"),
             GameCodeObject(Matching, "Black/Network.cpp"),
             GameCodeObject(Matching, "Black/Object.cpp"),
             GameCodeObject(Matching, "Black/Object3D.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/OnMapTrajectory.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/OOSDebug.cpp", pch=PCH_PENDING),
-            GameCodeObject(NonMatching, "Black/Packet.cpp"),
+            GameCodeObject(NonMatching, "P5/P5Bend.cpp"),
+            GameCodeObject(NonMatching, "P5/P5Motion.cpp"),
+            GameCodeObject(Matching, "Black/Packet.cpp"),
             GameCodeObject(NonMatching, "Black/ParticleContainer.cpp"),
             GameCodeObject(Matching, "Black/PathCreator.cpp"),
             GameCodeObject(Matching, "Black/PBall.cpp"),
@@ -1412,21 +1434,21 @@ config.libs = [
             GameCodeObject(Matching, "Black/PhysicsObject.cpp"),
             GameCodeObject(Matching, "Black/PictureRoom.cpp"),
             GameCodeObject(NonMatching, "Black/PlaceSupport.cpp"),
-            GameCodeObject(NonMatching, "Black/PlannedMultiMapFixed.cpp"),
-            GameCodeObject(NonMatching, "Black/Player.cpp"),
+            GameCodeObject(Matching, "Black/PlannedMultiMapFixed.cpp"),
+            GameCodeObject(Matching, "Black/Player.cpp"),
             GameCodeObject(NonMatching, "Black/PlayerAction.cpp"),
             GameCodeObject(NonMatching, "Black/PlayerActions.cpp"),
             GameCodeObject(NonMatching, "Black/PlayerComputer.cpp"),
             GameCodeObject(NonMatching, "Black/PlayerComputerCreature.cpp"),
             GameCodeObject(Matching, "Black/PlayerComputerDummy.cpp"),
-            GameCodeObject(NonMatching, "Black/PlayerComputerFind.cpp"),
+            GameCodeObject(Matching, "Black/PlayerComputerFind.cpp"),
             GameCodeObject(Matching, "Black/PlayerComputerInfo.cpp"),
-            GameCodeObject(NonMatching, "Black/PlayerComputerInterface.cpp"),
+            GameCodeObject(NonMatching, "Black/PlayerComputerInterface.cpp", pch=False),
             GameCodeObject(NonMatching, "Black/PlayerComputerReact.cpp"),
-            GameCodeObject(NonMatching, "Black/PlayerComputerSpell.cpp"),
+            GameCodeObject(Matching, "Black/PlayerComputerSpell.cpp"),
             GameCodeObject(NonMatching, "Black/PlayerComputerTown.cpp"),
             GameCodeObject(Matching, "Black/PlayerMessage.cpp", pch=False),
-            GameCodeObject(NonMatching, "Black/PlayerProfile.cpp"),
+            GameCodeObject(Matching, "Black/PlayerProfile.cpp"),
             GameCodeObject(Matching, "Black/Playtime.cpp"),
             GameCodeObject(NonMatching, "Black/PlaytimeDance.cpp"),
             GameCodeObject(Matching, "Black/Pot.cpp"),
@@ -1459,12 +1481,12 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/PSysRenderParticle.cpp"),
             GameCodeObject(Matching, "Black/PSysSave.cpp"),
             GameCodeObject(Matching, "Black/PSysShield.cpp"),
-            GameCodeObject(NonMatching, "Black/PSysShieldSphere.cpp"),
+            GameCodeObject(Matching, "Black/PSysShieldSphere.cpp"),
             GameCodeObject(NonMatching, "Black/PSysSound.cpp"),
             GameCodeObject(NonMatching, "Black/PSysTornado.cpp"),
             GameCodeObject(NonMatching, "Black/puzzlegame.cpp"),
             GameCodeObject(Matching, "Black/Rand.cpp"),
-            GameCodeObject(NonMatching, "Black/RandomBuildingPlacement.cpp", pch=PCHExceptNoStringIn("BW1W120")),
+            GameCodeObject(Matching, "Black/RandomBuildingPlacement.cpp"),
             GameCodeObject(NonMatching, "Black/RandomBuildingPlacementDefence.cpp"),
             GameCodeObject(NonMatching, "Black/Rank.cpp"),
             GameCodeObject(NonMatching, "Black/Reaction.cpp"),
@@ -1488,7 +1510,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/ScriptFunctions.cpp"),
             GameCodeObject(Matching, "Black/ScriptFunctionTable.cpp"),
             GameCodeObject(Matching, "Black/ScriptGFX.cpp"),
-            GameCodeObject(NonMatching, "Black/ScriptHighlight.cpp"),
+            GameCodeObject(Matching, "Black/ScriptHighlight.cpp"),
             GameCodeObject(Matching, "Black/ScriptInterface.cpp"),
             GameCodeObject(Matching, "Black/ScriptMagic.cpp"),
             GameCodeObject(Matching, "Black/ScriptManage.cpp"),
@@ -1506,18 +1528,18 @@ config.libs = [
             GameCodeObject(Matching, "Black/Settings.cpp"),
             GameCodeObject(Matching, "Black/Setup.cpp"),
             GameCodeObject(Matching, "Black/SetupGameData.cpp"),
-            GameCodeObject(NonMatching, "Black/ShowNeeds.cpp"),
+            GameCodeObject(Matching, "Black/ShowNeeds.cpp"),
             GameCodeObject(Matching, "Black/SLLTemplate.cpp", pch=False),
             GameCodeObject(Matching, "Black/SoundConfirmation.cpp"),
             GameCodeObject(Matching, "Black/SoundGuidance.cpp", objdiff_options=slow_report_options),
-            GameCodeObject(NonMatching, "Black/SoundMap.cpp"),
+            GameCodeObject(Matching, "Black/SoundMap.cpp"),
             GameCodeObject(NonMatching, "Black/SoundTag.cpp"),
-            GameCodeObject(NonMatching, "Black/SpecialVillager.cpp"),
+            GameCodeObject(NonMatching, "Black/SpecialVillager.cpp", pch=False),
             GameCodeObject(NonMatching, "Black/Spell.cpp"),
             GameCodeObject(Matching, "Black/SpellCreature.cpp"),
             GameCodeObject(Matching, "Black/SpellDispenser.cpp"),
             GameCodeObject(NonMatching, "Black/SpellFlock.cpp"),
-            GameCodeObject(NonMatching, "Black/SpellFood.cpp"),
+            GameCodeObject(Matching, "Black/SpellFood.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/SpellForest.cpp"),
             GameCodeObject(Matching, "Black/SpellIcon.cpp"),
             GameCodeObject(Matching, "Black/SpellSeed.cpp"),
@@ -1525,19 +1547,19 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/SpellShield.cpp", pch=False),
             GameCodeObject(NonMatching, "Black/SpellWater.cpp"),
             GameCodeObject(Matching, "Black/SpookyVoices.cpp"),
-            GameCodeObject(NonMatching, "Black/SpotVisualAlex.cpp"),
+            GameCodeObject(Matching, "Black/SpotVisualAlex.cpp"),
             GameCodeObject(NonMatching, "Black/SpreadEffect.cpp"),
             GameCodeObject(Matching, "Black/StoragePit.cpp"),
-            GameCodeObject(NonMatching, "Black/Stream.cpp"),
+            GameCodeObject(Matching, "Black/Stream.cpp"),
             GameCodeObject(Matching, "Black/StreetLantern.cpp"),
             GameCodeObject(Matching, "Black/StreetLight.cpp"),
             GameCodeObject(Matching, "Black/SubArgument.cpp"),
-            GameCodeObject(NonMatching, "Black/SubCollide.cpp"),
+            GameCodeObject(Matching, "Black/SubCollide.cpp"),
             GameCodeObject(Matching, "Black/SubOptionEntry.cpp"),
             GameCodeObject(NonMatching, "Black/Temple.cpp"),
             GameCodeObject(NonMatching, "Black/TempleEngine.cpp"),
             GameCodeObject(NonMatching, "Black/TempleRoom.cpp"),
-            GameCodeObject(NonMatching, "Black/TempleRoomAddText.cpp"),
+            GameCodeObject(NonMatching, "Black/TempleRoomAddText.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(Matching, "Black/TerrainMapInfo.cpp"),
             GameCodeObject(NonMatching, "Black/TerrainMaterialInfo.cpp"),
             GameCodeObject(NonMatching, "Black/TOMnavigator.cpp"),
@@ -1550,32 +1572,32 @@ config.libs = [
             GameCodeObject(Matching, "Black/TownSpellIcon.cpp"),
             GameCodeObject(NonMatching, "Black/TownStats.cpp"),
             GameCodeObject(NonMatching, "Black/Tree.cpp"),
-            GameCodeObject(NonMatching, "Black/TribeInfo.cpp"),
+            GameCodeObject(Matching, "Black/TribeInfo.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/UniverseRoom.cpp"),
             GameCodeObject(Matching, "Black/UniverseRoomCamera.cpp"),
             GameCodeObject(Matching, "Black/Utils.cpp"),
-            GameCodeObject(NonMatching, "Black/UtilsMath.cpp", pch=False),
+            GameCodeObject(Matching, "Black/UtilsMath.cpp", pch=False),
             GameCodeObject(Matching, "Black/Version.cpp", pch=False),
             GameCodeObject(NonMatching, "Black/Villager.cpp"),
             GameCodeObject(NonMatching, "Black/VillagerCheck.cpp"),
-            GameCodeObject(NonMatching, "Black/VillagerChild.cpp"),
+            GameCodeObject(Matching, "Black/VillagerChild.cpp"),
             GameCodeObject(Matching, "Black/VillagerCivic.cpp"),
             GameCodeObject(Matching, "Black/VillagerDance.cpp"),
-            GameCodeObject(NonMatching, "Black/VillagerFarmer.cpp"),
+            GameCodeObject(Matching, "Black/VillagerFarmer.cpp"),
             GameCodeObject(NonMatching, "Black/VillagerFireman.cpp"),
             GameCodeObject(NonMatching, "Black/VillagerFisherman.cpp"),
-            GameCodeObject(NonMatching, "Black/VillagerFood.cpp"),
+            GameCodeObject(Matching, "Black/VillagerFood.cpp"),
             GameCodeObject(NonMatching, "Black/VillagerFootball.cpp"),
             GameCodeObject(NonMatching, "Black/VillagerForester.cpp"),
             GameCodeObject(Matching, "Black/VillagerHome.cpp", extra_cflags=["/vmg"], pch=False),
-            GameCodeObject(NonMatching, "Black/VillagerHousewife.cpp"),
+            GameCodeObject(Matching, "Black/VillagerHousewife.cpp"),
             GameCodeObject(Matching, "Black/VillagerLeader.cpp"),
             GameCodeObject(Matching, "Black/villagernames.cpp"),
             GameCodeObject(Matching, "Black/VillagerPlaytime.cpp"),
-            GameCodeObject(NonMatching, "Black/VillagerReaction.cpp"),
+            GameCodeObject(Matching, "Black/VillagerReaction.cpp"),
             GameCodeObject(NonMatching, "Black/VillagerReactionToCreature.cpp"),
-            GameCodeObject(NonMatching, "Black/VillagerScript.cpp"),
-            GameCodeObject(NonMatching, "Black/VillagerShepherd.cpp"),
+            GameCodeObject(Matching, "Black/VillagerScript.cpp"),
+            GameCodeObject(Matching, "Black/VillagerShepherd.cpp"),
             GameCodeObject(NonMatching, "Black/VillagerStates.cpp", pch=False),
             GameCodeObject(Matching, "Black/VillagerTrader.cpp"),
             GameCodeObject(Matching, "Black/VillagerWorshipper.cpp"),
@@ -1586,7 +1608,8 @@ config.libs = [
             GameCodeObject(Matching, "Black/WayPoint.cpp"),
             GameCodeObject(NonMatching, "Black/Weather.cpp"),
             GameCodeObject(Matching, "Black/WeatherRain.cpp"),
-            GameCodeObject(NonMatching, "Black/WeatherThing.cpp"),
+            GameCodeObject(Matching, "Black/WeatherTemp.cpp"),
+            GameCodeObject(Matching, "Black/WeatherThing.cpp"),
             GameCodeObject(Matching, "Black/WeatherWind.cpp"),
             GameCodeObject(NonMatching, "Black/Whale.cpp"),
             GameCodeObject(Matching, "Black/WinCondition.cpp"),
@@ -1595,7 +1618,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/Workshop.cpp"),
             GameCodeObject(Matching, "Black/Worship.cpp"),
             GameCodeObject(Matching, "Black/WorshipSiteUpgrade.cpp"),
-            GameCodeObject(NonMatching, "Black/WorshipSpellIcon.cpp"),
+            GameCodeObject(Matching, "Black/WorshipSpellIcon.cpp"),
             GameCodeObject(NonMatching, "Black/WorshipTotem.cpp", pch=False),
             GameCodeObject(Matching, "Black/WorldRoom.cpp"),
             GameCodeObject(NonMatching, "Black/WorldRoomCamera.cpp"),
@@ -1683,11 +1706,10 @@ config.libs = [
             Object(Matching, "Lionhead/LHFile/ver3.0/LHOSFile.cpp", progress_category="sdk", extra_cflags=cflags_lhfile_gold),
             Object(Matching, "zlib/compress.c", progress_category="sdk"),
             Object(Matching, "zlib/uncompr.c", progress_category="sdk"),
-            Object(NonMatching, "Lionhead/LHFile/ver3.0/LHParseFile.cpp", progress_category="sdk", extra_cflags=cflags_lhfile_gold),
+            Object(Matching, "Lionhead/LHFile/ver3.0/LHParseFile.cpp", progress_category="sdk", extra_cflags=cflags_lhfile_gold),
             Object(Matching, "Lionhead/LHFile/ver3.0/Version.cpp", progress_category="sdk", extra_cflags=cflags_lhfile_gold),
             Object(Matching, "zlib/deflate.c", progress_category="sdk"),
             Object(Matching, "zlib/inflate.c", progress_category="sdk"),
-            # TODO: 1.1 seems to bump .bss address space
             Object(Matching, "zlib/zutil.c", progress_category="sdk"),
             Object(Matching, "zlib/adler32.c", progress_category="sdk"),
             Object(Matching, "zlib/trees.c", progress_category="sdk"),
@@ -1992,18 +2014,16 @@ config.libs = [
             Object(NonMatching, "Lionhead/LHLib/ver5.0/LHWin.cpp", progress_category="sdk", extra_cflags=["/GX"]),
             Object(Matching, "Lionhead/LHLib/ver5.0/LHMem.cpp", progress_category="sdk"),
             Object(NonMatching, "Lionhead/LHLib/ver5.0/LHScreen.cpp", progress_category="sdk", extra_cflags=["/GX"]),
-            Object(NonMatching, "Lionhead/LHLib/ver5.0/LHMemoryLeak.cpp", progress_category="sdk"),
+            Object(NonMatching, "Lionhead/LHLib/ver5.0/LHMemoryLeak.cpp", progress_category="sdk", extra_cflags=["/GX"]),
             Object(NonMatching, "Lionhead/LHLib/ver5.0/LHDrawLine.cpp", progress_category="sdk"),
             Object(NonMatching, "Lionhead/LHLib/ver5.0/LHDraw.cpp", progress_category="sdk"),
             Object(NonMatching, "Lionhead/LHLib/ver5.0/LHDrawSprite.cpp", progress_category="sdk"),
             Object(NonMatching, "Lionhead/LHLib/ver5.0/LHDrawScaledSprite.cpp", progress_category="sdk"),
             Object(Matching, "Lionhead/LHLib/ver5.0/LHSurface.cpp", progress_category="sdk"),
-            Object(NonMatching, "Lionhead/LHLib/ver5.0/LHText.cpp", progress_category="sdk"),
+            Object(Matching, "Lionhead/LHLib/ver5.0/LHText.cpp", progress_category="sdk"),
             Object(NonMatching, "Lionhead/LHLib/ver5.0/LHHeap2.cpp", progress_category="sdk", extra_cflags=["/GX"]),
-            Object(NonMatching, "Lionhead/LHLib/ver5.0/LHMouse.cpp", progress_category="sdk", extra_cflags=["/GX"]),
-            Object(Matching, "Lionhead/LHLib/ver5.0/LHString.cpp", progress_category="sdk", extra_cflags=["/GX", "/Ob0"]),
-            Object(Matching, "Lionhead/LHLib/ver5.0/LHStringOps.cpp", progress_category="sdk"),
-            Object(NonMatching, "Lionhead/LHLib/ver5.0/LHScript.cpp", progress_category="sdk", extra_cflags=["/GX", "/Ob0"]),
+            Object(Matching, "Lionhead/LHLib/ver5.0/LHMouse.cpp", progress_category="sdk", extra_cflags=["/GX"]),
+            Object(Matching, "Lionhead/LHLib/ver5.0/LHScript.cpp", progress_category="sdk", extra_cflags=["/GX", "/Ob0"]),
             Object(Matching, "Lionhead/LHLib/ver5.0/LHSpriteList.cpp", progress_category="sdk"),
             Object(Matching, "Lionhead/LHLib/ver5.0/LHFlic.cpp", progress_category="sdk"),
             Object(NonMatching, "Lionhead/LHLib/ver5.0/LHSelfMod.cpp", progress_category="sdk"),
@@ -2031,9 +2051,9 @@ config.libs = [
         "cflags": cflags_runblack,
         "progress_category": "game",
         "objects": [
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DFragMesh.cpp", extra_cflags=["/GX"]),
+            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DFragMesh.cpp", pch=True, extra_cflags=["/GX"]),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DSmoke.cpp", extra_cflags=["/GX"]),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LHMatrix.cpp"),
+            LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LHMatrix.cpp"),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/PhysOb.cpp"),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DIsland.cpp", extra_cflags=["/GX"], pch=True),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DMesh.cpp", extra_cflags=["/GX"], pch=True),
@@ -2056,11 +2076,10 @@ config.libs = [
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DMenu.cpp", extra_cflags=["/GR-"], pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DVideo.cpp", pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DMem.cpp"),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DWay.cpp"),
+            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DWay.cpp", pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/Font.cpp", extra_cflags=["/GX"]),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LHVideoPlayer.cpp", pch=True),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/Blob.cpp"),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DHair.cpp"),
+            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DHair.cpp", extra_cflags=["/GX", "/Gy"] if config.version == "BW1W100" else ["/GX"], pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/Leash.cpp"),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DObjectCollide.cpp"),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DPrimitive.cpp", pch=True),
@@ -2069,17 +2088,17 @@ config.libs = [
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DHand.cpp", pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/RPFollow.cpp", extra_cflags=["/GX", *cflags_route_planner], pch=True),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/MeshIntersect.cpp", pch=True),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/CollideBox.cpp", pch=True),
+            LH3DLibObject(Matching, "Lionhead/LH3DLib/development/CollideBox.cpp", pch=True),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DBoundingBox.cpp", pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/RPAvoid.cpp", extra_cflags=cflags_route_planner, pch=True),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DSky.cpp", pch=True),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/SnowCover.cpp", pch=True),
+            LH3DLibObject(Matching, "Lionhead/LH3DLib/development/SnowCover.cpp", pch=True),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/DynamicLightAndShadow.cpp", pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DCamera.cpp", pch=True),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/RPlan.cpp", extra_cflags=["/GX", *cflags_route_planner], pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LHPoint.cpp", pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DFade.cpp", pch=True),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DSRAMTex.cpp", extra_cflags=["/GX"]),
+            LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DSRAMTex.cpp", extra_cflags=["/GX"]),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DLandscape.cpp", extra_cflags=["/GX"], pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DDynamicShadow.cpp", extra_cflags=["/GX"], pch=True),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LandBlock.cpp", extra_cflags=["/GX"], pch=True),
@@ -2090,7 +2109,7 @@ config.libs = [
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LHIlib.cpp", pch=True),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DShadow.cpp", pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/SRTextured.cpp", pch=True),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DCitadel.cpp", pch=True),
+            LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DCitadel.cpp", extra_cflags=["/GR-"], pch=True),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DEye.cpp", pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DVB.cpp", pch=True),
         ],
@@ -2459,8 +2478,8 @@ config.libs = [
             Object(Matching, "Lionhead/LHLog/ver4.0/LHDebugStack.cpp", pch=lhlog_pch),
             Object(NonMatching, "Lionhead/LHLog/ver4.0/LHGenLog.cpp", pch=lhlog_pch),
             Object(Matching, "Lionhead/LHLog/ver4.0/LHLogProps.cpp", pch=lhlog_pch),
-            Object(NonMatching, "Lionhead/LHLog/ver4.0/LHVersion.cpp", pch=lhlog_pch),
-            Object(NonMatching, "Lionhead/LHLog/ver4.0/LogUtils.cpp", pch=lhlog_pch),
+            Object(Matching, "Lionhead/LHLog/ver4.0/LHVersion.cpp", pch=lhlog_pch),
+            Object(Matching, "Lionhead/LHLog/ver4.0/LogUtils.cpp", pch=lhlog_pch),
             # libcmt_lhlog: SP4's libcmt in 1.00 and 1.10, Visual Studio .NET 2002's in 1.20.
             LibObject(Matching, "libcmt_lhlog", "build\\intel\\mt_obj\\new.obj", module="LHLog", progress_category="sdk"),
             LibObject(Matching, "libcmt_lhlog", "build\\intel\\mt_obj\\fclose.obj", module="LHLog", progress_category="sdk"),
@@ -2622,30 +2641,30 @@ config.libs = [
         "objects": [
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHChannel.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHConnection.cpp"),
-            MultiplayerObject(NonMatching, "Lionhead/LHMultiplayer/ver4.0/LHConnectionServer.cpp"),
+            MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHConnectionServer.cpp"),
             MultiplayerObject(NonMatching, "Lionhead/LHMultiplayer/ver4.0/LHDatabase.cpp"),
-            MultiplayerObject(NonMatching, "Lionhead/LHMultiplayer/ver4.0/LHFileDownload.cpp"),
+            MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHFileDownload.cpp"),
             MultiplayerObject(NonMatching, "Lionhead/LHMultiplayer/ver4.0/LHHttp.cpp"),
             MultiplayerObject(NonMatching, "Lionhead/LHMultiplayer/ver4.0/LHLobby.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHLobbyServer.cpp"),
             MultiplayerObject(NonMatching, "Lionhead/LHMultiplayer/ver4.0/LHMail.cpp"),
-            MultiplayerObject(NonMatching, "Lionhead/LHMultiplayer/ver4.0/LHMessageServer.cpp"),
+            MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHMessageServer.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHMPPacketSave.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHNetErrors.cpp"),
-            MultiplayerObject(NonMatching, "Lionhead/LHMultiplayer/ver4.0/LHNetEvent.cpp"),
+            MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHNetEvent.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHNetTypes.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHNetUser.cpp"),
-            MultiplayerObject(NonMatching, "Lionhead/LHMultiplayer/ver4.0/LHNetUtils.cpp"),
+            MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHNetUtils.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHPacketisableObject.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHPlayer.cpp"),
             MultiplayerObject(NonMatching, "Lionhead/LHMultiplayer/ver4.0/LHPOP3.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHSerial.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHServerListener.cpp"),
-            MultiplayerObject(NonMatching, "Lionhead/LHMultiplayer/ver4.0/LHSession.cpp"),
-            MultiplayerObject(NonMatching, "Lionhead/LHMultiplayer/ver4.0/LHSNMP.cpp"),
+            MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHSession.cpp"),
+            MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHSNMP.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHSocket.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHTCPServerListener.cpp"),
-            MultiplayerObject(NonMatching, "Lionhead/LHMultiplayer/ver4.0/LHTransport.cpp"),
+            MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHTransport.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHTransportInfo.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/Version.cpp"),
 

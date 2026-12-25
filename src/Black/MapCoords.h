@@ -78,13 +78,6 @@ enum MAP_COORDS_PADDING
 	MAP_COORDS_PADDING_51,
 	MAP_COORDS_PADDING_52,
 	MAP_COORDS_PADDING_53,
-	MAP_COORDS_PADDING_54,
-	MAP_COORDS_PADDING_55,
-	MAP_COORDS_PADDING_56,
-	MAP_COORDS_PADDING_57,
-	MAP_COORDS_PADDING_58,
-	MAP_COORDS_PADDING_59,
-	MAP_COORDS_PADDING_60,
 };
 #endif
 
@@ -235,12 +228,13 @@ struct MapCoords : public LH3DMapCoords
 
 	// Non-virtual methods
 
-	// BW1W120 inlined BW1M119 01081a00
+	// Inliner IL size: 53
+	// BW1W120 0054b820 BW1M119 01081a00
 	void Clear()
 	{
-		x = 0;
-		z = 0;
-		altitude = 0.0f;
+		SetWholeX(0);
+		SetWholeZ(0);
+		SetAltitude(0.0f);
 	}
 	// BW1W120 00602880 BW1M119 011a5f70
 	char* ConvertToText(char* buff);
@@ -315,7 +309,7 @@ struct MapCoords : public LH3DMapCoords
 	// BW1W120 006033f0 BW1M119 null
 	long GetCollideStep() const;
 	// BW1W120 00603420 BW1M119 null
-	long GetGlobalCollideStep() const;
+	static long GetGlobalCollideStep();
 	// BW1W120 00603470 BW1M119 null
 	unsigned long GetCellIndex() const;
 	// BW1W120 00603550 BW1M119 null

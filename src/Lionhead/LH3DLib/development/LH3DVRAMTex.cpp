@@ -10,7 +10,7 @@
 #include "LH3DTexture.h" /* For struct LH3DTexture */
 
 #include <Lionhead/LHLib/ver5.0/LHSurface.h> /* For struct LHSurface */
-#include <Lionhead/LHLib/ver5.0/LHSystem.h>  /* For struct LHSys */
+#include <Lionhead/LHLib/ver5.0/LHSystem.h>  /* For LHSys */
 
 #define LH3D_VRAM_TEX_DEFAULT_MAX_AGP_MEM  (8 * 1024 * 1024)
 #define LH3D_VRAM_TEX_DEFAULT_MAX_VRAM_MEM (256 * 1024 * 1024)
@@ -262,7 +262,7 @@ void LH3DVRAMTex::ReleaseAll()
 	if (surface != NULL)
 	{
 		surface->~LHSurface();
-		LHSys::TheSystem.mem.Free(surface);
+		LHSys.mem.Free(surface);
 		g_surface_mouse = NULL;
 	}
 	g_vram_amount_mem = 0;
@@ -330,38 +330,30 @@ HRESULT CALLBACK LH3DVRAMTex::FindTextureCB(DDPIXELFORMAT* pixel_format, void* c
 
 void LH3DVRAMTex::AllocAllVRAM()
 {
-	TextureFormat shadowFormat;
-	shadowFormat.Type = LH3D_TEXTURE_FORMAT_32X32_4444;
 	for (int i = 0; i < LH3D_VRAM_TEX_32X32_COUNT; i++)
 	{
-		if (AllocVRAM(true, true, shadowFormat) == NULL)
+		if (AllocVRAM(true, true, TextureFormat(LH3D_TEXTURE_FORMAT_32X32_4444)) == NULL)
 		{
-			TextureFormat localFormat;
-			localFormat.Type = LH3D_TEXTURE_FORMAT_32X32_4444;
-			AllocVRAM(false, true, localFormat);
+			AllocVRAM(false, true, TextureFormat(LH3D_TEXTURE_FORMAT_32X32_4444));
 		}
 	}
-	TextureFormat format;
 	if (LH3DTexture::g_b_use_low_res)
 	{
 		for (int j = LH3D_VRAM_TEX_LOW_RES_COUNT; j != 0; j--)
 		{
-			format.Type = LH3D_TEXTURE_FORMAT_ALWAYS_256X256_4444;
-			AllocVRAM(false, true, format);
+			AllocVRAM(false, true, TextureFormat(LH3D_TEXTURE_FORMAT_ALWAYS_256X256_4444));
 		}
 	}
 	for (uint32_t k = 0; k < g_count_555; k++)
 	{
-		format.Type = LH3D_TEXTURE_FORMAT_555;
-		if (AllocVRAM(false, true, format) == NULL)
+		if (AllocVRAM(false, true, TextureFormat(LH3D_TEXTURE_FORMAT_555)) == NULL)
 		{
 			Report3D("Alloc 555 failed.\n");
 		}
 	}
-	format.Type = LH3D_TEXTURE_FORMAT_4444;
-	while (AllocVRAM(false, true, format) != NULL && g_vram_amount_mem < g_max_amount_vram_mem)
+	while (AllocVRAM(false, true, TextureFormat(LH3D_TEXTURE_FORMAT_4444)) != NULL &&
+	       g_vram_amount_mem < g_max_amount_vram_mem)
 	{
-		format.Type = LH3D_TEXTURE_FORMAT_4444;
 	}
 	Report3D("After VRAM: %d\n", g_count);
 	if (LH3DRender::g_b_support_AGP)
@@ -434,7 +426,7 @@ LH3DVRAMTex* LH3DVRAMTex::AllocVRAM(bool32_t agp, bool32_t loaded, TextureFormat
 	desc.dwHeight = height;
 	desc.ddsCaps.dwCaps = agp ? DDSCAPS_NONLOCALVIDMEM | LH3D_VRAM_TEX_CAPS : DDSCAPS_LOCALVIDMEM | LH3D_VRAM_TEX_CAPS;
 	desc.dwMipMapCount = 1;
-	if (LHSys::TheSystem.screen.PDirectDraw->CreateSurface(&desc, &vram->Surface, NULL) != DD_OK)
+	if (LHSys.screen.PDirectDraw->CreateSurface(&desc, &vram->Surface, NULL) != DD_OK)
 	{
 		Report3D("Create VRAM Surface FAILED %d\n", g_count);
 		vram->Surface = NULL;
@@ -609,11 +601,9 @@ void LeaveOnly3_555()
 				vram = vram->Next;
 			}
 		}
-		TextureFormat format;
 		for (; extra != 0; extra--)
 		{
-			format.Type = LH3D_TEXTURE_FORMAT_4444;
-			LH3DVRAMTex::AllocVRAM(false, true, format);
+			LH3DVRAMTex::AllocVRAM(false, true, TextureFormat(LH3D_TEXTURE_FORMAT_4444));
 		}
 		g_count_555 = LH3D_VRAM_TEX_DEFAULT_555_COUNT;
 	}
@@ -665,11 +655,9 @@ void CreateAtLeastN555(int count)
 			Report3D("Couldn't free all textures");
 		}
 		Report3D("try alloc %d 555s.\n", needed);
-		TextureFormat format;
 		for (int i = needed; i != 0; i--)
 		{
-			format.Type = LH3D_TEXTURE_FORMAT_555;
-			LH3DVRAMTex::AllocVRAM(false, true, format);
+			LH3DVRAMTex::AllocVRAM(false, true, TextureFormat(LH3D_TEXTURE_FORMAT_555));
 		}
 	}
 }

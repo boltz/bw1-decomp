@@ -29,7 +29,7 @@ HandStateMultiPickUp::HandStateMultiPickUp(CHand* hand) : HandState(hand) {}
 void HandStateMultiPickUp::Enter()
 {
 	GInterface* gameInterface = GGame::g_game->MyInterface();
-	Object*     object = gameInterface->interface_collide.GetObjectA();
+	Object*     object = gameInterface->GetHandRenderCollide().GetObjectA();
 
 	Hand->SetDistanceFromView(Hand->GetDistanceFromObject(object));
 	GUtils::SetPointFromScreenPointAndDistance(&Hand->ScreenPos, Hand->DistanceFromView, &Hand->GetPos());
@@ -37,25 +37,25 @@ void HandStateMultiPickUp::Enter()
 	LHPoint point;
 	GLandscape::ConvertMapCoordToLandscapePoint(object->Pos, point);
 
-	LHSys::GetMouse().PinImage(SHRT_MIN, SHRT_MIN);
+	LHSystem::GetMouse().PinImage(SHRT_MIN, SHRT_MIN);
 }
 
 void HandStateMultiPickUp::Exit()
 {
-	LHSys::GetMouse().Pinned = false;
+	LHSystem::GetMouse().Pinned = false;
 }
 
 void HandStateMultiPickUp::Update(float dt, LHMatrix* buffer)
 {
 	GInterface* gameInterface = GGame::g_game->MyInterface();
-	Object*     object = gameInterface->interface_collide.GetObjectA();
+	Object*     object = gameInterface->GetHandRenderCollide().GetObjectA();
 	Object*     interactObject = gameInterface->status->ObjectInteract;
 	float       tilt = PI_F * 7.0f / 16.0f;
 
 	if (interactObject != NULL)
 	{
 		LHPoint& pos = Hand->GetPos();
-		pos.y = LH3DIsland::GetAltitude(LH3DMapCoords(pos.x, pos.z));
+		pos.y = LH3DIsland::GetAltitude(pos);
 		Hand->position.y += interactObject->GetHeight() + HandHeightAboveInteractObject;
 	}
 

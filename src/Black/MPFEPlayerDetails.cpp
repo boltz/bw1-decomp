@@ -19,6 +19,9 @@
 
 #include <Lionhead/LHLib/ver5.0/LHLinkedListIterator.h> /* For class LHLinkedListIterator */
 
+// BW1W120 00d41094 BW1M119 null
+static uint32_t UnusedStatic = 0;
+
 #if defined(VERSION_BW1W100)
 #undef ORIGINAL_LINE
 #define ORIGINAL_LINE(line) ((line) + ((line) < 100 ? -1 : (line) < 200 ? 1 : 2))
@@ -124,7 +127,7 @@ void MPFEPlayerDetails::RefreshPlayerQuery()
 			{
 				MPFETitleData* title = NEW(91) MPFETitleData(LHSPrintfW(L"%s", CHAR2WCHAR(table[i * columns])),
 				                                             LHSPrintfW(L"%s", CHAR2WCHAR(table[i * columns + 1])));
-				Titles.AddToEnd(title);
+				Titles.AddToLast(title);
 			}
 			if (rows > 0)
 			{

@@ -87,16 +87,12 @@ CameraMode* CreateModeFromSaveID(int save_id, GCamera* camera)
 bool32_t CameraMode::Arrived()
 {
 	LHPoint originDestination = GGame::g_game->GetCamera()->CameraOriginZoomer.GetDestination();
-	LHPoint originCurrent = GGame::g_game->GetCamera()->CameraOriginZoomer.GetCurrentValue();
-	float   originDistanceSq = originCurrent.GetDistanceSq(originDestination);
+	float   originDistanceSq =
+		GGame::g_game->GetCamera()->CameraOriginZoomer.GetCurrentValue().GetDistanceSq(originDestination);
 	LHPoint headingDestination = GGame::g_game->GetCamera()->CameraHeadingZoomer.GetDestination();
-	LHPoint headingCurrent = GGame::g_game->GetCamera()->CameraHeadingZoomer.GetCurrentValue();
-	float   headingDistanceSq = headingCurrent.GetDistanceSq(headingDestination);
-	if (originDistanceSq < CAMERA_ARRIVED_TOLERANCE_SQ && headingDistanceSq < CAMERA_ARRIVED_TOLERANCE_SQ)
-	{
-		return true;
-	}
-	return false;
+	float   headingDistanceSq =
+		GGame::g_game->GetCamera()->CameraHeadingZoomer.GetCurrentValue().GetDistanceSq(headingDestination);
+	return originDistanceSq < CAMERA_ARRIVED_TOLERANCE_SQ && headingDistanceSq < CAMERA_ARRIVED_TOLERANCE_SQ;
 }
 
 void CameraStore::Set(LHPoint& position, LHPoint& focus)
@@ -431,7 +427,7 @@ void GCamera::RotateOriginAroundFocus(LHPoint& origin, const LHPoint& focus, flo
 void GCamera::SetPointAtUnitDistance(LHPoint& point, const LHPoint& origin)
 {
 	LHPoint direction = point - origin;
-	direction.Normalise();
+	direction.Normalize();
 	point.Set(direction.x + origin.x, direction.y + origin.y, direction.z + origin.z);
 }
 
@@ -486,7 +482,7 @@ float GCamera::GetDistance(const LHPoint& point)
 {
 	LHPoint cameraPosition;
 	GetPosition(cameraPosition);
-	return point.GetDistance(cameraPosition);
+	return point.GetRange(cameraPosition);
 }
 
 void GCamera::SetHeadingAndPitch(float heading, float pitch)

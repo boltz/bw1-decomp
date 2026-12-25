@@ -30,7 +30,6 @@ enum PLAYER_PROFILE_USER_DATA_FLAG
 
 struct PlayerProfile
 {
-	// Descriptive singleton name.
 	// BW1W120 00d4bd38
 	static PlayerProfile Profile;
 	wchar_t              CreatureName[0x100];   /* 0x0 */
@@ -52,7 +51,7 @@ struct PlayerProfile
 #ifdef VERSION_BW1W130
 	uint32_t useglove;
 #endif
-	uint32_t UserDataFlags;
+	int UserDataFlags;
 
 	// BW1W120 inlined BW1M119 inlined
 	PlayerProfile()
@@ -64,25 +63,30 @@ struct PlayerProfile
 	// BW1W120 inlined BW1M119 inlined
 	PlayerProfile* CreateUserData()
 	{
-		PlayerProfile* data = (PlayerProfile*)NEW(158) uint8_t[sizeof(PlayerProfile) + PLAYER_SYMBOL_COMPRESSED_SIZE];
-		memcpy(data, this, sizeof(PlayerProfile));
-		data->UserDataFlags = 0;
+		uint8_t*       data = NEW(158) uint8_t[sizeof(PlayerProfile) + PLAYER_SYMBOL_COMPRESSED_SIZE];
+		PlayerProfile* profile = (PlayerProfile*)data;
+		memcpy(profile, this, sizeof(PlayerProfile));
+		profile->UserDataFlags = 0;
 		if (::PlayerSymbol::UserSymbols[PlayerSymbol] != NULL)
 		{
-			data->UserDataFlags |= PLAYER_PROFILE_USER_DATA_FLAG_SYMBOL;
+			profile->UserDataFlags |= PLAYER_PROFILE_USER_DATA_FLAG_SYMBOL;
 		}
-		uint8_t* symbol = (uint8_t*)(data + 1);
-		if (data->UserDataFlags & PLAYER_PROFILE_USER_DATA_FLAG_SYMBOL)
+		data += sizeof(PlayerProfile);
+		if (profile->UserDataFlags & PLAYER_PROFILE_USER_DATA_FLAG_SYMBOL)
 		{
-			memset(symbol, 0xff, PLAYER_SYMBOL_COMPRESSED_SIZE);
-			::PlayerSymbol::GetCompressData(symbol, PlayerSymbol);
+			memset(data, 0xff, PLAYER_SYMBOL_COMPRESSED_SIZE);
+			::PlayerSymbol::GetCompressData(data, PlayerSymbol);
 		}
-		return data;
+		return profile;
 	}
 	// BW1W120 inlined BW1M119 0137d3c0
 	uint32_t GetPlayerSymbolSize()
 	{
-		return (UserDataFlags & PLAYER_PROFILE_USER_DATA_FLAG_SYMBOL) ? PLAYER_SYMBOL_COMPRESSED_SIZE : 0;
+		if (UserDataFlags & PLAYER_PROFILE_USER_DATA_FLAG_SYMBOL)
+		{
+			return PLAYER_SYMBOL_COMPRESSED_SIZE;
+		}
+		return 0;
 	}
 	// BW1W120 inlined BW1M119 inlined
 	uint8_t* GetPlayerSymbolData()
@@ -91,7 +95,6 @@ struct PlayerProfile
 	}
 
 	// BW1W120 0066bfb0 BW1M119 014d1590
-	// Both Windows callers consume AL; the DLL int result is normalized by this bool wrapper.
 	static bool ProfileExists(wchar_t* name);
 	// BW1W120 0066bf20 BW1M119 014d1600
 	static void DeleteProfile(wchar_t* name);

@@ -90,14 +90,15 @@ bool32_t Villager::RunAwayFromObjectReaction()
 		float distance = GUtils::GetDistanceInMetres(&Pos, &runFrom->Pos);
 		if (distance < GetReaction()->GetInfo()->MaxDistanceToRunAwayFromObject)
 		{
-			const uint16_t escapeHeading = Pos.x == runFrom->Pos.x && Pos.z == runFrom->Pos.z
-			                                   ? GameAngle
-			                                   : GUtils::GetAngleFromXZ(runFrom->Pos, Pos);
-			MapCoords      destination = runFrom->Pos;
-			destination.x += GUtils::GetXByAngleMetersDistance(
-				escapeHeading, GetReaction()->GetInfo()->MaxDistanceToRunAwayFromObject);
-			destination.z += GUtils::GetZByAngleMetersDistance(
-				escapeHeading, GetReaction()->GetInfo()->MaxDistanceToRunAwayFromObject);
+			const uint16_t escapeHeading =
+				Pos.WholeX() == runFrom->Pos.WholeX() && Pos.WholeZ() == runFrom->Pos.WholeZ()
+					? GameAngle
+					: GUtils::GetAngleFromXZ(runFrom->Pos, Pos);
+			MapCoords destination = runFrom->Pos;
+			destination.AddToWholeX(GUtils::GetXByAngleMetersDistance(
+				escapeHeading, GetReaction()->GetInfo()->MaxDistanceToRunAwayFromObject));
+			destination.AddToWholeZ(GUtils::GetZByAngleMetersDistance(
+				escapeHeading, GetReaction()->GetInfo()->MaxDistanceToRunAwayFromObject));
 			if (destination.InBounds())
 			{
 				SetupMoveToWithHug(destination, VILLAGER_STATE_RUN_AWAY_FROM_OBJECT_REACTION);
@@ -146,8 +147,7 @@ bool32_t Villager::SetupWaitForWood(BuildingSite* site)
 	const float minimumWaitDistanceMetres = 2.0f;
 	const float waitDistanceVariationMetres = 2.0f;
 	const float travelDistance = GAME_FLOAT_RAND(202, waitDistanceVariationMetres) + minimumWaitDistanceMetres;
-	const float distance = offset.GetNorme();
-	offset *= travelDistance / distance;
+	offset *= travelDistance / offset.GetNorme();
 	LHPoint   destination = Pos.Get3DPoint() + offset;
 	MapCoords position(destination);
 	return SetupMoveToWithHug(position, VILLAGER_STATE_WAIT_FOR_WOOD);
@@ -163,13 +163,6 @@ bool32_t Villager::WaitForWood()
 
 bool32_t Villager::SetupGetBuildingSupplies(BuildingSite* site)
 {
-	enum WoodSource
-	{
-		WOOD_SOURCE_STORAGE_PIT = 1,
-		WOOD_SOURCE_BIG_FOREST = 2,
-		WOOD_SOURCE_FOREST = 3
-	};
-
 	BigForest* bigForest;
 	Forest*    forest;
 

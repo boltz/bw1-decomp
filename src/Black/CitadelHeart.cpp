@@ -19,7 +19,6 @@
 #include <Lionhead/LH3DLib/development/LH3DMath.h>          /* For TWO_PI */
 #include <Lionhead/LH3DLib/development/LH3DObjectCollide.h> /* For class LH3DObjectCollide */
 #include <Lionhead/LHLib/ver5.0/LHCollide.h>                /* For class NewCollide */
-#include <Lionhead/LH3DLib/development/RPHolder.h>          /* For RPHolder::AddObject */
 
 #include "Animal.h"
 #include "AnimalInfo.h"
@@ -52,7 +51,7 @@
 #include "Player.h"
 #include "SaveGameRoom.h"
 #include "Script.h"
-#include "LandscapeConstants.h" /* For LandscapeExtent */
+#include <Lionhead/LH3DLib/development/RPHolder.h>
 #include "MapCellConstants.h"
 #include "CreatureAttitudeConstants.h"
 #include "PlannedCitadelHeart.h"
@@ -837,7 +836,7 @@ void CitadelHeart::DestructionSequenceProcess()
 	}
 
 	float fade = (DestructionTime - DestructionFadeStartTime) / DestructionFadeDuration;
-	fade = min(max(fade, 0.0f), 1.0f);
+	fade = CLAMPED(fade, 0.0f, 1.0f);
 	DrawColour = ((uint8_t)(255.0f - fade * 255.0f) << 24) | 0xffffff;
 
 	if (InRange(lastTime, DestructionVolFXStartTime, DestructionTime) && VolFXObject == NULL)
@@ -865,7 +864,7 @@ void CitadelHeart::DestructionSequenceProcess()
 		while (NextPlasmaTime < DestructionTime)
 		{
 			float fraction = (DestructionTime - DestructionPlasmaStartTime) / DestructionPlasmaDuration;
-			float t = min(max(fraction, 0.0f), 1.0f);
+			float t = CLAMPED(fraction, 0.0f, 1.0f);
 			float interval = GJUtils::Linterp(DestructionPlasmaStartInterval, DestructionPlasmaEndInterval, t);
 			NextPlasmaTime += interval;
 			if (DestructionPlasmaContainer == NULL)
@@ -1048,8 +1047,8 @@ void CitadelHeart::DrawCreaturePen()
 			leash->SpriteFrame += CreaturePenFrameRate * dt;
 			WrapScaled(leash->SpriteFrame, CREATURE_PEN_SPRITE_FRAME_RANGE, 1.0f / CREATURE_PEN_SPRITE_FRAME_RANGE);
 			leash->sprite->Frame = (uint8_t)leash->SpriteFrame;
-			const LH3DColor& light = (const LH3DColor&)LandCell::g_darkness_to_color[LAND_CELL_MAX_DARKNESS];
-			int              alpha = (int)((light.r + light.g + light.b) * CREATURE_PEN_LIGHT_ALPHA_SCALE);
+			LH3DColor* light = (LH3DColor*)&LandCell::g_darkness_to_color[LAND_CELL_MAX_DARKNESS];
+			int        alpha = (int)((light->r + light->g + light->b) * CREATURE_PEN_LIGHT_ALPHA_SCALE);
 			leash->collar->GetMesh();
 			if (i == leashes->CurrentLeash && GGame::g_game->MyPlayer() == GetPlayer())
 			{
@@ -1114,7 +1113,7 @@ void CitadelHeart::DrawBeam()
 			colour = player->GetPlayerColour();
 		}
 		float pulse = GetPlayer()->GetTempFirstInterfaceStatus()->guidance->GetInterpedHeartBeatPulseValue();
-		pulse = min(max(pulse, 0.0f), 1.0f);
+		pulse = CLAMPED(pulse, 0.0f, 1.0f);
 		uint8_t alpha = (uint8_t)((pulse + 1.0f) * CITADEL_BEAM_ALPHA_SCALE);
 		BeamObject->SetColorSpecular((alpha << 24) | (colour & 0xffffff), 0);
 		BeamObject->SetDrawWithGlobalAlpha(true);
@@ -1354,7 +1353,7 @@ bool32_t CitadelHeart::GetSpecialPos(unsigned long index, float angle, MapCoords
 		{
 			LH3DMapCoords  pointCoords(extra.x, extra.z);
 			const LHPoint& pos = *(LHPoint*)&Game3dObject->matrix._41;
-			LH3DIsland::GetAltitude(LH3DMapCoords(pos.x, pos.z));
+			LH3DIsland::GetAltitude(pos);
 			LH3DIsland::GetAltitude(pointCoords);
 		}
 		GLandscape::ConvertLandscapePointToMapCoord(extra, *coords);
@@ -1546,8 +1545,9 @@ void CitadelHeart::AddToRoutePlan(RPHolder* holder, Creature* creature, int upda
 		holder->AddObject((int)this, centre, innerRadius + CITADEL_ROUTE_INNER_MARGIN, update);
 	}
 
-	float alignment = GetPlayer()->alignment->GetValue();
-	int   count;
+	GPlayer* player = GetPlayer();
+	float    alignment = player->alignment->GetValue();
+	int      count;
 	if (alignment < CITADEL_EVIL_ALIGNMENT)
 	{
 		count = 2;

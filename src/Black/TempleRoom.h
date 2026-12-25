@@ -14,7 +14,13 @@
 #include "CameraHelpTypes.h"  /* For enum KEYALIGN */
 #include "InterfaceMessage.h" /* For enum INTERFACE_MESSAGE_TYPES */
 
-#define TEMPLE_ROOM_HIGHLIGHT_DURATION 500.0f
+#define TEMPLE_ROOM_HIGHLIGHT_DURATION    500.0f
+#define TEMPLE_ROOM_MAX_NAME_SCROLLS      0x10
+#define TEMPLE_ROOM_SCROLL_LINE_LENGTH    0x40
+#define TEMPLE_ROOM_SCROLL_TEXTURE_WIDTH  256
+#define TEMPLE_ROOM_SCROLL_TEXTURE_PIXELS (TEMPLE_ROOM_SCROLL_TEXTURE_WIDTH * TEMPLE_ROOM_SCROLL_TEXTURE_WIDTH)
+#define TEMPLE_ROOM_MAX_TEXT              7000
+#define TEMPLE_ROOM_NUMBER_CHAR_BASE      L'\xf8fe'
 
 enum TempleRoomsEnum
 {
@@ -28,18 +34,34 @@ enum TempleRoomsEnum
 	TEMPLE_ROOM_COUNT = 0x7
 };
 
+enum TEMPLE_ROOM_MOUSE_STATE
+{
+	TEMPLE_ROOM_MOUSE_IDLE = 0,
+	TEMPLE_ROOM_MOUSE_ON_CONTROL = 1,
+	TEMPLE_ROOM_MOUSE_OFF_CONTROL = 2,
+};
+
+enum TEMPLE_ROOM_LINE_MARK
+{
+	TEMPLE_ROOM_LINE_MARK_GESTURE = L'\xf8ff',
+	TEMPLE_ROOM_LINE_MARK_KEY = L'\xf900',
+};
+
 // Forward Declares
 
 class CPController;
 class Creature;
 struct GatheringText;
 class GlowManager;
+class VolLightManager;
 struct InnerCamera;
 struct LH3DMaterial;
 struct LH3DMesh;
 class LH3DObject;
 struct LH3DTexture;
 struct SubMeshDrawData;
+struct SubmeshNameData;
+class SubOptionEntry;
 struct SubmeshName;
 struct Zoomer3d;
 
@@ -67,53 +89,96 @@ static_assert(sizeof(ControlDescriptionData) == 0x40, "Data type is of wrong siz
 
 struct InnerRoom
 {
-	LHPoint      Position;
-	float        Radius;
-	bool         HasFloor;
-	LH3DMesh*    Mesh;
-	LH3DObject*  Object;
-	LH3DMesh*    FloorMesh;
-	LH3DObject*  FloorObject;
-	GlowManager* Glow;
-	uint32_t     field_0x28;
+	LHPoint          Position;
+	float            Radius;
+	bool             HasFloor;
+	LH3DMesh*        Mesh;
+	LH3DObject*      Object;
+	LH3DMesh*        FloorMesh;
+	LH3DObject*      FloorObject;
+	GlowManager*     Glow;
+	VolLightManager* VolLights;
+
+	// Static members
+
+	// BW1W120 00c2a18c BW1M119 019bb0b0
+	static int CurrentDoor;
 
 	// Constructors
 
 	// BW1W120 00795030 BW1M119 01544ee0
 	InnerRoom();
+	// BW1W120 00795090 BW1M119 01544df0
+	~InnerRoom();
 
 	// Non-virtual methods
 
+	// BW1W120 007950b0 BW1M119 01544d10
+	void InitLights(char* name);
+	// BW1W120 00795140 BW1M119 01544b70
+	void CloseLights();
+	// BW1W120 00795210 BW1M119 01544980
+	void InitMesh(const LHPoint& position, char* mesh_name, char* floor_mesh_name);
+	// BW1W120 007952c0 BW1M119 015448b0
+	void CloseMesh();
 	// BW1W120 007954a0 BW1M119 015442d0
 	void DrawGlow(bool reflection);
 	// BW1W120 00795430 BW1M119 01544520
 	void DrawFloor(int alpha);
 	// BW1W120 00795310 BW1M119 01544630
-	void Draw(bool reflection, SubMeshDrawData* sub_mesh_data, int num_sub_meshes);
+	int Draw(bool reflection, SubMeshDrawData* sub_mesh_data, int num_sub_meshes);
 	// BW1W120 00794e30 BW1M119 015450c0
 	static void SetDoorMatrices();
 	// BW1W120 00794f70 BW1M119 01544f90
 	static void FastCloseDoor();
+	// BW1W120 00794d30 BW1M119 01545270
+	static void UpdateDoorState(float delta_time);
+	// BW1W120 00794f30 BW1M119 01545040
+	static void OpenDoor(int door, float position, float speed);
 };
 
 class TempleRoom
 {
 public:
-	// BW1W120 00c2a1c0
+	// BW1W120 00c2a1c0 BW1M119 019bb100
 	static BINDABLE_ACTIONS ToolTipAction;
-	// BW1W120 00c2a1c4
+	// BW1W120 00c2a1c4 BW1M119 019bb104
 	static unsigned long ToolTipText;
-	// BW1W120 00e36140
+	// BW1W120 00e36140 BW1M119 01b53960
 	static KEYALIGN ToolTipAlign;
-	// BW1W120 00e36134
+	// BW1W120 00c2a1b4 BW1M119 019bb0f4
+	static float ScrollTextAreaWidth;
+	// BW1W120 00c2a1b8 BW1M119 019bb0f8
+	static float ScrollTextAreaHeight;
+	// BW1W120 00c2a1bc BW1M119 019bb0fc
+	static unsigned long ScrollVisibleLines;
+	// BW1W120 00e06038 BW1M119 01b53984
+	static wchar_t ScrollLine[TEMPLE_ROOM_SCROLL_LINE_LENGTH];
+	// BW1W120 00e060b8 BW1M119 01b53a0c
+	static uint8_t ScrollTexturePixels[TEMPLE_ROOM_SCROLL_TEXTURE_PIXELS][3];
+	// BW1W120 00e360d8 BW1M119 01b83a30
+	static LHPoint HandPosition;
+	// BW1W120 00e360f8 BW1M119 01b5396c
+	static LHPoint HitUV;
+	// BW1W120 00e36104 BW1M119 01b83a0c
+	static unsigned long ScrollLineHeight;
+	// BW1W120 00e3610c BW1M119 01b83a48
+	static bool32_t MouseHeld;
+	// BW1W120 00e36110 BW1M119 01b83a44
+	static int ScrollState;
+	// BW1W120 00e36118 BW1M119 01b83a3c
+	static int PressedControl;
+	// BW1W120 00e3611c BW1M119 01b83a14
+	static bool DrawHandPending;
+	// BW1W120 00e36134 BW1M119 01b53978
 	static float HighlightTime;
-	// BW1W120 00e36138
+	// BW1W120 00e36138 BW1M119 01b53968
 	static GatheringText* ScrollFont;
-	// BW1W120 00e36120
+	// BW1W120 00e36120 BW1M119 01b83a10
 	static bool32_t RotateNameScrolls;
-	// BW1W120 00e360b8
+	// BW1W120 00e360b8 BW1M119 01b83a18
 	static LHPoint HandUp;
-	// BW1W120 00e360c8
+	// BW1W120 00e360c8 BW1M119 01b83a24
 	static LHPoint HandPos;
 
 	// Virtual methods
@@ -133,7 +198,7 @@ public:
 	// BW1W120 0079a3a0 BW1M119 01545990
 	virtual bool32_t UpdateMouse(LHCoord coord, INTERFACE_MESSAGE_TYPES message);
 	// BW1W120 0079a5a0 BW1M119 01545900
-	virtual void UpdateKeyboard(LH_KEY key, uint16_t modifiers);
+	virtual bool32_t UpdateKeyboard(LH_KEY key, uint16_t modifiers);
 	// BW1W120 0079a290 BW1M119 015461a0
 	virtual void TriggerIntroCamera(bool snap, Zoomer3d* position, Zoomer3d* focus);
 	// BW1W120 007989e0 BW1M119 01547fe0
@@ -155,25 +220,25 @@ public:
 	virtual void DrawPostDoor() {}
 #endif
 
-	char             name[0x20];
-	uint32_t         field_0x24;
-	SubMeshDrawData* ControlDrawData;
-	int              NumControls;
-	uint32_t         field_0x30;
-	int32_t          field_0x34;
-	int32_t          field_0x38;
-	char             HelpScriptName[0x40];
-	CPController*    People;
-	uint8_t          field_0x80[0x40];
-	InnerRoom*       inner_room;
-	InnerCamera*     camera;
-	int32_t          field_0xc8;
-	uint8_t          field_0xcc[0x4];
-	LHPoint          field_0xd0;
-	bool32_t         HandOverControl;
-	bool32_t         EngineInitialised;
-	float            FogMin;
-	float            FogMax;
+	char                    name[0x20];
+	SubOptionEntry**        Controls;
+	SubMeshDrawData*        ControlDrawData;
+	uint32_t                NumControls;
+	uint32_t                field_0x30;
+	int32_t                 SelectedControl;
+	int32_t                 field_0x38;
+	char                    HelpScriptName[0x40];
+	TEMPLE_ROOM_MOUSE_STATE MouseState;
+	int                     NameScrollSubMeshes[TEMPLE_ROOM_MAX_NAME_SCROLLS];
+	InnerRoom*              inner_room;
+	InnerCamera*            camera;
+	int32_t                 HitSubMesh;
+	int32_t                 CurrentHitSubMesh;
+	LHPoint                 HitLocalPoint;
+	bool32_t                HandOverControl;
+	bool32_t                EngineInitialised;
+	float                   FogMin;
+	float                   FogMax;
 
 	// Static methods
 
@@ -185,8 +250,18 @@ public:
 	static void AddNewLine(wchar_t* text);
 	// BW1W120 0079a680 BW1M119 015456b0
 	static void InitCommon();
+	// BW1W120 0079a690 BW1M119 01545670
+	static void DestroyCommon();
+	// BW1W120 0079a720 BW1M119 01545480
+	static void OnClearMap();
+	// BW1W120 00799df0 BW1M119 inlined
+	static wchar_t* GetNextScrollLine(wchar_t* text);
 	// BW1W120 0079a8d0 BW1M119 0154adc0
 	static void AddRawText(wchar_t* text, wchar_t* raw_text);
+	// BW1W120 0079c550 BW1M119 015491e0
+	static void SubstituteInteger(wchar_t* text, wchar_t* source, unsigned long value);
+	// BW1W120 0079c650 BW1M119 01549050
+	static void SubstituteText(wchar_t* text, wchar_t* source, wchar_t* replacement);
 	// BW1W120 0079c770 BW1M119 015489f0
 	static void SeeIfAnyCuttingUpOfTheTextNeedsDoing(wchar_t* text, wchar_t* new_text);
 #ifdef VERSION_BW1WCI
@@ -198,9 +273,13 @@ public:
 #endif
 	// BW1W120 0079a6a0 BW1M119 015455f0
 	static long FindProperTextOffset(unsigned long num_lines, long offset);
+	// BW1W120 00799190 BW1M119 015475d0
+	static void StartFadeToOutsideWorld();
 	// BW1W120 007991c0 BW1M119 015469c0
 	static unsigned long FormatTextureForScroll(LH3DTexture* texture, GatheringText* font, wchar_t* text,
 	                                            unsigned long offset, SubmeshName* sub_mesh);
+	// BW1W120 0079a2c0 BW1M119 01545cf0
+	static void ResetScrollTexture(LH3DTexture* texture, unsigned long offset);
 
 	// Constructors
 
@@ -211,16 +290,20 @@ public:
 
 	// Non-virtual methods
 
+	// BW1W120 007990c0 BW1M119 inlined
+	void DeleteOptionData();
+	// BW1W120 00799110 BW1M119 inlined
+	uint32_t FindSubMeshByName(SubmeshNameData* sub_mesh_names, char* name);
 	// BW1W120 00798350 BW1M119 01548850
 	void InitNameScrolls(char** names, int count);
 	// BW1W120 00798430 BW1M119 015483d0
 	void DrawNameScrolls(int count, int fade, int highlighted, wchar_t** names, unsigned long (*colours)[3],
-	                     float param_6, float param_7);
+	                     float size_scale, float width_scale);
 	// BW1W120 0079a5d0 BW1M119 01545880
 	void SetCameraToLookAtSubMesh(uint32_t sub_mesh, float pitch, float yaw, float roll);
 	// BW1W120 00798b30 BW1M119 01547650
-	void LoadOptionData(char* file_name, unsigned long count, int (**set_callbacks)(CallbackData&),
-	                    int (**get_callbacks)(CallbackData&), ControlDescriptionData* controls);
+	bool32_t LoadOptionData(char* file_name, unsigned long count, int (**set_callbacks)(CallbackData&),
+	                        int (**get_callbacks)(CallbackData&), ControlDescriptionData* controls);
 };
 
 #endif /* BW1_DECOMP_TEMPLE_ROOM_INCLUDED_H */

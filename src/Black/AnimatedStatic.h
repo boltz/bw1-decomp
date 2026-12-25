@@ -41,18 +41,6 @@ struct RPHolder;
 #define ANIMATED_STATIC_BALISTA_OFFSET_Z     -0.061f
 #endif
 
-enum ANIMATED_STATIC_PADDING
-{
-	ANIMATED_STATIC_PADDING_0,
-	ANIMATED_STATIC_PADDING_1,
-	ANIMATED_STATIC_PADDING_2,
-	ANIMATED_STATIC_PADDING_3,
-	ANIMATED_STATIC_PADDING_4,
-	ANIMATED_STATIC_PADDING_5,
-	ANIMATED_STATIC_PADDING_6,
-	ANIMATED_STATIC_PADDING_LAST
-};
-
 class AnimatedStatic : public Feature
 {
 public:
@@ -76,7 +64,7 @@ public:
 	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_ANIMATED_STATIC; }
 	// BW1W120 00422190 BW1M119 010a84b0
 	virtual char* GetDebugText() { return "AnimatedStatic:"; }
-	// BW1W120 004221a0 BW1M119 010a9070
+	// BW1W120 00422e30 BW1M119 010a9070
 	virtual ~AnimatedStatic();
 #ifdef VERSION_BW1WCI
 	// BW1WCI 00424390 BW1MCI119 010b96e0
@@ -108,7 +96,7 @@ public:
 
 	// BW1W120 005614d0 BW1M119 inlined
 	AnimatedStatic() { SetToZero(); }
-	// BW1W120 inlined BW1M119 inlined
+	// BW1W120 006de220 BW1M119 inlined
 	AnimatedStatic(const MapCoords& coords, const GFeatureInfo* info, float y_angle, float scale, float percent_built,
 	               bool32_t under_construction)
 		: Feature(coords, info, y_angle, scale, percent_built, under_construction)

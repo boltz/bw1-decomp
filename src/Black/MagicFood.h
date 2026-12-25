@@ -38,7 +38,7 @@ public:
 
 	// Override methods
 
-	// BW1W120 005fa9c0 BW1M119 013b3fa0
+	// BW1W120 005faa70 BW1M119 013b3fa0
 	virtual ~MagicFood();
 	// BW1W120 005fa970 BW1M119 013b3c90
 	virtual void SetPlayer(GPlayer* player) { Player = player; }
@@ -74,6 +74,10 @@ public:
 #endif
 	// BW1W120 005faae0 BW1M119 inlined
 	float GetMagicFoodScale();
+#ifndef VERSION_BW1W100
+	// BW1W120 005faaf0 BW1M119 null
+	uint32_t GetResourceAmount();
+#endif
 };
 
 #endif /* BW1_DECOMP_MAGIC_FOOD_INCLUDED_H */

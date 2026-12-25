@@ -27,11 +27,13 @@ class Living;
 struct LivingAction
 {
 	uint8_t  states[_LIVING_ACTION_INDEX_COUNT]; /* 0x0 */
-	uint8_t  field_0x3;
+	uint8_t  FootballSubState;
 	uint16_t TurnsSinceStateChange;
 
 	// BW1W120 00d30480 BW1M119 01b34254
 	static uint32_t StateDebugCount;
+	// BW1W120 00d30484 BW1M119 null
+	static uint8_t DebugStates[1000];
 	// BW1W120 00d3047c BW1M119 01b34250
 	static uint32_t StateCheckSum;
 	// BW1W120 00d30884 BW1M119 01b3424c
@@ -42,6 +44,11 @@ struct LivingAction
 	static uint32_t DataCheckSum;
 	// BW1W120 00d30878 BW1M119 01b34240
 	static uint32_t ReactionCheckSum;
+
+#ifndef VERSION_BW1W100
+	// BW1W120 005f2aa0 BW1M119 null
+	static void AddDebugState(uint8_t state);
+#endif
 
 	// Constructors
 

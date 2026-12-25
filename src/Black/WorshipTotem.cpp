@@ -2,6 +2,9 @@
 #include <Lionhead/LH3DLib/development/LH3DScaleConstants.h>
 #include <Lionhead/LH3DLib/development/LH3DMathConstants.h>
 #include "GameTimeConstants.h"
+#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
+#include <string> /* For the std::ctype<unsigned short>::id guard */
+#endif
 #include "WorshipTotem.h"
 
 #include <math.h> /* For cos, log, sin */
@@ -118,9 +121,8 @@ void WorshipTotem::SetSinkFromWorshipSpeed()
 
 void WorshipTotem::SetWorshipSpeedFromSink()
 {
-	float altitude = Pos.Altitude();
 	float depth = GetMaxSinkDepth();
-	float speed = (depth - fabs(altitude)) / depth;
+	float speed = (depth - fabs(Pos.Altitude())) / depth;
 	if (speed < 0.0f)
 	{
 		speed = 0.0f;
@@ -191,7 +193,12 @@ void WorshipTotem::TChargingData::Init()
 	PulseObject = LH3DObject::Create(LH3DObject::STATIC);
 	if (PulseObject != NULL)
 	{
-		MaterialProperties props = {true, false, true, true, true};
+		MaterialProperties props;
+		props.ApplyToMesh = true;
+		props.Transparent = true;
+		props.Additive = true;
+		props.cull = true;
+		props.AlphaBlend = false;
 		PulseObject->SetMesh(LH3DMesh::GetPackedMesh(MSH_S_PULSE_OUT), NULL, NULL);
 		GJUtils::SetMaterialProperties(PulseObject->GetMesh(), props);
 		PulseObject->SetDynamicLighting(false);
@@ -236,7 +243,7 @@ void WorshipTotem::TChargingData::Draw(WorshipTotem* totem)
 		Sheet.Init(WORSHIP_TOTEM_CHARGE_RING_POINTS);
 		for (int i = 0; i < WORSHIP_TOTEM_CHARGE_RING_POINTS; i++)
 		{
-			float   angle = (float)i * TWO_PI * (1.0f / (WORSHIP_TOTEM_CHARGE_RING_POINTS - 1));
+			float   angle = ((float)i * TWO_PI) / (WORSHIP_TOTEM_CHARGE_RING_POINTS - 1);
 			LHPoint point(cos(angle) * ChargeRingRadius, 0.0f, sin(angle) * ChargeRingRadius);
 			Sheet.Points[i] = matrix * point;
 		}
@@ -257,7 +264,7 @@ void WorshipTotem::TChargingData::Draw(WorshipTotem* totem)
 	Sheet.ScrollSpeed = -site->GetOverloadedValue();
 	Sheet.Update((float)LH3DTech::g_delta_time * 0.001f);
 	Sheet.Material = GlobalTextures::GetLightSheetMaterial();
-	if (LH3DRender::g_started_frame)
+	if (LH3DRender::StartedFrame())
 	{
 		LH3DRender::g_zsorter->NewZObject(&Sheet, (LH3DZSorter::DrawCallback)&LightSheet::Draw,
 		                                  LH3DTech::GetValueForZSorter(Sheet.Centre), 0);

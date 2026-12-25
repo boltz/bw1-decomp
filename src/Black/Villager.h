@@ -121,6 +121,15 @@ enum VILLAGER_STATE_RESULT
 
 #define VILLAGER_WORSHIP_SITE_ARRIVE_DISTANCE 10.0f
 
+#define VILLAGER_FLOCK_ANIMAL_SEARCH_DISTANCE 50.0f
+#define VILLAGER_FLOCK_MEMBER_SEARCH_DISTANCE 100.0f
+#define VILLAGER_SLAUGHTER_CHECK_DISTANCE     6.0f
+#define VILLAGER_SLAUGHTER_CLOSE_DISTANCE     4.0f
+#define VILLAGER_SLAUGHTER_FAR_DISTANCE       100.0f
+#define VILLAGER_SLAUGHTER_NEAR_DISTANCE      30.0f
+#define VILLAGER_SLAUGHTER_APPROACH_STEP      20.0f
+#define VILLAGER_SLAUGHTER_FLOCK_DISTANCE     4
+
 #define VILLAGER_GO_TO_BED_CHANCE          4
 #define VILLAGER_HOME_DESIRE_SCALE         0.9f
 #define VILLAGER_MATING_SLEEP_DESIRE       1.0f
@@ -129,27 +138,28 @@ enum VILLAGER_STATE_RESULT
 #define VILLAGER_ADULT_SCALE               0.95f
 #define VILLAGER_CHANGE_TRIBE_SMOKE_COLOUR 0xffffffff
 
-#define VILLAGER_DROWNING_TURNS          10
-#define VILLAGER_DROWNING_DAMAGE         0.01f
-#define VILLAGER_VAGRANT_TOWN_DISTANCE   200.0f
-#define VILLAGER_INSPECT_OBJECT_DISTANCE 5.0f
-#define VILLAGER_BREEDER_ABODE_DISTANCE  300.0f
-#define VILLAGER_BREEDER_NO_ABODE_MIN    3.0f
-#define VILLAGER_BREEDER_NO_ABODE_RANGE  2.0f
-#define VILLAGER_CONGREGATE_PER_VILLAGER 0.025f
-#define VILLAGER_CONGREGATE_MAX_SCALE    1.0f
-#define VILLAGER_BREEDER_SEARCH_CELLS    9
-#define VILLAGER_CONGREGATE_RADIUS_RANGE 20.0f
-#define VILLAGER_CONGREGATE_MIN_RADIUS   10.0f
-#define VILLAGER_CHILL_OUT_CLEAR_SCALE   1.2f
-#define VILLAGER_CHILL_OUT_SPIRAL_RADIUS 5.0f
-#define VILLAGER_CHILL_OUT_SPIRAL_STEP   1.0f
-#define VILLAGER_VAGRANT_TENT_DISTANCE   5.0f
-#define VILLAGER_VAGRANT_WANDER_RANGE    20.0f
-#define VILLAGER_VAGRANT_WANDER_MIN      10.0f
-#define VILLAGER_WANDER_RADIUS           8.0f
-#define VILLAGER_WANDER_MIN_TURNS        30
-#define VILLAGER_WANDER_TURNS_RANGE      40
+#define VILLAGER_DROWNING_TURNS                  10
+#define VILLAGER_DROWNING_DAMAGE                 0.01f
+#define VILLAGER_VAGRANT_TOWN_DISTANCE           200.0f
+#define VILLAGER_INSPECT_OBJECT_DISTANCE         5.0f
+#define VILLAGER_BREEDER_ABODE_DISTANCE          300.0f
+#define VILLAGER_BREEDER_NO_ABODE_MIN            3.0f
+#define VILLAGER_BREEDER_NO_ABODE_RANGE          2.0f
+#define VILLAGER_CONGREGATE_PER_VILLAGER         0.025f
+#define VILLAGER_CONGREGATE_MAX_SCALE            1.0f
+#define VILLAGER_BREEDER_SEARCH_CELLS            9
+#define VILLAGER_CONGREGATE_RADIUS_RANGE         20.0f
+#define VILLAGER_CONGREGATE_MIN_RADIUS           10.0f
+#define VILLAGER_CHILL_OUT_CLEAR_SCALE           1.2f
+#define VILLAGER_CHILL_OUT_SPIRAL_RADIUS         5.0f
+#define VILLAGER_CHILL_OUT_SPIRAL_STEP           1.0f
+#define VILLAGER_VAGRANT_TENT_DISTANCE           5.0f
+#define VILLAGER_VAGRANT_WANDER_RANGE            20.0f
+#define VILLAGER_VAGRANT_WANDER_MIN              10.0f
+#define VILLAGER_WANDER_RADIUS                   8.0f
+#define VILLAGER_WANDER_MIN_TURNS                30
+#define VILLAGER_WANDER_TURNS_RANGE              40
+#define VILLAGER_MOVE_AROUND_FIRE_MAX_ITERATIONS 1000
 
 #define BROKEN_HOME_TENT_DISTANCE     5.0f
 #define BROKEN_HOME_TENT_MIN_DISTANCE 5.0f
@@ -160,6 +170,16 @@ enum VILLAGER_STATE_RESULT
 #define TENT_SPACING             5.0f
 #define TENT_RETRY_DISTANCE      5.0f
 #define TENT_RETRY_MIN_DISTANCE  3.0f
+
+#define WOOD_DESIRE_EPSILON                   0.00001f
+#define WOOD_DESIRE_FOREST_BUILDING_WEIGHT    0.5f
+#define FORESTER_NEARBY_TREE_DISTANCE         10.0f
+#define FORESTER_EMPTY_FOREST_SEARCH_DISTANCE 50.0f
+#define FORESTER_TREE_SEARCH_START_DISTANCE   9999.0f
+#define FORESTER_SEARCH_ANGLE_OFFSET          0x200
+#define FORESTER_CHOP_ANGLE_OFFSET            0x124
+#define FORESTER_NEAR_TREE_START_DISTANCE     99999.0f
+#define FORESTER_NEAR_TREE_SPIRAL_SIZE        9
 
 #define ARTIFACT_DANCE_CLEAR_RADIUS_SCALE 1.2f
 #define ARTIFACT_DANCE_WAIT_DISTANCE      12.0f
@@ -312,7 +332,7 @@ public:
 
 	// Override methods
 
-	// BW1W120 0055cb40 BW1M119 01579bf0
+	// BW1W120 0074fbc0 BW1M119 01579bf0
 	virtual ~Villager();
 	// BW1W120 007521b0 BW1M119 015755c0
 	virtual void ToBeDeleted(int delete_now);
@@ -435,8 +455,8 @@ public:
 	virtual uint32_t DestroyedByEffect(GPlayer* player, float damage);
 	// BW1W120 0055c9c0 BW1M119 0114fdc0
 	virtual MESH_LIST GetMesh() const;
-	// BW1W120 0055c9d0 BW1M119 inlined
-	virtual int GetDetailMesh(int param_1) const;
+	// BW1W120 0055c9d0 BW1M119 0114fe10
+	virtual int GetDetailMesh(int detail) const;
 	// BW1W120 0051b940 BW1M119 0104f050
 	virtual void Draw();
 	// BW1W120 0074ff70 BW1M119 0104dd70
@@ -460,7 +480,7 @@ public:
 	virtual bool32_t SetDying();
 	// BW1W120 00753040 BW1M119 01573900
 	virtual bool32_t IsTouching(const MapCoords& coords);
-	// BW1W120 0055c9a0 BW1M119 inlined
+	// BW1W120 0055c9a0 BW1M119 0114fd60
 	virtual bool32_t IsTouching(Object* target, float epsilon) { return Object::IsTouching(target, epsilon); }
 	// BW1W120 007564a0 BW1M119 0156dfa0
 	virtual bool32_t ValidForPlaceInHand(GInterfaceStatus* status);
@@ -544,9 +564,9 @@ public:
 	virtual void SetAge(uint32_t age);
 	// BW1W120 007520e0 BW1M119 01089e90
 	virtual int SetCurrentAndDestinationState(uint8_t current, uint8_t destination);
-	// BW1W120 00756590 BW1M119 inlined
+	// BW1W120 00756590 BW1M119 010785e0
 	virtual int CallIntoAnimationFunction(uint8_t state);
-	// BW1W120 00756620 BW1M119 inlined
+	// BW1W120 00756620 BW1M119 01077d90
 	virtual int CallOutofAnimationFunction(uint8_t state);
 	// BW1W120 00752010 BW1M119 0107e140
 	virtual int SetTopState(uint8_t state);
@@ -558,7 +578,7 @@ public:
 	virtual bool32_t IsFinalState(uint8_t state);
 	// BW1W120 00750110 BW1M119 01068c50
 	virtual ANIM_LIST GetAnimId();
-	// BW1W120 00752320 BW1M119 inlined
+	// BW1W120 00752320 BW1M119 01078080
 	virtual uint32_t CallExitStateFunction(uint8_t state);
 	// BW1W120 00752440 BW1M119 0107d750
 	virtual uint32_t CallEntryStateFunction(uint8_t current, uint8_t destination);
@@ -566,19 +586,19 @@ public:
 	virtual uint32_t CallEntryStateFunction(uint8_t state);
 	// BW1W120 007527a0 BW1M119 015748b0
 	virtual bool32_t ExitReaction(uint8_t state);
-	// BW1W120 0076b000 BW1M119 inlined
+	// BW1W120 0076b000 BW1M119 015a08c0
 	virtual bool32_t ExitInHand(uint8_t state);
-	// BW1W120 0076acb0 BW1M119 inlined
+	// BW1W120 0076acb0 BW1M119 015a0c80
 	virtual bool32_t ExitInFlying(uint8_t state);
 	// BW1W120 00753690 BW1M119 0106cc30
 	virtual void SetState(uint32_t index, uint8_t state);
-	// BW1W120 0076afe0 BW1M119 inlined
+	// BW1W120 0076afe0 BW1M119 015a0950
 	virtual bool32_t EnterInHand(uint8_t current, uint8_t destination);
-	// BW1W120 0055c9f0 BW1M119 inlined
+	// BW1W120 0055c9f0 BW1M119 0109cf80
 	virtual bool32_t IsScriptState(unsigned long state) const;
-	// BW1W120 0055ca10 BW1M119 inlined
+	// BW1W120 0055ca10 BW1M119 0114fed0
 	virtual bool32_t IsScriptInterruptableState(unsigned long state) const;
-	// BW1W120 00752530 BW1M119 inlined
+	// BW1W120 00752530 BW1M119 0109c9e0
 	virtual bool32_t IsStateExitFunctionSameAs(unsigned long state) const;
 	// BW1W120 007528b0 BW1M119 015745c0
 	virtual void DebugShowTime(uint32_t time, uint8_t current, uint8_t destination);
@@ -592,8 +612,8 @@ public:
 	virtual bool32_t IsAvailableForBeliefButNotReaction(REACTION reaction);
 	// BW1W120 007634c0 BW1M119 010071b0
 	virtual void UpdateHowImpressed(Reaction* reaction, int multiplier);
-	// BW1W120 00763440 BW1M119 inlined
-	virtual void AddReaction(Reaction* reaction, VILLAGER_STATES state);
+	// BW1W120 00763440 BW1M119 0159bde0
+	virtual void AddReaction(Reaction* reaction, uint8_t state);
 	// BW1W120 007637d0 BW1M119 0159ba30
 	virtual void StopReacting();
 	// BW1W120 00751e10 BW1M119 01575df0
@@ -1134,7 +1154,7 @@ public:
 	// BW1W120 00757f90 BW1M119 0157b920
 	bool32_t CheckNeedNewAbode();
 	// BW1W120 00758080 BW1M119 0157b850
-	void MoveVillagerToAbode(Abode* abode);
+	bool32_t MoveVillagerToAbode(Abode* abode);
 	// BW1W120 007580d0 BW1M119 0157b7a0
 	uint32_t MakeChildOrphaned(Villager* dead_villager);
 	// BW1W120 00758180 BW1M119 01098ee0
@@ -1246,7 +1266,7 @@ public:
 	// BW1W120 0075a2a0 BW1M119 0109d250
 	bool32_t ExitFarming(unsigned char state);
 	// BW1W120 0075a3d0 BW1M119 015822b0
-	bool32_t DecideHowToPutOutFire(FireEffect* param_1);
+	bool32_t DecideHowToPutOutFire(FireEffect* fire);
 	// BW1W120 0075a760
 	void FUN_0075a760();
 	// BW1W120 0075a770 BW1M119 01581b70
@@ -1254,7 +1274,7 @@ public:
 	// BW1W120 0075a7e0 BW1M119 01581830
 	bool32_t MoveAroundFire();
 	// BW1W120 0075aa90 BW1M119 01581690
-	bool32_t GetFireFightingPos(FireEffect* param_1, MapCoords* param_2);
+	bool32_t GetFireFightingPos(FireEffect* fire, MapCoords* pos);
 	// BW1W120 0075aba0 BW1M119 01581540
 	bool32_t AreWeAtFireFightingPos(FireEffect* fire, float extra_distance);
 	// BW1W120 0075ac50 BW1M119 015812c0
@@ -1262,13 +1282,13 @@ public:
 	// BW1W120 0075ad90 BW1M119 01581240
 	bool32_t IsValidFire(FireEffect* fire_effect);
 	// BW1W120 0075adc0 BW1M119 015810b0
-	bool32_t EnterPutOutFire(unsigned char param_1, unsigned char param_2);
+	bool32_t EnterPutOutFire(unsigned char current_state, unsigned char destination_state);
 	// BW1W120 0075ae80 BW1M119 01580f10
-	bool32_t ExitPutOutFire(unsigned char param_1);
+	bool32_t ExitPutOutFire(unsigned char state);
 	// BW1W120 0075af30 BW1M119 01580e30
-	bool32_t EnterOnFire(unsigned char param_1, unsigned char param_2);
+	bool32_t EnterOnFire(unsigned char current_state, unsigned char destination_state);
 	// BW1W120 0075af80 BW1M119 01580d40
-	bool32_t ExitOnFire(unsigned char fire_effect);
+	bool32_t ExitOnFire(unsigned char state);
 	// BW1W120 0075afe0 BW1M119 01580cd0
 	bool32_t PutOutFireWithWater();
 	// BW1W120 0075b000 BW1M119 01580c60
@@ -1326,7 +1346,7 @@ public:
 	// BW1W120 0075c000 BW1M119 01582cc0
 	bool32_t EatFood();
 	// BW1W120 0075c040 BW1M119 01582be0
-	bool32_t GetFoodFromHome(unsigned long food_amount);
+	void GetFoodFromHome(unsigned long food_amount);
 	// BW1W120 0075c090 BW1M119 01582b20
 	bool32_t EatFoodAtHome();
 	// BW1W120 0075c0f0 BW1M119 01582ae0
@@ -1340,35 +1360,35 @@ public:
 	// BW1W120 0075d2d0 BW1M119 0158a890
 	void FootballAttackerShootProcess(Football* football);
 	// BW1W120 0075d3a0 BW1M119 0158a670
-	void FootballAttackerPassProcess(Football* param_1);
+	void FootballAttackerPassProcess(Football* football);
 	// BW1W120 0075d500 BW1M119 0158a420
 	void FootballAttackerLobNearGoalProcess(Football* football);
 	// BW1W120 0075d670 BW1M119 0158a120
 	void FootballAttackerDribbleProcess(Football* football);
 	// BW1W120 0075d850 BW1M119 01589e90
-	void FootballAttackerMoveToBePassedProcess(Football* param_1);
+	void FootballAttackerMoveToBePassedProcess(Football* football);
 	// BW1W120 0075da90 BW1M119 01589ce0
 	void FootballAttackerGoToBallProcess(Football* football);
 	// BW1W120 0075db80 BW1M119 01589bd0
-	void FootballAttackerGoHomeProcess(Football* param_1);
+	void FootballAttackerGoHomeProcess(Football* football);
 	// BW1W120 0075dbd0 BW1M119 01589b00
 	void FootballAttackerIdleProcess(Football* football);
 	// BW1W120 0075dc20 BW1M119 015898c0
-	float FootballAttackerShootPriority(Football* param_1);
+	float FootballAttackerShootPriority(Football* football);
 	// BW1W120 0075dd80 BW1M119 01589820
 	float FootballAttackerPassPriority(Football* football);
 	// BW1W120 0075ddc0 BW1M119 015897c0
-	float FootballAttackerLobNearGoalPriority(Football* param_1);
+	float FootballAttackerLobNearGoalPriority(Football* football);
 	// BW1W120 0075ddd0 BW1M119 01589680
-	float FootballAttackerDribblePriority(Football* param_1);
+	float FootballAttackerDribblePriority(Football* football);
 	// BW1W120 0075de70 BW1M119 01589590
-	float FootballAttackerMoveToBePassedPriority(Football* param_1);
+	float FootballAttackerMoveToBePassedPriority(Football* football);
 	// BW1W120 0075def0 BW1M119 01589530
-	float FootballAttackerGoToBallPriority(Football* param_1);
+	float FootballAttackerGoToBallPriority(Football* football);
 	// BW1W120 0075df00 BW1M119 015893e0
-	float FootballAttackerGoHomePriority(Football* param_1);
+	float FootballAttackerGoHomePriority(Football* football);
 	// BW1W120 0075dfb0 BW1M119 01589230
-	float FootballAttackerIdlePriority(Football* param_1);
+	float FootballAttackerIdlePriority(Football* football);
 	// BW1W120 0075e0b0 BW1M119 01588040
 	void AssignFootballDefenderSubState();
 	// BW1W120 0075e170 BW1M119 01587680
@@ -1384,25 +1404,25 @@ public:
 	// BW1W120 0075e5a0 BW1M119 01586e70
 	void FootballDefenderGoToBallProcess(Football* football);
 	// BW1W120 0075e690 BW1M119 01586d60
-	void FootballDefenderGoHomeProcess(Football* param_1);
+	void FootballDefenderGoHomeProcess(Football* football);
 	// BW1W120 0075e6e0 BW1M119 01586c90
 	void FootballDefenderIdleProcess(Football* football);
 	// BW1W120 0075e730 BW1M119 01586a70
-	void FootballDefenderPassProcess(Football* param_1);
+	void FootballDefenderPassProcess(Football* football);
 	// BW1W120 0075e890 BW1M119 015869f0
 	float FootballDefenderSavePriority(Football* football);
 	// BW1W120 0075e8b0 BW1M119 01586970
 	float FootballDefenderClearPriority(Football* football);
 	// BW1W120 0075e8d0 BW1M119 01586830
-	float FootballDefenderDribblePriority(Football* param_1);
+	float FootballDefenderDribblePriority(Football* football);
 	// BW1W120 0075e970 BW1M119 015867c0
 	float FootballDefenderMarkPriority(Football* football);
 	// BW1W120 0075e990 BW1M119 01586760
-	float FootballDefenderGoToBallPriority(Football* param_1);
+	float FootballDefenderGoToBallPriority(Football* football);
 	// BW1W120 0075e9a0 BW1M119 015866f0
-	float FootballDefenderGoHomePriority(Football* param_1);
+	float FootballDefenderGoHomePriority(Football* football);
 	// BW1W120 0075e9b0 BW1M119 01586670
-	float FootballDefenderIdlePriority(Football* param_1);
+	float FootballDefenderIdlePriority(Football* football);
 	// BW1W120 0075e9d0 BW1M119 015865d0
 	float FootballDefenderPassPriority(Football* football);
 	// BW1W120 0075ea10 BW1M119 01585df0
@@ -1414,7 +1434,7 @@ public:
 	// BW1W120 0075ec50 BW1M119 01584d90
 	void FootballGoalieClearProcess(Football* football);
 	// BW1W120 0075ec60 BW1M119 01584c90
-	void FootballGoalieLookProcess(Football* param_1);
+	void FootballGoalieLookProcess(Football* football);
 	// BW1W120 0075ecd0 BW1M119 01584ae0
 	void FootballGoalieGoToBallProcess(Football* football);
 	// BW1W120 0075edb0 BW1M119 015849e0
@@ -1422,7 +1442,7 @@ public:
 	// BW1W120 0075ee00 BW1M119 01584970
 	void FootballGoalieIdleProcess(Football* football);
 	// BW1W120 0075ee10 BW1M119 015846c0
-	void FootballGoaliePassProcess(Football* param_1);
+	void FootballGoaliePassProcess(Football* football);
 	// BW1W120 0075efc0 BW1M119 01584650
 	float FootballGoalieSavePriority(Football* football);
 	// BW1W120 0075efe0 BW1M119 015845e0
@@ -1430,29 +1450,29 @@ public:
 	// BW1W120 0075f000 BW1M119 01584570
 	float FootballGoalieLookPriority(Football* football);
 	// BW1W120 0075f020 BW1M119 01584510
-	float FootballGoalieGoToBallPriority(Football* param_1);
+	float FootballGoalieGoToBallPriority(Football* football);
 	// BW1W120 0075f030 BW1M119 015844a0
-	float FootballGoalieGoHomePriority(Football* param_1);
+	float FootballGoalieGoHomePriority(Football* football);
 	// BW1W120 0075f040 BW1M119 01584430
-	float FootballGoalieIdlePriority(Football* param_1);
+	float FootballGoalieIdlePriority(Football* football);
 	// BW1W120 0075f060 BW1M119 01584390
-	float FootballGoaliePassPriority(Football* param_1);
+	float FootballGoaliePassPriority(Football* football);
 	// BW1W120 0075f070 BW1M119 015842c0
-	bool32_t FootballerIsTouchingBallPrecondition(Football* param_1);
+	bool32_t FootballerIsTouchingBallPrecondition(Football* football);
 	// BW1W120 0075f0a0 BW1M119 015841f0
-	bool FootballerIsNotTouchingBallPrecondition(Football* param_1);
+	bool32_t FootballerIsNotTouchingBallPrecondition(Football* football);
 	// BW1W120 0075f0d0 BW1M119 01584150
-	bool FootballerIsNearestBallPrecondition(Football* football);
+	bool32_t FootballerIsNearestBallPrecondition(Football* football);
 	// BW1W120 0075f100 BW1M119 015840a0
-	bool FootballerIsNotNearestBallPrecondition(Football* football);
+	bool32_t FootballerIsNotNearestBallPrecondition(Football* football);
 	// BW1W120 0075f130 BW1M119 01583fa0
-	bool32_t FootballerIsAtHomePrecondition(Football* param_1);
+	bool32_t FootballerIsAtHomePrecondition(Football* football);
 	// BW1W120 0075f190 BW1M119 01583e90
-	bool32_t FootballerIsNotAtHomePrecondition(Football* param_1);
+	bool32_t FootballerIsNotAtHomePrecondition(Football* football);
 	// BW1W120 0075f1f0 BW1M119 01583de0
-	bool32_t FootballerIsQuiteNearBallPrecondition(Football* param_1);
+	bool32_t FootballerIsQuiteNearBallPrecondition(Football* football);
 	// BW1W120 0075f230 BW1M119 01583d30
-	bool32_t FootballerIsNotQuiteNearBallPrecondition(Football* param_1);
+	bool32_t FootballerIsNotQuiteNearBallPrecondition(Football* football);
 	// BW1W120 0075f270 BW1M119 01583c70
 	bool32_t StartMoveToPickUpBallForDeadBall();
 	// BW1W120 0075f2c0 BW1M119 01583bd0
@@ -1496,7 +1516,7 @@ public:
 	// BW1W120 0075fc30 BW1M119 0158c980
 	bool32_t GotWoodDecideWhatToDo();
 	// BW1W120 0075fd00 BW1M119 0158c730
-	bool32_t FindTreeNearVillager(Tree** found_tree);
+	int FindTreeNearVillager(Tree** found_tree);
 	// BW1W120 0075fe20 BW1M119 0158c6c0
 	bool32_t ExitForesting(unsigned char state);
 	// BW1W120 0075fea0 BW1M119 01099070
@@ -1808,8 +1828,7 @@ public:
 	// BW1W120 00768510 BW1M119 0159c0c0
 	void SetupMoveToCreatureReaction(const MapCoords& destination, uint8_t state);
 	// BW1W120 00768680 BW1M119 0159e750
-	bool32_t SetupScriptWanderToPos(const MapCoords& pos, float radius, unsigned short min_turns,
-	                                unsigned short max_turns);
+	void SetupScriptWanderToPos(const MapCoords& pos, float radius, unsigned short min_turns, unsigned short max_turns);
 	// BW1W120 inlined BW1M119 0159e700
 	JustWholeMapXZ GetScriptDestinationPos();
 	// BW1W120 inlined BW1M119 015806d0
@@ -1833,10 +1852,12 @@ public:
 	// BW1W120 inlined BW1M119 0157df20
 	BuildingSite* GetBuildingSite();
 	// BW1W120 007686d0 BW1M119 0159e610
-	bool32_t SetupNewScriptWander();
+	void SetupNewScriptWander();
 	// BW1W120 007687f0 BW1M119 0159e440
 	bool32_t ScriptWanderAroundPos();
 #ifndef VERSION_BW1WCI
+	// BW1W120 inlined BW1M119 inlined
+	uint32_t GetScriptULData1();
 	// BW1W120 inlined BW1M119 0159e1d0
 	uint32_t GetScriptULData2();
 	// BW1W120 00768970 BW1M119 01005e50
@@ -1855,7 +1876,7 @@ public:
 	// BW1W120 00768c30 BW1M119 0159f810
 	bool32_t ShepherdLookForFlock();
 	// BW1W120 00768c90 BW1M119 0159f770
-	bool32_t FindClosestFlockAnimal();
+	Living* FindClosestFlockAnimal();
 	// BW1W120 00768cc0 BW1M119 0159f5d0
 	bool32_t ShepherdMoveFlockToWater();
 	// BW1W120 00768dd0 BW1M119 01005f20
@@ -1881,7 +1902,7 @@ public:
 	// BW1W120 00769390 BW1M119 0159eaf0
 	bool32_t ShepherdSlaughterAnimal();
 	// BW1W120 00769430 BW1M119 01006670
-	bool32_t SlaughterAnimalIsClose(float max_dist, Living* exclude);
+	Living* SlaughterAnimalIsClose(float max_dist, Living* exclude);
 	// BW1W120 00769460 BW1M119 0159e970
 	bool32_t ShepherdFetchStray();
 	// BW1W120 00769620 BW1M119 01098850
@@ -1984,11 +2005,11 @@ public:
 	bool32_t ArrivesInAbodeToPickUpExcess();
 	// BW1W120 0076b990 BW1M119 015a3770
 	bool32_t ArrivesInAbodeToTrade();
-	// BW1W120 0076b9a0 BW1M119 016ea334
+	// BW1W120 0076b9a0 BW1M119 015a3730
 	void SetupFoodForWoodTrade(long param_1);
 	// BW1W120 0076b9b0 BW1M119 015a36f0
 	bool32_t ExcessFood();
-	// BW1W120 0076b9c0 BW1M119 016ea344
+	// BW1W120 0076b9c0 BW1M119 015a36b0
 	void SetupWoodForFoodTrade(long param_1);
 	// BW1W120 0076b9d0 BW1M119 015a3670
 	bool32_t ExcessWood();
@@ -2081,16 +2102,16 @@ public:
 	// containers that follow the game container, and never in the game container
 	// itself (unlike the other 54 members of the Save/Load family).
 
-	// BW1W120 005ac990 BW1M119 inlined
+	// BW1W120 005ac990 BW1M119 0100e990 (Black & White Support)
 	uint32_t AlwaysReactToTownEmergency() { return VILLAGER_STATE_MOVE_TO_POS; }
 	// save_state slot
-	// BW1W120 005ac9a0 BW1M119 inlined
+	// BW1W120 005ac9a0 BW1M119 0100e950 (Black & White Support)
 	bool32_t SaveInFlying(GameOSFile& file) { return 1; }
-	// BW1W120 005ac9b0 BW1M119 inlined
+	// BW1W120 005ac9b0 BW1M119 0100e910 (Black & White Support)
 	bool32_t LoadInFlying(GameOSFile& file) { return 1; }
-	// BW1W120 005ac9c0 BW1M119 inlined
+	// BW1W120 005ac9c0 BW1M119 0100e8c0 (Black & White Support)
 	bool32_t SaveWaitForAnim(GameOSFile& file) { return 1; }
-	// BW1W120 005ac9d0 BW1M119 inlined
+	// BW1W120 005ac9d0 BW1M119 0100e870 (Black & White Support)
 	bool32_t LoadWaitForAnim(GameOSFile& file) { return 1; }
 	// BW1W120 005319c0 BW1M119 012c0330
 	bool32_t FootballWonGoal();
@@ -2142,7 +2163,7 @@ public:
 	uint32_t FootballDefenderAnimation();
 	// BW1W120 00423d20 BW1M119 010ac380
 	uint32_t FootballMatchPausedAnimation();
-	// BW1W120 00423da0 BW1M119 null
+	// BW1W120 00423da0 BW1M119 010ac2c0
 	uint32_t FootballCrowdGoalScored();
 	// BW1W120 00423e20 BW1M119 010ac170
 	uint32_t BuildingAnimation();
@@ -2205,7 +2226,7 @@ public:
 
 	// Override methods
 
-	// BW1W120 00756740 BW1M119 0156d9b0
+	// BW1W120 007567b0 BW1M119 0156d9b0
 	virtual ~MissionaryControl();
 	// BW1W120 00756870 BW1M119 0156d700
 	virtual void ToBeDeleted(int delete_now);

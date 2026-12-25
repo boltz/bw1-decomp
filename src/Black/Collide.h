@@ -12,6 +12,11 @@
 
 #include "MapCoords.h" /* For struct MapCoords */
 
+#define COLLIDE_DESCRIPTOR_CELL_SIZE     10
+#define COLLIDE_DESCRIPTOR_CELL_RADIUS   7.1f
+#define COLLIDE_DESCRIPTOR_RADIUS_MARGIN 1.0f
+#define COLLIDE_DESCRIPTOR_CELL_COLLIDES 0xff
+
 // Forward Declares
 
 class Game3DObject;
@@ -30,7 +35,7 @@ struct ObjectCircleIterator
 
 	// Constructors
 
-	// BW1W120 inlined BW1M119 inlined
+	// BW1W120 0060f630 BW1M119 inlined
 	ObjectCircleIterator(const MapCoords& coords) { Init(coords.GetFirstObjectFixed(), coords); }
 
 	// Non-virtual methods
@@ -126,7 +131,7 @@ template <bool clockwise> struct IntersectIntervalCircle
 
 	// Constructors
 
-	// BW1W120 inlined BW1M119 inlined
+	// BW1W120 00616ef0 BW1M119 inlined
 	IntersectIntervalCircle()
 		: ChordProjection(0.0f), HalfChordLengthSq(0.0f), HalfChordLength(0.0f), IsLandscapeOrFence(false)
 	{
@@ -192,7 +197,7 @@ template <bool clockwise> struct IntersectIntervalCircle
 		compares[1] = compares[0];
 		compares[1].result = compares[0].result;
 	}
-	// BW1W120 inlined BW1M119 inlined
+	// BW1W120 00616f10 BW1M119 inlined
 	bool32_t operator<(IntersectIntervalCircle& other)
 	{
 		if (compares[1] < other.compares[0])
@@ -221,7 +226,7 @@ struct CircleHugInfo
 	NewCollide::Obj* obj;
 	uint8_t          TurnsToObj;
 	uint8_t          field_0x5;
-	int16_t          EntryDistance;
+	uint16_t         EntryDistance;
 
 	// Constructors
 

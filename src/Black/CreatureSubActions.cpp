@@ -3,8 +3,7 @@
 #include "CreatureAttitudeConstants.h"
 #include "GameTimeConstants.h"
 #include "ColourConstants.h"
-#include "CellSize.h"
-#include "LandscapeConstants.h"
+#include <Lionhead/LH3DLib/development/RPHolder.h>
 #include "ZeroPointConstants.h"
 
 #include "CreatureSubAction.h"
@@ -166,7 +165,7 @@ uint32_t Creature::SubStateInitiatePickUpParameter(CreatureBelief* belief)
 	switch (creature3d->GetBlendedActionStatus(object, &pos, LH3D_CREATURE_STATE_PICKING_UP))
 	{
 	case 0: {
-		float height = fabs(object->Pos.altitude - Pos.altitude);
+		float height = fabs(object->Pos.Altitude() - Pos.Altitude());
 		if (object->Pos.GetDistance(Pos) < height && height > 5.0f)
 			return CREATURE_SUB_STATE_RESULT_FAILURE;
 		if (creature3d->StartBlendedAction(object, LH3D_CREATURE_STATE_PICKING_UP))
@@ -1103,7 +1102,7 @@ int Creature::SubStateInitiateMoveToThrowPos()
 		{
 			LHPoint validPos;
 			LH3DCreature::SpiralCheckForValidPoint(&pos, &validPos);
-			if (GetCreature3D()->IsDestinationValid(&validPos) && pos.GetDistance(validPos) < 30.0f)
+			if (GetCreature3D()->IsDestinationValid(&validPos) && pos.GetRange(validPos) < 30.0f)
 				pos = validPos;
 			else
 				return CREATURE_SUB_STATE_RESULT_FAILURE;
@@ -2234,7 +2233,7 @@ int Creature::SubStatePerformHealHimself()
 
 int Creature::SubStateInitialiseInspectCreature()
 {
-	float seconds = (GAME_FLOAT_RAND(3347, CREATURE_INSPECT_RANDOM_SECONDS)) + CREATURE_INSPECT_MIN_SECONDS;
+	float seconds = GAME_FLOAT_RAND(3347, CREATURE_INSPECT_RANDOM_SECONDS) + CREATURE_INSPECT_MIN_SECONDS;
 	TurnsUntilNextStateChange = (int16_t)GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(seconds);
 	return CREATURE_SUB_STATE_RESULT_FINISHED;
 }
@@ -2431,7 +2430,7 @@ int Creature::SubStatePerformFollowInterestingObject()
 	        CREATURE_FOLLOW_INTERESTING_OBJECT_MAX_SECONDS)
 	{
 		TurnsUntilNextStateChange = (int16_t)GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(
-			(GAME_FLOAT_RAND(3615, CREATURE_FOLLOW_INTERESTING_OBJECT_RANDOM_SECONDS)) +
+			GAME_FLOAT_RAND(3615, CREATURE_FOLLOW_INTERESTING_OBJECT_RANDOM_SECONDS) +
 			CREATURE_FOLLOW_INTERESTING_OBJECT_MIN_SECONDS);
 		return CREATURE_SUB_STATE_RESULT_FINISHED;
 	}
@@ -2469,8 +2468,8 @@ int Creature::SubStateFinishFollowInterestingObject()
 
 int Creature::SubStatePerformLookAtFlyingObject()
 {
-	float    seconds = (GAME_FLOAT_RAND(3666, CREATURE_LOOK_AT_FLYING_OBJECT_MIN_SECONDS)) +
-	                   CREATURE_LOOK_AT_FLYING_OBJECT_MIN_SECONDS;
+	float seconds =
+		GAME_FLOAT_RAND(3666, CREATURE_LOOK_AT_FLYING_OBJECT_MIN_SECONDS) + CREATURE_LOOK_AT_FLYING_OBJECT_MIN_SECONDS;
 	Object*  object = dynamic_cast<Object*>(mind->agenda.SubActionAgenda.GetObjectArgument()->Pointer);
 	bool32_t inAir = object->IsActuallyInTheAir();
 	if ((object->Flags & GAME_THING_WITH_POS_FLAG_IN_PHYSICS) && inAir)
@@ -2503,7 +2502,7 @@ int Creature::SubStatePerformFollowHand()
 		{
 			if (GUtils::ConvertWholeDistanceToMeters(GUtils::GetDistance(Pos, handCoords)) < distance)
 				return CREATURE_SUB_STATE_RESULT_FINISHED;
-			if (handCoords.x == 0 && handCoords.z == 0 && handCoords.altitude == 0.0f)
+			if (handCoords.WholeX() == 0 && handCoords.WholeZ() == 0 && handCoords.Altitude() == 0.0f)
 				return CREATURE_SUB_STATE_RESULT_FINISHED;
 			StartMovingToPoint(NULL, handPoint, distance, 0.0f);
 			return CREATURE_SUB_STATE_RESULT_CONTINUE;
@@ -2519,7 +2518,7 @@ int Creature::SubStatePerformAddToHome()
 {
 	GameThingWithPos* object = mind->agenda.SubActionAgenda.GetObjectArgument()->Pointer;
 	if (object != NULL)
-		HomeBuildingObjects.AddToEnd(object);
+		HomeBuildingObjects.AddToLast(object);
 	mind->ConsiderLearningAction(CREATURE_ACTION_LEARNING_TYPE_NORMAL, 0);
 	return CREATURE_SUB_STATE_RESULT_FINISHED;
 }
@@ -2751,10 +2750,10 @@ int Creature::SubStateInitiateTurnToFaceHand()
 	if (GetPlayer() == NULL)
 		return CREATURE_SUB_STATE_RESULT_FINISHED;
 	LHPoint direction;
-	float   x = (Pos.WholeX() * CellSize / MAP_COORDS_UNITS_PER_CELL);
+	float   x = (Pos.WholeX() * MetresPerMapCell / MAP_COORDS_UNITS_PER_CELL);
 	direction.x = GetNearestHandInterfaceStatus()->GetHandPos().x - x;
 	direction.y = 0.0f;
-	float z = (Pos.WholeZ() * CellSize / MAP_COORDS_UNITS_PER_CELL);
+	float z = (Pos.WholeZ() * MetresPerMapCell / MAP_COORDS_UNITS_PER_CELL);
 	direction.z = GetNearestHandInterfaceStatus()->GetHandPos().z - z;
 	if (range_2d(direction) < 0.1f)
 		return CREATURE_SUB_STATE_RESULT_FINISHED;
@@ -2769,10 +2768,10 @@ int Creature::SubStatePerformTurnToFaceHand()
 	if (!physical->Creature3d->IsPerformingBodyAction())
 	{
 		LHPoint direction;
-		float   x = (Pos.WholeX() * CellSize / MAP_COORDS_UNITS_PER_CELL);
+		float   x = (Pos.WholeX() * MetresPerMapCell / MAP_COORDS_UNITS_PER_CELL);
 		direction.x = GetNearestHandInterfaceStatus()->GetHandPos().x - x;
 		direction.y = 0.0f;
-		float z = (Pos.WholeZ() * CellSize / MAP_COORDS_UNITS_PER_CELL);
+		float z = (Pos.WholeZ() * MetresPerMapCell / MAP_COORDS_UNITS_PER_CELL);
 		direction.z = GetNearestHandInterfaceStatus()->GetHandPos().z - z;
 		if (range_2d(direction) < 0.1f)
 			return CREATURE_SUB_STATE_RESULT_FINISHED;
@@ -3455,7 +3454,7 @@ int Creature::SubStateInitiateGetAwayFromObject()
 			else
 			{
 				direction = Pos.GetLHPoint() - belief->GetPos().GetLHPoint();
-				direction.Normalise();
+				direction.Normalize();
 			}
 			direction *= safeDistance;
 			LHPoint   awayPos = Pos.GetLHPoint() + direction;

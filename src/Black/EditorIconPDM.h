@@ -13,16 +13,9 @@
 #include "EditorIcon.h"      /* For class EditorIconBool */
 #include "EditorIconPlace.h" /* For class EditorIconPlace */
 
-#define EDITOR_ICON_PDM_ITEM_INDENT 12
-
 class EditorIconPDM : public EditorIconBool
 {
 public:
-	// Static data
-
-	// BW1W120 00be92f8
-	static int ItemIndent;
-
 	EditorIconPlace               Place; /* 0x150 */
 	LHRegion                      PDMRegion;
 	uint32_t                      field_0x180;
@@ -36,7 +29,7 @@ public:
 
 	// Destructor
 
-	// BW1W120 005221b0 BW1M119 null
+	// BW1W120 005221d0 BW1M119 null
 	virtual ~EditorIconPDM();
 
 	// Override methods
@@ -60,12 +53,12 @@ public:
 	// BW1W120 inlined BW1M119 null
 	void AddShow(const char* text)
 	{
-		Items.AddToEnd(NEW(43) EditorIconShow(*GetRegion(), text, 2, NULL, NULL, NULL, NULL));
+		Items.AddToLast(NEW(43) EditorIconShow(*GetRegion(), text, 2, NULL, NULL, NULL, NULL));
 	}
 	// BW1W120 inlined BW1M119 null
 	void AddBool(const char* text, bool32_t& value, const char* false_text, unsigned long flags)
 	{
-		Items.AddToEnd(NEW(87) EditorIconBool(*GetRegion(), value, text, false_text, flags));
+		Items.AddToLast(NEW(87) EditorIconBool(*GetRegion(), value, text, false_text, flags));
 	}
 	// BW1W120 00522530 BW1M119 null
 	EditorIconPDM* AddPDM(char* text, int reserved, unsigned long flags);

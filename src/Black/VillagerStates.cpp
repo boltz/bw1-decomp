@@ -46,9 +46,6 @@ GBaseInfo* GVillagerStateTableInfo::GetBaseInfo(uint32_t& count)
 	return (GBaseInfo*)Infos;
 }
 
-// BW1W120 007695f0
-GVillagerStateTableInfo::~GVillagerStateTableInfo() {}
-
 // BW1W120 00769620 BW1M119 01098850
 bool32_t Villager::GotoStoragePitForDropOff()
 {
@@ -184,7 +181,7 @@ bool32_t Villager::ArrivesAtStoragePitForResource(RESOURCE_TYPE resourceType, un
 				LHPoint edgePos = pot->GetNearestEdgeOfObject(this);
 				storePos.SetX(edgePos.x);
 				storePos.SetZ(edgePos.z);
-				storePos.altitude = edgePos.y - LH3DIsland::GetAltitude(LH3DMapCoords(edgePos.x, edgePos.z));
+				storePos.SetAltitude(edgePos.y - LH3DIsland::GetAltitude(edgePos));
 				if (AreWeThere(storePos, 0.0f))
 				{
 					pot->RemoveResource(resourceType, amount, NULL, NULL);
@@ -711,7 +708,7 @@ bool32_t Villager::SetupInspectObject(Object* object)
 		MapCoords moveToPos;
 		moveToPos.SetX(edgePos.x);
 		moveToPos.SetZ(edgePos.z);
-		moveToPos.altitude = edgePos.y - LH3DIsland::GetAltitude(LH3DMapCoords(edgePos.x, edgePos.z));
+		moveToPos.SetAltitude(edgePos.y - LH3DIsland::GetAltitude(edgePos));
 		return SetupMoveToWithHug(moveToPos, VILLAGER_STATE_INSPECT_OBJECT);
 	}
 	return SetTopState(VILLAGER_STATE_INSPECT_OBJECT);
@@ -912,7 +909,7 @@ bool32_t Villager::PauseForASecond()
 {
 	if (IsReadyForNewAnimation(1))
 	{
-		SetTopStateToFinal();
+		PopFromAgenda();
 	}
 	return true;
 }

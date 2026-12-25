@@ -36,7 +36,7 @@
 #include "LH3DZSorter.h"               /* For LH3DZSorter */
 #include "SnowCover.h"                 /* For SnowCover */
 #include "TShadowInfo.h"               /* For TShadowInfo */
-#include "Blob.h"                      /* For caca_color_hair, caca_specular_hair */
+#include "LH3DHair.h"                  /* For caca_color_hair, caca_specular_hair */
 #include "LH3DDivers.h"                /* For g_left, g_right, TRANS_TO_ADD */
 
 // The altitude above which the snow starts to cover an object.
@@ -2383,7 +2383,7 @@ void LH3DAnimatedObject::Draw()
 		}
 		else if (IsHumanShadowed() && matrix._42 > LH3D_OBJECT_FEET_SHADOW_MIN_ALTITUDE)
 		{
-			ExtraBone* bone = (ExtraBone*)GetMesh()->GetEBoneData();
+			ExtraBone* bone = (ExtraBone*)GetMesh()->GetExtraBoneData();
 			if (bone != NULL)
 			{
 				LHPoint normal;
@@ -4329,7 +4329,7 @@ void LH3DAnimatedObject::DrawFroz(float froz_amount, unsigned long froz_color, L
 		}
 		else if (IsHumanShadowed() && matrix._42 > LH3D_OBJECT_FEET_SHADOW_MIN_ALTITUDE)
 		{
-			ExtraBone* bone = (ExtraBone*)GetMesh()->GetEBoneData();
+			ExtraBone* bone = (ExtraBone*)GetMesh()->GetExtraBoneData();
 			if (bone != NULL)
 			{
 				LHPoint normal;

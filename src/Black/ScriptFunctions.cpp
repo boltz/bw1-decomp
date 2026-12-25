@@ -13,7 +13,7 @@
 #include <Lionhead/LH3DLib/development/LH3DTech.h>   /* For IsObjectOnScreen, IsPointOnScreen */
 #include <Lionhead/LH3DLib/development/LHMatrix.h>   /* For struct LHMatrix */
 #include <Lionhead/LH3DLib/development/LHPoint.h>    /* For struct LHPoint */
-#include <Lionhead/LHLib/ver5.0/LHSystem.h>          /* For LHSys::TheSystem */
+#include <Lionhead/LHLib/ver5.0/LHSystem.h>          /* For LHSys */
 #include <Lionhead/LHLog/ver4.0/LHSPrintf.h>         /* For UNICODE_sprintf */
 
 #include "Abode.h"
@@ -860,7 +860,7 @@ void GScript::SetPosition()
 			MapCoords coords(pos);
 			if (!thing->IsScriptMarker())
 			{
-				coords.altitude = 0.0f;
+				coords.SetAltitude(0.0f);
 			}
 			if (object != NULL)
 			{
@@ -1716,9 +1716,9 @@ void GScript::SetVelocityHeadingSpeed()
 #ifdef VERSION_BW1WCI
 		if (randomSpin)
 		{
-			spin.x = ((GAME_FLOAT_RAND(1795, SCRIPT_SPIN_RANGE)) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
-			spin.y = ((GAME_FLOAT_RAND(1796, SCRIPT_SPIN_RANGE)) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
-			spin.z = ((GAME_FLOAT_RAND(1797, SCRIPT_SPIN_RANGE)) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
+			spin.x = (GAME_FLOAT_RAND(1795, SCRIPT_SPIN_RANGE) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
+			spin.y = (GAME_FLOAT_RAND(1796, SCRIPT_SPIN_RANGE) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
+			spin.z = (GAME_FLOAT_RAND(1797, SCRIPT_SPIN_RANGE) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
 		}
 		else
 		{
@@ -1727,9 +1727,9 @@ void GScript::SetVelocityHeadingSpeed()
 			spin.z = spinZ;
 		}
 #else
-		spin.x = ((GAME_FLOAT_RAND(1535, SCRIPT_SPIN_RANGE)) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
-		spin.y = ((GAME_FLOAT_RAND(1536, SCRIPT_SPIN_RANGE)) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
-		spin.z = ((GAME_FLOAT_RAND(1537, SCRIPT_SPIN_RANGE)) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
+		spin.x = (GAME_FLOAT_RAND(1535, SCRIPT_SPIN_RANGE) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
+		spin.y = (GAME_FLOAT_RAND(1536, SCRIPT_SPIN_RANGE) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
+		spin.z = (GAME_FLOAT_RAND(1537, SCRIPT_SPIN_RANGE) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
 #endif
 		object->InitialisePhysics(velocity, spin, NULL, true, NULL);
 		return;
@@ -1888,7 +1888,7 @@ void GScript::GetTargetRelativePos()
 	origin.x = dll->COORD_POP();
 	LHPoint direction;
 	direction = target - origin;
-	direction.Normalise();
+	direction.Normalize();
 	LHMatrix rotation;
 	rotation.SetRotationY(angle * DEGREES_TO_RADIANS);
 	rotation.TransformPoint(direction);
@@ -2144,9 +2144,9 @@ void GScript::SetIdTarget()
 	GLandscape::ConvertMapCoordToLandscapePoint(thing->Pos, pos);
 	velocity = (target - pos - gravity * (0.5f * time * time)) * (1.0f / time);
 	LHPoint spin;
-	spin.x = ((GAME_FLOAT_RAND(FILELINE(2049, 2316), SCRIPT_SPIN_RANGE)) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
-	spin.y = ((GAME_FLOAT_RAND(FILELINE(2050, 2317), SCRIPT_SPIN_RANGE)) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
-	float spinZ = ((GAME_FLOAT_RAND(FILELINE(2051, 2318), SCRIPT_SPIN_RANGE)) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
+	spin.x = (GAME_FLOAT_RAND(FILELINE(2049, 2316), SCRIPT_SPIN_RANGE) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
+	spin.y = (GAME_FLOAT_RAND(FILELINE(2050, 2317), SCRIPT_SPIN_RANGE) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
+	float   spinZ = (GAME_FLOAT_RAND(FILELINE(2051, 2318), SCRIPT_SPIN_RANGE) - SCRIPT_SPIN_OFFSET) / SCRIPT_SPIN_SCALE;
 	uint8_t flags = object->Flags;
 	spin.z = spinZ;
 	if (flags & GAME_THING_WITH_POS_FLAG_IN_PHYSICS)
@@ -2474,12 +2474,12 @@ void GScript::DevFunction()
 
 void GScript::HasMouseWheel()
 {
-	g_scriptDLL->PUSH((void*)LHSys::GetMouse().GetMouseWheelPresent(), VMType_BOOLEAN);
+	g_scriptDLL->PUSH((void*)LHSystem::GetMouse().GetMouseWheelPresent(), VMType_BOOLEAN);
 }
 
 void GScript::GetNumberMouseButtons()
 {
-	g_scriptDLL->FLOAT_PUSH((float)LHSys::GetMouse().GetNumberOfButtons());
+	g_scriptDLL->FLOAT_PUSH((float)LHSystem::GetMouse().GetNumberOfButtons());
 }
 
 void GScript::GetFootballPitch()
@@ -3934,7 +3934,7 @@ void GScript::GetTempleEntrancePosition()
 		{
 			heart->Game3dObject->GetExtraPos(CITADEL_HEART_ENTRANCE_EXTRA_POS, &door);
 			door -= point;
-			door.Normalise();
+			door.Normalize();
 			door *= radius;
 			point += door;
 			point.y += height;

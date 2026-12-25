@@ -15,7 +15,7 @@
 #include <Lionhead/LHFile/ver3.0/LHOSFile.h>       /* For LHFileLength, LHLoadData */
 #include <Lionhead/LHFile/ver3.0/LHReleasedFile.h> /* For class LHReleasedFile */
 #include <Lionhead/LHLib/ver5.0/LHScreen.h>        /* For LHSetFPUExceptions */
-#include <Lionhead/LHLib/ver5.0/LHSystem.h>        /* For struct LHSys */
+#include <Lionhead/LHLib/ver5.0/LHSystem.h>        /* For LHSys */
 #include <Lionhead/LHLib/ver5.0/LHTimer.h>         /* For struct LHTimer */
 
 #define LH3D_RAW_TEXTURE_SIZE             256
@@ -76,6 +76,13 @@
 #define LH3D_PIXEL_555_TO_565(pixel)       ((((pixel) & 0xffe0) << 1) | ((pixel) & 0x1f))
 #define LH3D_PIXEL_4444_ALPHA_LEVEL(pixel) ((pixel) >> 12)
 #define LH3D_PIXEL_4444_MASK(pixel)        (((pixel) >> 8) & 0xf0)
+
+enum LH3D_TEXTURE_PACK_TYPE
+{
+	LH3D_TEXTURE_PACK_TYPE_RAW = 0x0,
+	LH3D_TEXTURE_PACK_TYPE_CT = 0x1,
+	LH3D_TEXTURE_PACK_TYPE_CT_ALPHA = 0x2,
+};
 
 #ifndef VERSION_BW1W100
 struct TexturePackEntry
@@ -225,9 +232,8 @@ void LH3DTexture::SetPackedTexture()
 	LHSegment segment;
 	if (g_cached_tex_file.GetSegment(LH3D_TEXTURE_INFO_SEGMENT, &segment, true) != LH_FILE_RESULT_NOT_FOUND)
 	{
-		TextureFormat format;
-		format.Type = LH3D_TEXTURE_FORMAT_555;
-		long* data = (long*)segment.Data;
+		TextureFormat format(LH3D_TEXTURE_FORMAT_555);
+		long*         data = (long*)segment.Data;
 		g_count_pack = *data;
 		long* entry = data + 1;
 		g_pack = (LH3DTexture**)LH3DMem::AllocClear(g_count_pack * sizeof(LH3DTexture*));
@@ -298,8 +304,7 @@ bool32_t LH3DTexture::Close()
 LH3DTexture* LH3DTexture::Create(void* source, unsigned long flags, unsigned long id, TextureFormat* format)
 {
 	TextureFormat defaultFormat;
-	defaultFormat.Type = LH3D_TEXTURE_FORMAT_4444;
-	LH3DTexture* texture = (LH3DTexture*)LH3DMem::AllocClear(sizeof(LH3DTexture));
+	LH3DTexture*  texture = (LH3DTexture*)LH3DMem::AllocClear(sizeof(LH3DTexture));
 	if (format == NULL)
 	{
 		format = &defaultFormat;
@@ -339,7 +344,7 @@ LH3DTexture* LH3DTexture::Create(void* source, unsigned long flags, unsigned lon
 			}
 			else
 			{
-				texture->GetSRamTex()->CopyInto((uint16_t*)source, LH3D_RAW_TEXTURE_SIZE, LH3D_RAW_TEXTURE_SIZE);
+				texture->GetSRamTex()->Copy((uint16_t*)source, LH3D_RAW_TEXTURE_SIZE, LH3D_RAW_TEXTURE_SIZE);
 			}
 		}
 		else
@@ -511,7 +516,7 @@ void LH3DTexture::Activate(int stage)
 		if (VRAMTex == NULL || ReloadPending)
 		{
 			loaded = true;
-			SRAMTex->Copy(load_surface);
+			SRAMTex->CopyInVRAM(load_surface);
 		}
 		break;
 	case LH3D_TEXTURE_TYPE_NAMED:
@@ -525,8 +530,8 @@ void LH3DTexture::Activate(int stage)
 			bool32_t processed;
 			if (desc.lpSurface != NULL)
 			{
-				processed =
-					ProcessFunc((uint16_t*)desc.lpSurface, desc.lPitch / LH3D_TEXTURE_PIXEL_BYTES, (void*)GetId());
+				void* data = (void*)id;
+				processed = ProcessFunc((uint16_t*)desc.lpSurface, desc.lPitch / LH3D_TEXTURE_PIXEL_BYTES, data);
 			}
 			else
 			{
@@ -617,7 +622,7 @@ void LH3DTexture::Activate(int stage)
 		}
 		else
 		{
-			SRAMTex->Copy(load_surface);
+			SRAMTex->CopyInVRAM(load_surface);
 		}
 		break;
 	case LH3D_TEXTURE_TYPE_CT_FILE:
@@ -1055,7 +1060,7 @@ bool32_t LH3DTexture::Lock(LH3DSurfDesc* desc)
 		surface.dwHeight = format.GetHeight();
 		surface.ddsCaps.dwCaps = LH3D_TEXTURE_SYSTEM_CAPS;
 		surface.ddpfPixelFormat = LH3DVRAMTex::g_pixel_format[LH3D_TEXTURE_PIXEL_FORMAT_4444].Format;
-		LHSys::TheSystem.screen.PDirectDraw->CreateSurface(&surface, &Surface, NULL);
+		LHSys.screen.PDirectDraw->CreateSurface(&surface, &Surface, NULL);
 		Surface->Blt(NULL, CT->Surface, NULL, DDBLT_WAIT, NULL);
 		memset(&surface, 0, sizeof(surface));
 		surface.dwSize = sizeof(surface);
@@ -1084,7 +1089,7 @@ bool32_t LH3DTexture::Lock(LH3DSurfDesc* desc)
 		surface.dwHeight = format.GetHeight();
 		surface.ddsCaps.dwCaps = LH3D_TEXTURE_SYSTEM_CAPS;
 		surface.ddpfPixelFormat = LH3DVRAMTex::g_pixel_format[LH3D_TEXTURE_PIXEL_FORMAT_4444].Format;
-		LHSys::TheSystem.screen.PDirectDraw->CreateSurface(&surface, &Surface, NULL);
+		LHSys.screen.PDirectDraw->CreateSurface(&surface, &Surface, NULL);
 		memset(&surface, 0, sizeof(surface));
 		surface.dwSize = sizeof(surface);
 		GLock(Surface, NULL, &surface, LH3D_TEXTURE_SURFACE_LOCK, NULL);
@@ -1102,7 +1107,7 @@ bool32_t LH3DTexture::Lock(LH3DSurfDesc* desc)
 		surface.dwHeight = format.GetHeight();
 		surface.ddsCaps.dwCaps = LH3D_TEXTURE_SYSTEM_CAPS;
 		surface.ddpfPixelFormat = LH3DVRAMTex::g_pixel_format[LH3D_TEXTURE_PIXEL_FORMAT_4444].Format;
-		LHSys::TheSystem.screen.PDirectDraw->CreateSurface(&surface, &Surface, NULL);
+		LHSys.screen.PDirectDraw->CreateSurface(&surface, &Surface, NULL);
 		Surface->Blt(NULL, CT->Surface, NULL, DDBLT_WAIT, NULL);
 		memset(&surface, 0, sizeof(surface));
 		surface.dwSize = sizeof(surface);
@@ -1396,25 +1401,25 @@ void LH3DTexture::CreateBufferSurcfaces()
 	desc.ddsCaps.dwCaps = LH3D_TEXTURE_BUFFER_CAPS;
 	desc.dwMipMapCount = 1;
 	desc.ddpfPixelFormat = LH3DVRAMTex::g_pixel_format[LH3D_TEXTURE_PIXEL_FORMAT_4444].Format;
-	LHSys::TheSystem.screen.PDirectDraw->CreateSurface(&desc, &g_surface_for_load_4444, NULL);
+	LHSys.screen.PDirectDraw->CreateSurface(&desc, &g_surface_for_load_4444, NULL);
 	if (g_surface_for_load_4444 == NULL)
 	{
 		desc.ddsCaps.dwCaps = LH3D_TEXTURE_BUFFER_SYSTEM_CAPS;
-		LHSys::TheSystem.screen.PDirectDraw->CreateSurface(&desc, &g_surface_for_load_4444, NULL);
+		LHSys.screen.PDirectDraw->CreateSurface(&desc, &g_surface_for_load_4444, NULL);
 	}
 	desc.ddpfPixelFormat = LH3DVRAMTex::g_pixel_format[LH3D_TEXTURE_PIXEL_FORMAT_555].Format;
-	LHSys::TheSystem.screen.PDirectDraw->CreateSurface(&desc, &g_surface_for_load_555, NULL);
+	LHSys.screen.PDirectDraw->CreateSurface(&desc, &g_surface_for_load_555, NULL);
 	if (g_b_use_low_res)
 	{
 		desc.ddpfPixelFormat = LH3DVRAMTex::g_pixel_format[LH3D_TEXTURE_PIXEL_FORMAT_4444].Format;
 		desc.dwWidth = size;
 		desc.dwHeight = size;
-		LHSys::TheSystem.screen.PDirectDraw->CreateSurface(&desc, &g_surface_for_load_ALWAYS_256x256_4444, NULL);
+		LHSys.screen.PDirectDraw->CreateSurface(&desc, &g_surface_for_load_ALWAYS_256x256_4444, NULL);
 	}
 	desc.dwWidth = LH3D_TEXTURE_SMALL_SIZE;
 	desc.dwHeight = LH3D_TEXTURE_SMALL_SIZE;
 	desc.ddpfPixelFormat = LH3DVRAMTex::g_pixel_format[LH3D_TEXTURE_PIXEL_FORMAT_4444].Format;
-	LHSys::TheSystem.screen.PDirectDraw->CreateSurface(&desc, &g_surface_for_load_32x324444, NULL);
+	LHSys.screen.PDirectDraw->CreateSurface(&desc, &g_surface_for_load_32x324444, NULL);
 }
 
 void LH3DTexture::ReleaseBufferSurfaces()

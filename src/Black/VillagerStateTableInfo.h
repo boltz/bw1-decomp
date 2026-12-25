@@ -39,15 +39,15 @@ public:
 	int                         AvailableState;
 	uint32_t                    field_0xbc;
 	bool32_t                    CanBeCalledToDinner;
-	uint32_t                    field_0xc4;
+	uint32_t                    CalledToMakeDinner;
 	bool32_t                    isReactiveState;
 	uint32_t                    field_0xcc;
 	bool32_t                    IsHomeState;
 	bool32_t                    CanPauseForASecond;
 	float                       FoodInterestMultiplier;
 	float                       WoodInterestMultiplier;
-	uint32_t                    field_0xe0;
-	uint32_t                    field_0xe4;
+	bool32_t                    CanFindFoodWhenHungry;
+	bool32_t                    CanFindFoodWhenStarving;
 	bool32_t                    IsWorshipState;
 	int                         CarriedObject;
 	CREATURE_ACTION_KNOWN_ABOUT ActionKnownAbout;
@@ -62,8 +62,6 @@ public:
 
 	// Override methods
 
-	// BW1W120 007695f0 BW1M119 015a3490
-	virtual ~GVillagerStateTableInfo();
 	// BW1W120 00769580 BW1M119 015a35b0
 	virtual GBaseInfo* GetBaseInfo(uint32_t& count);
 

@@ -182,7 +182,6 @@ public:
 #include "FireEffect.h"        /* For struct FireEffect */
 #include "FireFly.h"           /* For struct FireFly */
 #include "FishFarm.h"          /* For struct FishFarm */
-#include "Flock.h"             /* For struct Flock */
 #include "Footpath.h"          /* For struct GFootpath */
 #include "Forest.h"            /* For struct Forest */
 #include "Fragment.h"          /* For struct Fragment */
@@ -190,7 +189,6 @@ public:
 #include "GameThingWithPos.h"  /* For struct GameThingWithPos */
 #include "Influence.h"         /* For struct InfluenceRing */
 #include "Living.h"            /* For struct Living */
-#include "MagicFireBall.h"     /* For struct MagicFireBall */
 #include "MapShield.h"         /* For struct MapShield */
 #include "Mist.h"              /* For struct Mist */
 #include "MultiMapFixed.h"     /* For struct MultiMapFixed */

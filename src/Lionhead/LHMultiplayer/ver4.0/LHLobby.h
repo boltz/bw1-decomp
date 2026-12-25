@@ -149,9 +149,9 @@ public:
 	// BW1W120 10068b64 BW1M119 013566dc (LHCombined Release)
 	static bool32_t RunMessageServerOnThisHost;
 	// BW1W120 10068b68 BW1M119 013566e0 (LHCombined Release)
-	static char GameFile[_MAX_PATH];
+	static char GameFile[_MAX_PATH + 1];
 	// BW1W120 10068c70 BW1M119 01356ae4 (LHCombined Release)
-	static char UserFile[_MAX_PATH];
+	static char UserFile[_MAX_PATH + 1];
 	// BW1W120 10068d98 BW1M119 01356ee8 (LHCombined Release)
 	static char ConnectedLobbyName[LH_MAX_LOBBY_NAME_LENGTH + 1];
 
@@ -226,7 +226,7 @@ public:
 		*name = LastJoinChannelPlayerName;
 		*event = LastJoinEvent;
 	}
-	// BW1W120 10002db0 BW1M119 inlined
+	// BW1W120 10002db0 BW1M119 0118a290
 	LH_USER_ID GetLastJoinUserID() { return LastJoinUserID; }
 #ifdef _LH_MULTIPLAYER_LIB_
 	// BW1W120 10002dc0 BW1M119 inlined
@@ -236,7 +236,7 @@ public:
 	bool32_t IsGlobalLobbyConnection() { return GetConnectedUserID().IsGlobal(); }
 	// BW1W120 10002df0 BW1M119 inlined
 	unsigned long GetNumberOfChannels() { return Channels.count; }
-	// BW1W120 10002e00 BW1M119 inlined
+	// BW1W120 10002e00 BW1M119 01116810
 	static LHLobby* GetInternalLobbyServerConnection() { return InternalLobbyServerConnection; }
 
 private:

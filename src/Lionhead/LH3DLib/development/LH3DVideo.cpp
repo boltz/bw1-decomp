@@ -4,30 +4,14 @@
 
 #include <Lionhead/LHLib/ver5.0/LHSystem.h> /* For LHSys */
 
-LHColor video_colour;
-
 long LH3DVideo::screen_height;
 long LH3DVideo::screen_width;
 long tri_fill_16;
 long tri_fill_32;
 long (*LH3DVideo::RGB16)(long r, long g, long b);
 
-LH3DVideo::Col black;
-LH3DVideo::Col red;
-LH3DVideo::Col green;
-LH3DVideo::Col yellow;
-LH3DVideo::Col blue;
-LH3DVideo::Col magenta;
-LH3DVideo::Col cyan;
-LH3DVideo::Col white;
-LH3DVideo::Col grey;
-LH3DVideo::Col lred;
-LH3DVideo::Col lgreen;
-LH3DVideo::Col lyellow;
-LH3DVideo::Col lblue;
-LH3DVideo::Col lmagenta;
-LH3DVideo::Col lcyan;
-LH3DVideo::Col orange;
+LH3DVideo::Col black, red, green, yellow, blue, magenta, cyan, white, grey, lred, lgreen, lyellow, lblue, lmagenta,
+	lcyan, orange;
 
 uint16_t* LH3DVideo::nextline;
 
@@ -111,8 +95,8 @@ long LH3DVideo::RGB1555(long r, long g, long b)
 
 void LH3DVideo::SetupVideo(long red_shift, long green_shift, long blue_shift)
 {
-	screen_width = LHSys::TheSystem.screen.Width();
-	screen_height = LHSys::TheSystem.screen.Height();
+	screen_width = LHSys.screen.Width();
+	screen_height = LHSys.screen.Height();
 	SetUpColours();
 	if (red_shift == 10 && green_shift == 5 && blue_shift == 0)
 	{
@@ -126,7 +110,7 @@ void LH3DVideo::SetupVideo(long red_shift, long green_shift, long blue_shift)
 
 void LH3DVideo::Dot(long x, long y, long colour)
 {
-	((uint16_t*)LHSys::TheSystem.screen.backAddress)[y * LHSys::TheSystem.screen.backPixelPitch + x] = colour;
+	((uint16_t*)LHSys.screen.backAddress)[y * LHSys.screen.backPixelPitch + x] = colour;
 }
 
 void LH3DVideo::RectFill(long x1, long y1, long x2, long y2, long colour)
@@ -170,12 +154,12 @@ void LH3DVideo::Horizln(long x1, long x2)
 
 void LH3DVideo::Setvert(long y)
 {
-	nextline = (uint16_t*)LHSys::TheSystem.screen.backAddress + y * LHSys::TheSystem.screen.backPixelPitch;
+	nextline = (uint16_t*)LHSys.screen.backAddress + y * LHSys.screen.backPixelPitch;
 }
 
 void LH3DVideo::Dropline()
 {
-	nextline += LHSys::TheSystem.screen.backPixelPitch;
+	nextline += LHSys.screen.backPixelPitch;
 }
 
 void LH3DVideo::Setfillcol(long colour)

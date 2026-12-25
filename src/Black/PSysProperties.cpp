@@ -21,6 +21,27 @@
 #include <LHALL/Released/Headers/LHReleasedOSFile.h> /* For class LHReleasedOSFile */
 #include <chlasm/ScriptEnums.h>
 
+#if defined(VERSION_BW1W100)
+enum PSYS_PROPERTIES_PADDING
+{
+	PSYS_PROPERTIES_PADDING_0,
+	PSYS_PROPERTIES_PADDING_1,
+	PSYS_PROPERTIES_PADDING_2,
+};
+#elif !defined(VERSION_BW1W130)
+enum PSYS_PROPERTIES_PADDING
+{
+	PSYS_PROPERTIES_PADDING_0,
+	PSYS_PROPERTIES_PADDING_1,
+	PSYS_PROPERTIES_PADDING_2,
+	PSYS_PROPERTIES_PADDING_3,
+	PSYS_PROPERTIES_PADDING_4,
+	PSYS_PROPERTIES_PADDING_5,
+	PSYS_PROPERTIES_PADDING_6,
+	PSYS_PROPERTIES_PADDING_7,
+};
+#endif
+
 void PSysFileData::DefineProperties(PropertyList* list)
 {
 	list->AddBoolArrayProperty("InitiallyCreated", this, &PSysFileData::GetMaxGroups, &PSysFileData::SetMaxGroups,
@@ -1450,10 +1471,10 @@ void ParticleVolBlendMeshCreator::DefineProperties(PropertyList* list)
 	ParticleCreator::DefineProperties(list);
 	list->AddFileNameProperty("MeshFileName1", &MeshFileName1, "l3d");
 	list->AddFileNameProperty("MeshFileName2", &MeshFileName2, "l3d");
-	list->AddBoolProperty("MeshChangeMaterialProps", &MeshChangeMaterialProps);
-	list->AddBoolProperty("UseAdditiveAlpha", &UseAdditiveAlpha);
-	list->AddBoolProperty("MaterialUpdateZBuffer", &MaterialUpdateZBuffer);
-	list->AddBoolProperty("MaterialSetDoubleSided", &MaterialSetDoubleSided);
+	list->AddBoolProperty("MeshChangeMaterialProps", &MaterialProps.ApplyToMesh);
+	list->AddBoolProperty("UseAdditiveAlpha", &MaterialProps.Additive);
+	list->AddBoolProperty("MaterialUpdateZBuffer", &MaterialProps.AlphaBlend);
+	list->AddBoolProperty("MaterialSetDoubleSided", &MaterialProps.cull);
 	list->AddIntegerProperty("NumFrames", &NumFrames, 1, 64);
 	list->AddFloatProperty("FrameRate", &FrameRate, 0.0f, 50.0f);
 	list->AddBoolProperty("PlayAnim", &PlayAnim);
@@ -1473,10 +1494,10 @@ void ParticleBaseMeshCreator::DefineProperties(PropertyList* list)
 void ParticleMeshCreator::DefineProperties(PropertyList* list)
 {
 	ParticleBaseMeshCreator::DefineProperties(list);
-	list->AddBoolProperty("MeshChangeMaterialProps", &MeshChangeMaterialProps);
-	list->AddBoolProperty("UseAdditiveAlpha", &UseAdditiveAlpha);
-	list->AddBoolProperty("MaterialUpdateZBuffer", &MaterialUpdateZBuffer);
-	list->AddBoolProperty("MaterialSetDoubleSided", &MaterialSetDoubleSided);
+	list->AddBoolProperty("MeshChangeMaterialProps", &MaterialProps.ApplyToMesh);
+	list->AddBoolProperty("UseAdditiveAlpha", &MaterialProps.Additive);
+	list->AddBoolProperty("MaterialUpdateZBuffer", &MaterialProps.AlphaBlend);
+	list->AddBoolProperty("MaterialSetDoubleSided", &MaterialProps.cull);
 	list->AddBoolProperty("UseGlobalAlpha", &UseGlobalAlpha);
 	list->AddBoolProperty("DrawWithLandscapeColor", &DrawWithLandscapeColor);
 	list->AddBoolProperty("NeverClip", &NeverClip);
@@ -1488,10 +1509,10 @@ void ParticleMeshCreator::DefineProperties(PropertyList* list)
 void ParticleMeshCreatorAnimTextured::DefineProperties(PropertyList* list)
 {
 	ParticleBaseMeshCreator::DefineProperties(list);
-	list->AddBoolProperty("MeshChangeMaterialProps", &MeshChangeMaterialProps);
-	list->AddBoolProperty("UseAdditiveAlpha", &UseAdditiveAlpha);
-	list->AddBoolProperty("MaterialUpdateZBuffer", &MaterialUpdateZBuffer);
-	list->AddBoolProperty("MaterialSetDoubleSided", &MaterialSetDoubleSided);
+	list->AddBoolProperty("MeshChangeMaterialProps", &MaterialProps.ApplyToMesh);
+	list->AddBoolProperty("UseAdditiveAlpha", &MaterialProps.Additive);
+	list->AddBoolProperty("MaterialUpdateZBuffer", &MaterialProps.AlphaBlend);
+	list->AddBoolProperty("MaterialSetDoubleSided", &MaterialProps.cull);
 	list->AddBoolProperty("UseGlobalAlpha", &UseGlobalAlpha);
 	list->AddBoolProperty("NeverClip", &NeverClip);
 	list->AddBoolProperty("UseDynamicLighting", &UseDynamicLighting);
@@ -1515,9 +1536,9 @@ void ParticleGJMeshCreator::DefineProperties(PropertyList* list)
 {
 	ParticleCreator::DefineProperties(list);
 	list->AddFileNameProperty("MeshFileName", &MeshFileName, "l3d");
-	list->AddBoolProperty("UseAdditiveAlpha", &UseAdditiveAlpha);
-	list->AddBoolProperty("MaterialUpdateZBuffer", &MaterialUpdateZBuffer);
-	list->AddBoolProperty("MaterialSetDoubleSided", &MaterialSetDoubleSided);
+	list->AddBoolProperty("UseAdditiveAlpha", &MaterialProps.Additive);
+	list->AddBoolProperty("MaterialUpdateZBuffer", &MaterialProps.AlphaBlend);
+	list->AddBoolProperty("MaterialSetDoubleSided", &MaterialProps.cull);
 }
 
 void ParticleMistCreator::DefineProperties(PropertyList* list)
@@ -1545,9 +1566,9 @@ void ParticleAnimCreator::DefineProperties(PropertyList* list)
 	list->AddFileNameProperty("MeshFileName2", &MeshFileName2, "l3d");
 	list->AddFileNameProperty("AnimFileName", &AnimFileName, "anm");
 	list->AddAnimEnumProperty("AnimEnum", &AnimEnum);
-	list->AddBoolProperty("UseAdditiveAlpha", &UseAdditiveAlpha);
-	list->AddBoolProperty("MaterialUpdateZBuffer", &MaterialUpdateZBuffer);
-	list->AddBoolProperty("MaterialSetDoubleSided", &MaterialSetDoubleSided);
+	list->AddBoolProperty("UseAdditiveAlpha", &MaterialProps.Additive);
+	list->AddBoolProperty("MaterialUpdateZBuffer", &MaterialProps.AlphaBlend);
+	list->AddBoolProperty("MaterialSetDoubleSided", &MaterialProps.cull);
 	list->AddBoolProperty("PlayAnim", &PlayAnim);
 	list->AddBoolProperty("RandomiseInitFrame", &RandomiseInitFrame);
 	list->AddBoolProperty("NeverClip", &NeverClip);
@@ -1579,9 +1600,9 @@ void ParticleSpriteCreator::DefineProperties(PropertyList* list)
 	list->AddBoolProperty("UseLandscapeColor", &UseLandscapeColor);
 	list->AddFloatProperty("FrameRate", &FrameRate, 0.0f, 50.0f);
 	list->AddBoolProperty("PlayAnim", &PlayAnim);
-	list->AddBoolProperty("UseAdditiveAlpha", &UseAdditiveAlpha);
-	list->AddBoolProperty("MaterialUpdateZBuffer", &MaterialUpdateZBuffer);
-	list->AddBoolProperty("MaterialSetDoubleSided", &MaterialSetDoubleSided);
+	list->AddBoolProperty("UseAdditiveAlpha", &MaterialProps.Additive);
+	list->AddBoolProperty("MaterialUpdateZBuffer", &MaterialProps.AlphaBlend);
+	list->AddBoolProperty("MaterialSetDoubleSided", &MaterialProps.cull);
 	list->AddIntegerProperty("NumFrames", &NumFrames, 1, 32);
 	list->AddIntegerProperty("InitFrame", &InitFrame, 1, 32);
 	list->AddIntegerProperty("FileOffset", &FileOffset, 1, 64);
@@ -1628,9 +1649,9 @@ void ParticleChainCreator::DefineProperties(PropertyList* list)
 	list->AddIntegerProperty("FrameOfHead", &FrameOfHead, 0, 32);
 	list->AddIntegerProperty("FrameOfTail", &FrameOfTail, 0, 32);
 	list->AddIntegerProperty("FileOffset", &FileOffset, 0, 32);
-	list->AddBoolProperty("UseAdditiveAlpha", &UseAdditiveAlpha);
-	list->AddBoolProperty("MaterialUpdateZBuffer", &MaterialUpdateZBuffer);
-	list->AddBoolProperty("MaterialSetDoubleSided", &MaterialSetDoubleSided);
+	list->AddBoolProperty("UseAdditiveAlpha", &MaterialProps.Additive);
+	list->AddBoolProperty("MaterialUpdateZBuffer", &MaterialProps.AlphaBlend);
+	list->AddBoolProperty("MaterialSetDoubleSided", &MaterialProps.cull);
 	list->AddBoolProperty("UseDynamicLighting", &UseDynamicLighting);
 	list->AddIntegerProperty("FrameHeight", &FrameHeight, 1, 256);
 	list->AddIntegerProperty("FrameWidth", &FrameWidth, 1, 256);

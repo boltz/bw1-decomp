@@ -34,9 +34,9 @@
 #include "HelpSystem.h"                                                  /* For class HelpSystem */
 #include "InterfaceStatus.h"                                             /* For class GInterfaceStatus */
 #include "LeashStatus.h"
-#include "LiquidParticle.h" /* For struct LiquidParticleGroup */
-#include "MagicInfo.h"      /* For class GMagicInfo */
-#include "Player.h"         /* For class GPlayer */
+#include <Lionhead/LH3DLib/development/LiquidParticle.h> /* For struct LiquidParticleGroup */
+#include "MagicInfo.h"                                   /* For class GMagicInfo */
+#include "Player.h"                                      /* For class GPlayer */
 #include "Packet.h"
 #include "PSysGesture.h"
 #include "PSysHandFX.h"
@@ -57,7 +57,7 @@ void SetTurnOffMouseMove(bool turn_off);
 
 inline void GInterfaceCollide::ClearPos()
 {
-	pos.SetToZero();
+	pos.Clear();
 	PosDistance = FLT_MAX;
 }
 
@@ -102,7 +102,7 @@ void __stdcall sparklecbstub(LiquidParticleGroup* group, unsigned long data)
 	sprite->FramesPerRow = INTERFACE_SPARKLE_FRAMES_PER_ROW;
 	sprite->SetOffset((uint8_t)iface->status->GetPlayer()->GetPlayerNumber());
 	sprite->SetMaterial(GlobalTextures2::GetPlayerSymbolMaterialMultiplicative());
-	sprite->pos = group->point;
+	sprite->pos = group->Position;
 	sprite->colour = LH3DColor(INTERFACE_SPARKLE_COLOUR);
 	sprite->SetSize(INTERFACE_SPARKLE_SIZE);
 	sprite->Draw();
@@ -184,22 +184,17 @@ void GInterface::SetToZero()
 	flags.ClickFlags = 0;
 	status->SetToZero(this);
 	SetHandState(HAND_STATE_NORMAL);
-	interface_collide.Clear();
+	HandRenderCollide.Clear();
 	ClearInterfaceCollide();
-	interface_collide.Clear();
+	HandRenderCollide.Clear();
 	flags.ClearDoubleClicked();
 	Limits.Clear();
 	memset(OtherCreatureSelected, 0, sizeof(OtherCreatureSelected));
 	LastRClickedObject.Clear();
-	LastRClickedPos.SetWholeX(0);
-	LastRClickedPos.SetWholeZ(0);
-	LastRClickedPos.SetAltitude(0.0f);
+	LastRClickedPos.Clear();
 	LastCollideObject = NULL;
 	MessageBuffers.Count = 0;
-	Collide.ClearPos();
-	Collide.ClearObject();
-	Collide.ClearBubble();
-	Collide.ClearLeash();
+	Collide.Clear();
 	ActionState = INTERFACE_ACTION_STATE_NORMAL;
 	InterfaceActionForceToNormal();
 	field_0x4c = 0;
@@ -224,8 +219,8 @@ void GInterface::Init(uint8_t player_number)
 	if (liquid_particle_group == NULL)
 	{
 		liquid_particle_group = NEW(196) LiquidParticleGroup;
-		liquid_particle_group->iface = this;
-		liquid_particle_group->sparkle_func = sparklecbstub;
+		liquid_particle_group->SparkleData = (unsigned long)this;
+		liquid_particle_group->SparkleCallback = sparklecbstub;
 	}
 }
 
@@ -302,7 +297,7 @@ void GInterface::PreDrawProcess()
 	}
 	else
 	{
-		object = Collide.object;
+		object = Collide.GetObjectA();
 		if (object == NULL || !object->IsVillager(NULL) || !((Villager*)object)->IsDisciple())
 		{
 			goto done;
@@ -371,7 +366,7 @@ void GInterface::Process()
 	InterfaceActionUpdateAllInterfaceStatus();
 	UpdateLocalLeashesFromInterfaceStatus();
 	ProcessMessageBuffer();
-	interface_collide.Validate();
+	HandRenderCollide.Validate();
 	SetTurnOffMouseMove(IsPlayBack(0) != false);
 }
 
@@ -407,7 +402,7 @@ Object* GInterface::GetInteractObject()
 	Object* object = Collide.GetObjectA();
 	if (object != NULL && (object->Flags & GAME_THING_WITH_POS_FLAG_INTERACTING) && object->ValidAsInterfaceTarget())
 	{
-		return Collide.object;
+		return Collide.GetObjectA();
 	}
 	return NULL;
 }
@@ -625,7 +620,7 @@ void GInterface::ProcessPowerUpSystem()
 		return;
 	}
 	Object* handObject = status->GetFirstObjectInCurrentHand();
-	Object* collideObject = Collide.object;
+	Object* collideObject = Collide.GetObjectA();
 	if (handObject != NULL && collideObject != NULL)
 	{
 		SpellSeed* handSeed = handObject->IsSpellSeed();
@@ -1117,10 +1112,10 @@ bool32_t GInterface::Save(GameOSFile& file)
 
 void GInterface::ResolveLoad()
 {
-	interface_collide.ClearPos();
-	interface_collide.ClearObject();
-	interface_collide.ClearBubble();
-	interface_collide.ClearLeash();
+	HandRenderCollide.ClearPos();
+	HandRenderCollide.ClearObject();
+	HandRenderCollide.ClearBubble();
+	HandRenderCollide.ClearLeash();
 	field_0x4c = 0;
 }
 
@@ -1171,8 +1166,8 @@ void GInterface::Validate()
 
 void GInterface::UpdateHandRenderCollide()
 {
-	interface_collide = Collide;
-	interface_collide.Validate();
+	HandRenderCollide = Collide;
+	HandRenderCollide.Validate();
 }
 
 bool32_t GInterface::IsLeaderInterface()

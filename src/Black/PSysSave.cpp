@@ -385,8 +385,8 @@ bool32_t UR_BeliefSprite::AtomData::Save(GameOSFile& file)
 {
 	if (BaseAtomModifierData::Save(file))
 	{
-		SaveIt(file, field_0x20);
-		SaveIt(file, field_0x2c);
+		SaveIt(file, Origin);
+		SaveIt(file, Alpha);
 		return true;
 	}
 	return false;
@@ -396,15 +396,15 @@ bool32_t UR_ManaPathNew::AtomData::Save(GameOSFile& file)
 {
 	if (BaseAtomModifierData::Save(file))
 	{
-		file.WriteIt(field_0x20);
-		file.WriteIt(field_0x2c);
-		file.WriteIt(field_0x38);
+		file.WriteIt(End);
+		file.WriteIt(Start);
+		file.WriteIt(Side);
 		file.WriteSafe(Path);
-		SaveIt(file, field_0x74);
-		SaveIt(file, field_0x78);
-		SaveIt(file, field_0x7c);
-		SaveIt(file, field_0x80);
-		SaveIt(file, PathIndex);
+		SaveIt(file, Distance);
+		SaveIt(file, NoiseAmplitude);
+		SaveIt(file, NoiseFrequency);
+		SaveIt(file, NoiseOffset);
+		SaveIt(file, PathFraction);
 		return true;
 	}
 	return false;
@@ -874,8 +874,8 @@ bool32_t SpellPointInf::Save(GameOSFile& file)
 	if (PSysBase::Save(file))
 	{
 		SaveIt(file, Colour);
-		SaveIt(file, To);
 		SaveIt(file, From);
+		SaveIt(file, To);
 		SaveIt(file, Speed);
 		return true;
 	}
@@ -902,17 +902,17 @@ bool32_t UR_Explosion::CollectionData::Save(GameOSFile& file)
 {
 	if (BaseCollectionModifierData::Save(file))
 	{
-		SaveIt(file, field_0x20);
-		SaveIt(file, field_0x21);
-		SaveIt(file, field_0x24);
-		SaveIt(file, field_0x30);
-		file.WriteSafe(field_0x34);
-		SaveIt(file, field_0x48);
-		SaveIt(file, field_0x4c);
-		SaveIt(file, field_0x50);
-		SaveIt(file, field_0x51);
-		SaveSafe(file, field_0x54);
-		SaveIt(file, field_0x52);
+		SaveIt(file, FirstUpdate);
+		SaveIt(file, ObjectsRemain);
+		SaveIt(file, Origin);
+		SaveIt(file, Radius);
+		file.WriteSafe(Objects);
+		SaveIt(file, NumObjectsExploded);
+		SaveIt(file, NumObjectsDeleted);
+		SaveIt(file, SmokeStarted);
+		SaveIt(file, BeamStarted);
+		SaveSafe(file, Beam);
+		SaveIt(file, Blocked);
 		return true;
 	}
 	return false;

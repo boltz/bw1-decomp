@@ -352,12 +352,9 @@ void FishFarm::CallVirtualFunctionsForCreation(const MapCoords& coords)
 		for (int i = 0; i < FISH_FARM_SHORE_DIRECTIONS; i++)
 		{
 			float angle = (i * TWO_PI) / FISH_FARM_SHORE_DIRECTIONS;
-			pos.x = cos(angle) * radius;
-			pos.y = 0.0f;
-			pos.z = sin(angle) * radius;
+			pos.Set(cos(angle) * radius, 0.0f, sin(angle) * radius);
 			pos += center;
-			LH3DMapCoords mapCoords(pos.x, pos.z);
-			if (LH3DIsland::GetAltitude(mapCoords) == 0.0f)
+			if (LH3DIsland::GetAltitude(pos) == 0.0f)
 			{
 				if (++waterCount[i] == FISH_FARM_SHORE_WATER_REPEATS)
 				{
@@ -467,14 +464,7 @@ uint32_t FishFarm::Process()
 	{
 		FoodAmount += 1.0f;
 	}
-	if (FoodAmount < 0.0f)
-	{
-		FoodAmount = 0.0f;
-	}
-	else if (FoodAmount > GetFoodValue(FOOD_TYPE_RESOURCE))
-	{
-		FoodAmount = GetFoodValue(FOOD_TYPE_RESOURCE);
-	}
+	CLAMP(FoodAmount, 0.0f, GetFoodValue(FOOD_TYPE_RESOURCE));
 	if (Rush != NULL)
 	{
 		Rush->Density = FoodAmount / GetFoodValue(FOOD_TYPE_RESOURCE);
@@ -552,7 +542,7 @@ bool32_t FishFarm::Load(GameOSFile& file)
 	if (MultiMapFixed::Load(file))
 	{
 		file.ReadSafe(villagers);
-		file.ReadPtr((GameThing**)&town);
+		file.ReadSafe(town);
 		file.ReadIt(field_0x90);
 		file.ReadIt(FoodAmount);
 		return true;

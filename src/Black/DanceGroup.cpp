@@ -5,12 +5,11 @@
 #include "DanceGroup.h"
 #include "GroupBehaviour.h"
 
-int DanceGroup::NextUntitledNumber = 1;
-
 #include "ColourConstants.h" /* For White */
 
-#include <math.h>  /* For atan, sqrt */
-#include <stdio.h> /* For sprintf */
+#include <math.h>   /* For atan, sqrt */
+#include <minmax.h> /* For max */
+#include <stdio.h>  /* For sprintf */
 
 #include <Lionhead/LH3DLib/development/LH3DMath.h> /* For LHSinTable, PI_F, HALF_PI_F, TWO_PI */
 
@@ -104,11 +103,7 @@ void DanceGroup::Process()
 			float angle = DancerAngle + Change.DancerRotation;
 			if (angle >= DANCE_DANCER_ANGLE_FULL_TURN)
 			{
-				angle = Change.DancerRotation - (DANCE_DANCER_ANGLE_FULL_TURN - DancerAngle);
-				if (angle <= 0.0f)
-				{
-					angle = 0.0f;
-				}
+				angle = max(Change.DancerRotation - (DANCE_DANCER_ANGLE_FULL_TURN - DancerAngle), 0.0f);
 			}
 			DancerAngle = angle;
 		}
@@ -275,12 +270,12 @@ void DanceGroup::ReassignChildGroupIndices()
 MapCoords DanceGroup::CalculateActualPos()
 {
 	MapCoords pos = behaviour->GetPos();
-	pos.x += GUtils::MetersToWholeX(Pos.x);
-	pos.z += GUtils::MetersToWholeZ(Pos.z);
+	pos.AddToWholeX(GUtils::MetersToWholeX(Pos.x));
+	pos.AddToWholeZ(GUtils::MetersToWholeZ(Pos.z));
 	for (DanceGroup* parent = Parent; parent != NULL; parent = parent->Parent)
 	{
-		pos.x += GUtils::MetersToWholeX(parent->Pos.x);
-		pos.z += GUtils::MetersToWholeZ(parent->Pos.z);
+		pos.AddToWholeX(GUtils::MetersToWholeX(parent->Pos.x));
+		pos.AddToWholeZ(GUtils::MetersToWholeZ(parent->Pos.z));
 	}
 	return pos;
 }

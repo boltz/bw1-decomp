@@ -11,14 +11,8 @@
 #include "LHPacket.h"
 #include "LHTransportInfo.h"
 
-static LHErrorCode* LHLogErrorCodes = LH_NET_Errors;
+static LHErrorCode* LHLogErrorCodes = LHNetErrors;
 static char*        LHLogLibraryName = "MultiplayerLib";
-
-enum
-{
-	LH_REMOTE_THREAD_WAIT_TIMEOUT = 2000,
-	LH_REMOTE_THREAD_STOP_TIMEOUT = 5000,
-};
 
 // BW1W120 10023870 BW1M119 01117cb0 (LHCombined Release)
 void LHTransportRemoteThread(void* context);
@@ -126,14 +120,14 @@ LH_RETURN LHTransport::OpenConnectionToTransport(LHTransport* transport, void (*
 
 bool32_t LHTransport::CheckForEvents()
 {
-	return IncomingEventQ->Count != 0;
+	return IncomingEventQ->GetCount() != 0;
 }
 
 bool32_t LHTransport::CheckForEvent(LH_NETEVENT_TYPE type)
 {
 	if (CheckForEvents())
 	{
-		for (LHDynamicQueueNode<LHNetEvent*>* node = IncomingEventQ->Head; node != NULL; node = node->Next)
+		for (LHDynamicQueueNode<LHNetEvent*>* node = IncomingEventQ->GetHead(); node != NULL; node = node->Next)
 		{
 			if (node->Payload->GetType() == type)
 				return true;
@@ -204,14 +198,14 @@ void LHTransport::AddToFrontOfIncomingEventQ(LHNetEvent* net_event)
 
 unsigned long LHTransport::GetIncomingEventQSize()
 {
-	return IncomingEventQ->Count;
+	return IncomingEventQ->GetCount();
 }
 
 LHNetEvent* LHTransport::Read(unsigned long timeout)
 {
 	if (!Opened)
 		return NULL;
-	if (IncomingEventQ->Count == 0)
+	if (IncomingEventQ->GetCount() == 0)
 		return NULL;
 
 	ClearLastIncomingEvent();
@@ -229,7 +223,7 @@ LHNetEvent* LHTransport::Peek(unsigned long timeout)
 {
 	if (!Opened)
 		return NULL;
-	if (IncomingEventQ->Count == 0)
+	if (IncomingEventQ->GetCount() == 0)
 		return NULL;
 	return PeekAtNextEvent();
 }
@@ -258,7 +252,7 @@ LHNetEvent* LHTransport::RawPeek(LH_NETEVENT_TYPE type, unsigned long timeout)
 LHNetEvent* LHTransport::GetFirstEventOfType(LH_NETEVENT_TYPE type)
 {
 	unsigned long position = 0;
-	for (LHDynamicQueueNode<LHNetEvent*>* node = IncomingEventQ->Head; node != NULL; node = node->Next)
+	for (LHDynamicQueueNode<LHNetEvent*>* node = IncomingEventQ->GetHead(); node != NULL; node = node->Next)
 	{
 		if (node->Payload->GetType() == type)
 			return IncomingEventQ->RemoveAtPosition(position);
@@ -269,7 +263,7 @@ LHNetEvent* LHTransport::GetFirstEventOfType(LH_NETEVENT_TYPE type)
 
 LHNetEvent* LHTransport::PeekAtFirstEventOfType(LH_NETEVENT_TYPE type)
 {
-	for (LHDynamicQueueNode<LHNetEvent*>* node = IncomingEventQ->Head; node != NULL; node = node->Next)
+	for (LHDynamicQueueNode<LHNetEvent*>* node = IncomingEventQ->GetHead(); node != NULL; node = node->Next)
 	{
 		LHNetEvent* event = node->Payload;
 		if (event->GetType() == type)
@@ -280,8 +274,8 @@ LHNetEvent* LHTransport::PeekAtFirstEventOfType(LH_NETEVENT_TYPE type)
 
 LHNetEvent* LHTransport::PeekAtNextEvent()
 {
-	if (IncomingEventQ->Count != 0 && IncomingEventQ->Head != NULL)
-		return IncomingEventQ->Head->Payload;
+	if (IncomingEventQ->GetCount() != 0 && IncomingEventQ->GetHead() != NULL)
+		return IncomingEventQ->GetHead()->Payload;
 	return NULL;
 }
 
@@ -292,7 +286,7 @@ LH_RETURN LHTransport::Flush(unsigned long timeout)
 
 bool LHTransport::Flushed()
 {
-	return OutgoingEventQ->Count == 0;
+	return OutgoingEventQ->GetCount() == 0;
 }
 
 LHTransport* LHTransport::Create(LH_TRANSPORT_TYPE type)
@@ -499,7 +493,7 @@ bool32_t LHAsyncTransport::CheckForEvents()
 {
 	if (!ResetEvent(DataToReadSignal))
 		return false;
-	return IncomingEventQ->Count != 0;
+	return IncomingEventQ->GetCount() != 0;
 }
 
 bool32_t LHAsyncTransport::CheckForEvent(LH_NETEVENT_TYPE type)
@@ -535,7 +529,7 @@ bool32_t LHAsyncTransport::WaitForEvent(LH_NETEVENT_TYPE type, unsigned long tim
 		return false;
 
 	timer.Start();
-	do
+	for (;;)
 	{
 		if (!ResetEvent(DataToReadSignal))
 			return false;
@@ -545,10 +539,17 @@ bool32_t LHAsyncTransport::WaitForEvent(LH_NETEVENT_TYPE type, unsigned long tim
 			return true;
 		if (timeout <= (unsigned long)timer.MSeconds())
 			return false;
-		if (WaitForSingleObject(DataToReadSignal, timeout - timer.MSeconds()) != WAIT_OBJECT_0)
+		unsigned long remaining = timeout - timer.MSeconds();
+		DWORD         result = WaitForSingleObject(DataToReadSignal, remaining);
+		if (result != WAIT_OBJECT_0)
+		{
+			if (result == WAIT_TIMEOUT)
+				return false;
 			return false;
-	} while (!CheckForEvent(type));
-	return true;
+		}
+		if (CheckForEvent(type))
+			return true;
+	}
 }
 
 bool32_t LHAsyncTransport::WaitForEvent(unsigned long timeout)
@@ -572,7 +573,7 @@ LHNetEvent* LHAsyncTransport::Read()
 	LockIncomingQ();
 	LHNetEvent* event = LHTransport::Read(0);
 	UnLockIncomingQ();
-	if (IncomingEventQ->Count == 0 && PeerFlushedSignal != NULL)
+	if (IncomingEventQ->GetCount() == 0 && PeerFlushedSignal != NULL)
 		SetEvent(PeerFlushedSignal);
 	return event;
 }
@@ -755,14 +756,14 @@ void LHTransportRemoteThread(void* context)
 
 void LHTransportRemote::RemoteTransportThread()
 {
-	HANDLE signals[3];
-	signals[0] = DataWrittenSignal;
-	signals[1] = GetRemoteDataAvailableSignal();
-	signals[2] = ShutdownSignal;
+	HANDLE signals[_LH_REMOTE_SIGNAL_COUNT];
+	signals[LH_REMOTE_SIGNAL_DATA_WRITTEN] = DataWrittenSignal;
+	signals[LH_REMOTE_SIGNAL_DATA_AVAILABLE] = GetRemoteDataAvailableSignal();
+	signals[LH_REMOTE_SIGNAL_SHUTDOWN] = ShutdownSignal;
 
-	DWORD result = WaitForMultipleObjects(3, signals, FALSE, LH_REMOTE_THREAD_WAIT_TIMEOUT);
+	DWORD result = WaitForMultipleObjects(_LH_REMOTE_SIGNAL_COUNT, signals, FALSE, LH_REMOTE_THREAD_WAIT_TIMEOUT);
 	DWORD shutdown = WaitForSingleObject(ShutdownSignal, 0);
-	while (result != WAIT_OBJECT_0 + 2 && shutdown != WAIT_OBJECT_0)
+	while (result != WAIT_OBJECT_0 + LH_REMOTE_SIGNAL_SHUTDOWN && shutdown != WAIT_OBJECT_0)
 	{
 		if (result != WAIT_FAILED)
 		{
@@ -778,7 +779,7 @@ void LHTransportRemote::RemoteTransportThread()
 			{
 				switch (result)
 				{
-				case WAIT_OBJECT_0:
+				case WAIT_OBJECT_0 + LH_REMOTE_SIGNAL_DATA_WRITTEN:
 					if (WriteAllOutgoingQEvents() == LH_ERROR)
 					{
 						RemoteShutdown();
@@ -790,21 +791,21 @@ void LHTransportRemote::RemoteTransportThread()
 						return;
 					}
 					break;
-				case WAIT_OBJECT_0 + 1:
+				case WAIT_OBJECT_0 + LH_REMOTE_SIGNAL_DATA_AVAILABLE:
 					if (ProcessRemoteDataOrWrite() == LH_ERROR)
 					{
 						RemoteShutdown();
 						return;
 					}
 					break;
-				case WAIT_OBJECT_0 + 2:
+				case WAIT_OBJECT_0 + LH_REMOTE_SIGNAL_SHUTDOWN:
 					RemoteShutdown();
 					SetEvent(ThreadStoppedSignal);
 					return;
 				}
 			}
 		}
-		result = WaitForMultipleObjects(3, signals, FALSE, LH_REMOTE_THREAD_WAIT_TIMEOUT);
+		result = WaitForMultipleObjects(_LH_REMOTE_SIGNAL_COUNT, signals, FALSE, LH_REMOTE_THREAD_WAIT_TIMEOUT);
 		shutdown = WaitForSingleObject(ShutdownSignal, 0);
 	}
 	RemoteShutdown();
@@ -841,7 +842,7 @@ LH_RETURN LHTransportRemote::ProcessRemoteData()
 	if (result != LH_OK)
 		return LH_FAIL;
 
-	if (transportInfo.type != 0)
+	if (transportInfo.type != LH_TRANSPORT_TYPE_UNSPECIFIED)
 	{
 		LHTransportInfo localInfo;
 		GetTransportInfo(&localInfo, true);
@@ -864,7 +865,7 @@ LH_RETURN LHTransportRemote::ProcessRemoteData()
 LH_RETURN LHTransportRemote::WriteAllOutgoingQEvents()
 {
 	LH_RETURN result = LH_OK;
-	while (OutgoingEventQ->Count != 0)
+	while (OutgoingEventQ->GetCount() != 0)
 	{
 		LockOutgoingQ();
 		LHNetEvent* event = OutgoingEventQ->RemoveFromFront();
@@ -993,8 +994,8 @@ LH_RETURN LHTransportTCP::FlushBuffer()
 bool LHTransportTCP::Flushed()
 {
 	if (Socket != NULL)
-		return ((LHSocketTCP*)Socket)->Flushed() && OutgoingEventQ->Count == 0;
-	return OutgoingEventQ->Count == 0;
+		return ((LHSocketTCP*)Socket)->Flushed() && OutgoingEventQ->GetCount() == 0;
+	return OutgoingEventQ->GetCount() == 0;
 }
 
 LH_RETURN LHTransportTCP::ReadOnePacket(LHPacket** packet, LHTransportInfo* transport_info)
@@ -1069,7 +1070,11 @@ HANDLE LHTransportUDP::GetRemoteDataAvailableSignal()
 LH_RETURN LHTransportUDP::Open(LHDynamicQueue<LHNetEvent*>* incoming, LHDynamicQueue<LHNetEvent*>* outgoing,
                                LHTransportInfo* transport_info)
 {
+#if defined(VERSION_BW1W100)
+	if (transport_info->type != LH_TRANSPORT_TYPE_UDP)
+#else
 	if (transport_info->type != LH_TRANSPORT_TYPE_UDP && transport_info->type != LH_TRANSPORT_TYPE_TCP)
+#endif
 		return LH_ERROR;
 
 	Socket = new LHSocketTCP;
@@ -1115,14 +1120,14 @@ bool LHTransportUDP::ReadyToRead()
 
 bool LHTransportUDP::ReadyToWrite()
 {
-	if (OutgoingEventQ->Count != 0)
+	if (OutgoingEventQ->GetCount() != 0)
 		return true;
 	return false;
 }
 
 LH_RETURN LHTransportUDP::ReadOnePacket(LHPacket** packet, LHTransportInfo* transport_info)
 {
-	return Socket->ReceiveUDPPacket(packet, (unsigned long)-1, transport_info);
+	return Socket->ReceiveUDPPacket(packet, INFINITE, transport_info);
 }
 
 LH_RETURN LHTransportUDP::WriteOnePacket(LHPacket* packet, LHTransportInfo* transport_info)
@@ -1138,7 +1143,7 @@ LH_RETURN LHTransportUDP::FlushBuffer()
 
 bool LHTransportUDP::Flushed()
 {
-	return OutgoingEventQ->Count == 0;
+	return OutgoingEventQ->GetCount() == 0;
 }
 
 LH_RETURN LHTransportUDP::PingConnection()

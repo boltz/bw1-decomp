@@ -39,10 +39,6 @@ public:
 
 	// Static data
 
-	// The texture of each player and alignment.
-	// BW1W120 00c39b28 BW1M119 null
-	static char g_texture_names[LH3D_CITADEL_PLAYERS][LH3D_CITADEL_ALIGNMENTS][0x80];
-
 	// BW1W120 00faa7e4 BW1M119 011e3b5c (LHCombined Release)
 	static LH3DMesh* g_mesh_entrance;
 
@@ -59,8 +55,10 @@ public:
 
 	// BW1W120 008829c0 BW1M119 010cc7f0 (LHCombined Release)
 	void CreateWorship();
-	// BW1W120 null BW1M119 01129dd0 (LHCombined Release)
+#ifndef VERSION_BW1W100
+	// BW1W120 00883550 BW1M119 01129dd0 (LHCombined Release)
 	void CreateCreatureRoom();
+#endif
 
 	// Virtual methods
 

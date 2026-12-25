@@ -1,6 +1,6 @@
-#include "MapCellConstants.h"   /* For MetresPerMapCell */
-#include "GameTimeConstants.h"  /* For SecondsPerYear */
-#include "LandscapeConstants.h" /* For LandscapeExtent */
+#include "MapCellConstants.h"  /* For MetresPerMapCell */
+#include "GameTimeConstants.h" /* For SecondsPerYear */
+#include <Lionhead/LH3DLib/development/RPHolder.h>
 #include "VillagerStates.h"
 #include "Villager.h"
 
@@ -28,6 +28,7 @@
 #include "DeadTree.h"
 #include "Field.h"
 #include "FireEffect.h"
+#include "Flock.h"
 #include "Football.h"
 #include "Footpath.h"
 #include "FootpathNode.h"
@@ -834,8 +835,8 @@ bool Villager::GetRandomLookAhead(MapCoords* pos, float distance)
 	uint16_t angle = GameAngle;
 	angle = (angle + GAME_RAND(1012, 0x200) - 0x100) & 0x7ff;
 	*pos = Pos;
-	pos->x += GUtils::GetXByAngleMetersDistance(angle, distance);
-	pos->z += GUtils::GetXByAngleMetersDistance(angle, distance);
+	pos->AddToWholeX(GUtils::GetXByAngleMetersDistance(angle, distance));
+	pos->AddToWholeZ(GUtils::GetXByAngleMetersDistance(angle, distance));
 	return pos->InBounds() != false;
 }
 
@@ -1955,7 +1956,7 @@ uint32_t Villager::ApplyThisToObject(GInterfaceStatus* status, Object* object, G
 			ValueSpinner* spinner = NEW(2470) ValueSpinner;
 			char          text[16];
 			sprintf(text, "%3.0f", value);
-			const MapCoords& spinnerPos = GGame::g_game->MyInterface()->interface_collide.pos;
+			const MapCoords& spinnerPos = GGame::g_game->MyInterface()->GetHandRenderCollidePos();
 			LHPoint          point;
 			point.y = spinnerPos.Altitude() + LH3DIsland::GetAltitude(spinnerPos);
 			point.x = spinnerPos.WholeX() * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL);
@@ -2033,7 +2034,7 @@ void Villager::ReleaseFromScript()
 	}
 	if (flock.Get())
 	{
-		if (flock->Shepherd == this)
+		if (flock->Shepherd.Get() == this)
 		{
 			flock->Shepherd = NULL;
 		}
@@ -2237,7 +2238,7 @@ void Villager::SetStateSpeed(uint8_t state)
 	}
 	Town*    town = GetTown();
 	GPlayer* player = GetPlayer();
-	float    playerScale = player != NULL ? max(player->MaxTribalPower[4], 0.1f) : 1.0f;
+	float    playerScale = player != NULL ? max(player->GetWonderValue(TRIBE_TYPE_INDIAN), 0.1f) : 1.0f;
 	float    speedScale = GLandBalance::Values.Value[GLandBalance::LAND_BALANCE_VILLAGER_SPEEDUP] * playerScale;
 	if (town != NULL && player != NULL && player != GGame::g_game->GetNeutralPlayer())
 	{

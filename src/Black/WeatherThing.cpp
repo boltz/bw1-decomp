@@ -1,4 +1,3 @@
-#include "GameTimeConstants.h"
 #include "WeatherThing.h"
 
 #include <limits.h> /* For SCHAR_MAX */
@@ -12,6 +11,35 @@
 #include "Weather.h"
 
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
+
+WeatherThing::WeatherThing(const MapCoords& coords, float inner_radius, float outer_radius, float time,
+                           const GWeatherInfo* info)
+{
+	LHPoint pos;
+	GLandscape::ConvertMapCoordToLandscapePoint(coords, pos);
+	GGame::g_game->GameLists.WeatherThings.AddToFirst(this);
+	Storm = GWeather::CreateWeather(pos, inner_radius, outer_radius, time, info);
+	if (Storm != NULL)
+	{
+		Info = Storm->Info;
+	}
+}
+
+void WeatherThing::KillStorm()
+{
+	if (Storm != NULL)
+	{
+		LH3DStorm::KillStorm(Storm);
+		Storm = NULL;
+	}
+}
+
+void WeatherThing::ToBeDeleted(bool32_t delete_now)
+{
+	GGame::g_game->GameLists.WeatherThings.Remove(this);
+	KillStorm();
+	GameThingWithPos::ToBeDeleted(delete_now);
+}
 
 void WeatherThing::ProcessWeatherThings()
 {
@@ -29,6 +57,39 @@ void WeatherThing::ProcessWeatherThings()
 	{
 		LHInetWeather::Weather.SetCommand(anyActive ? LH_INETWEATHER_COMMAND_PAUSE : LH_INETWEATHER_COMMAND_RESUME);
 	}
+}
+
+WeatherThing* WeatherThing::Create(const MapCoords& coords, const GWeatherInfo* info, float inner_radius,
+                                   float outer_radius, float time)
+{
+	return NEW(71) WeatherThing(coords, inner_radius, outer_radius, time, info);
+}
+
+bool32_t WeatherThing::Process()
+{
+	if (Storm != NULL)
+	{
+		if (LH3DStorm::ValidateStormPointer(Storm) == NULL)
+		{
+			Storm = NULL;
+		}
+		else
+		{
+			if (AffectedByWind)
+			{
+				GClimate::MoveStormByWind(Storm, WEATHER_THING_WIND_TIME);
+			}
+			GLandscape::ConvertLandscapePointToMapCoord(Storm->Info.Pos, Pos);
+			Storm->ControlledByScript = IsControlledByScript();
+			Info = Storm->Info;
+			return true;
+		}
+	}
+	if (!IsInScript())
+	{
+		ToBeDeleted(false);
+	}
+	return false;
 }
 
 void WeatherThing::SetPos(const MapCoords& coords)

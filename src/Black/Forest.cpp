@@ -1,5 +1,5 @@
 #include "GameTimeConstants.h"
-#include "LandscapeConstants.h"
+#include <Lionhead/LH3DLib/development/RPHolder.h>
 #include "Forest.h"
 
 #include <stdio.h>  /* For sprintf */
@@ -158,13 +158,14 @@ void Forest::Process()
 			}
 			node = next;
 		}
-		float chance = 2000.0f + (GAME_FLOAT_RAND(166, 1000.0f));
+		float chance = 2000.0f + GAME_FLOAT_RAND(166, 1000.0f);
 		float density = min(Trees0.GetSize() / 20.0f, 1.0f);
 		float growth = density * ((GGame::g_game->GetGameTurn() - LastTreeCreatedTurn) / 300.0f);
 		TurnsSinceTreeCreated++;
 		if (chance < TurnsSinceTreeCreated * growth)
 		{
 			TurnsSinceTreeCreated = 0;
+#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 			Tree* tree = CreateNewTreeIfPossible();
 			if (tree != NULL)
 			{
@@ -174,6 +175,9 @@ void Forest::Process()
 					player->AddToCondition(WC_GROW_TREES, 1);
 				}
 			}
+#else
+			CreateNewTreeIfPossible();
+#endif
 		}
 	}
 }
@@ -193,7 +197,7 @@ Tree* Forest::CreateNewTreeIfPossible()
 Tree* Forest::TryToCreateTreeAt(Tree* tree)
 {
 	MapCoords pos = tree->Pos;
-	float     angle = (GAME_FLOAT_RAND(212, TWO_PI));
+	float     angle = GAME_FLOAT_RAND(212, TWO_PI);
 	for (float tries = 0.0f; tries < 32.0f; tries += 1.0f, angle += TWO_PI / 32)
 	{
 		uint32_t distance = GAME_RAND(215, 5) + 5;
@@ -204,7 +208,7 @@ Tree* Forest::TryToCreateTreeAt(Tree* tree)
 			{
 				LastTreeCreatedTurn = GGame::g_game->GetGameTurn();
 				return Tree::Create(newPos, tree->GetInfo(), this, GAME_FLOAT_RAND(222, 0.4f) + 0.8f,
-				                    (GAME_FLOAT_RAND(222, TWO_PI)), 0.1f);
+				                    GAME_FLOAT_RAND(222, TWO_PI), 0.1f);
 			}
 			distance = (distance + 2) % 10;
 		}

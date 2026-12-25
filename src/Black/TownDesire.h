@@ -8,6 +8,11 @@
 
 #include "Base.h" /* For struct Base */
 
+#define RESOURCE_RATIO_EPSILON        0.0001f
+#define LOW_RESOURCE_WARNING_DESIRE   0.95f
+#define LOW_RESOURCE_MAXIMUM_STRENGTH 2.0f
+#define LOW_FOOD_STRENGTH_OFFSET      0.9f
+
 // Forward Declares
 
 class GTownDesireInfo;
@@ -51,7 +56,7 @@ public:
 
 	// Override methods
 
-	// BW1W120 00745730 BW1M119 01567d80
+	// BW1W120 00745760 BW1M119 01567d80
 	virtual ~TownDesire();
 
 	// Constructors

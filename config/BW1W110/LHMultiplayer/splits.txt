@@ -56,7 +56,7 @@ Lionhead/LHMultiplayer/ver4.0/LHConnectionServer.cpp:
 
 Lionhead/LHMultiplayer/ver4.0/LHDatabase.cpp:
 	.text       start:0x10007140 end:0x10008410
-	.text$x     start:0x1004F100 end:0x1004F170
+	.text$x     start:0x1004F100 end:0x1004F170 align:16
 	.rdata      start:0x100505C0 end:0x100505D8
 	.xdata$x    start:0x10052758 end:0x100527E0
 	.CRT$XCU    start:0x10061014 end:0x10061018 align:4
@@ -72,7 +72,7 @@ Lionhead/LHMultiplayer/ver4.0/LHFileDownload.cpp:
 
 Lionhead/LHMultiplayer/ver4.0/LHHttp.cpp:
 	.text       start:0x10008F90 end:0x1000C540
-	.text$x     start:0x1004F1E0 end:0x1004F2D0
+	.text$x     start:0x1004F1E0 end:0x1004F2D0 align:16
 	.rdata      start:0x100505E4 end:0x10050634
 	.xdata$x    start:0x10052868 end:0x10052980
 	.CRT$XCU    start:0x10061018 end:0x1006101C align:4
@@ -126,7 +126,7 @@ Lionhead/LHMultiplayer/ver4.0/LHNetErrors.cpp:
 Lionhead/LHMultiplayer/ver4.0/LHNetEvent.cpp:
 	.text       start:0x10016150 end:0x10017090
 	.CRT$XCU    start:0x1006104C end:0x10061050 align:4
-	.data       start:0x10062340 end:0x10062608
+	.data       start:0x10062340 end:0x10062606
 	.bss        start:0x10069458 end:0x10069460
 
 Lionhead/LHMultiplayer/ver4.0/LHNetTypes.cpp:
@@ -167,7 +167,7 @@ Lionhead/LHMultiplayer/ver4.0/LHPlayer.cpp:
 
 Lionhead/LHMultiplayer/ver4.0/LHPOP3.cpp:
 	.text       start:0x1001A2A0 end:0x1001BEB0
-	.text$x     start:0x1004F7F0 end:0x1004F850
+	.text$x     start:0x1004F7F0 end:0x1004F850 align:16
 	.xdata$x    start:0x10052F20 end:0x10052F98
 	.CRT$XCU    start:0x10061068 end:0x1006106C align:4
 	.data       start:0x10062918 end:0x100629F8
@@ -223,7 +223,7 @@ Lionhead/LHMultiplayer/ver4.0/LHTransport.cpp:
 	.text$x     start:0x1004FAA0 end:0x1004FBD2
 	.xdata$x    start:0x10053208 end:0x10053388
 	.CRT$XCU    start:0x10061088 end:0x1006108C align:4
-	.data       start:0x10062AD4 end:0x10062AF8
+	.data       start:0x10062AD4 end:0x10062AF4
 	.bss        start:0x1006A5BC end:0x1006A5C0
 
 Lionhead/LHMultiplayer/ver4.0/LHTransportInfo.cpp:
@@ -268,12 +268,12 @@ LHMultiplayer/zlib/adler32.c:
 
 LHMultiplayer/zlib/zutil.c:
 	.text       start:0x10027970 end:0x100279D0
-	.data       start:0x10062D7C end:0x10062E14
+	.data       start:0x10062D7C end:0x10062E13
 
 LHMultiplayer/zlib/trees.c:
 	.text       start:0x100279D0 end:0x10029610
 	.rdata      start:0x1005084C end:0x1005127C
-	.data       start:0x10062E18 end:0x10062E5C
+	.data       start:0x10062E18 end:0x10062E5C align:8
 
 LHMultiplayer/zlib/infcodes.c:
 	.text       start:0x10029610 end:0x10029E20

@@ -5,7 +5,8 @@
 #include "ColourConstants.h" /* For White */
 #include "CreatureAttitudeConstants.h"
 
-#include <Lionhead/LHLib/ver5.0/LHDynamicStack.h> /* For class LHDynamicStack */
+#include <Lionhead/LHLib/ver5.0/LHDynamicStack.h>       /* For class LHDynamicStack */
+#include <Lionhead/LHLib/ver5.0/LHLinkedListIterator.h> /* For class LHLinkedListIterator */
 
 #include "CameraModeDance.h" /* For class CameraModeDance */
 #include "Dance.h"           /* For class Dance */
@@ -191,7 +192,7 @@ void GroupBehaviour::UpdateGroupsBasedOnAction(DanceKeyAction* action)
 				danceGroup->Dancer = dance;
 			}
 			danceGroup->Index = group;
-			DanceGroups.AddToEnd(danceGroup);
+			DanceGroups.AddToLast(danceGroup);
 		}
 		UpdateGroupBasedOnAction(DanceGroups.GetAtPosition(group), action->Type, action->Argument,
 		                         action->Groups.GetNthMember(i));
@@ -254,7 +255,7 @@ void GroupBehaviour::UpdateGroupBasedOnAction(DanceGroup* dance_group, DANCE_GRO
 				}
 				if (!FixedGroups.IsThisInList(dance_group))
 				{
-					FixedGroups.AddToEnd(dance_group);
+					FixedGroups.AddToLast(dance_group);
 				}
 			}
 			else
@@ -266,7 +267,7 @@ void GroupBehaviour::UpdateGroupBasedOnAction(DanceGroup* dance_group, DANCE_GRO
 				}
 				if (!ProportionGroups.IsThisInList(dance_group))
 				{
-					ProportionGroups.AddToEnd(dance_group);
+					ProportionGroups.AddToLast(dance_group);
 				}
 				UpdateNumeratorsAndDenominator();
 			}
@@ -292,16 +293,16 @@ void GroupBehaviour::UpdateGroupBasedOnAction(DanceGroup* dance_group, DANCE_GRO
 	case DANCE_GROUP_ACTION_TYPE_WAIT_FOR_SIGNAL:
 		break;
 	case DANCE_GROUP_ACTION_TYPE_SET_STATE: {
-		for (LHLinkedNode<Living*>* node = dance_group->Dancers.GetStart(); node != NULL; node = node->next.Get())
+		for (LHLinkedListIterator<Living*> it(dance_group->Dancers); it.MoreToDo(); it++)
 		{
-			node->payload->SetTopState(argument.Value);
+			it.Get()->SetTopState(argument.Value);
 		}
 		break;
 	}
 	case DANCE_GROUP_ACTION_TYPE_SET_STATE_OF_PROPORTION: {
-		for (LHLinkedNode<Living*>* node = dance_group->Dancers.GetStart(); node != NULL; node = node->next.Get())
+		for (LHLinkedListIterator<Living*> it(dance_group->Dancers); it.MoreToDo(); it++)
 		{
-			Living* living = node->payload;
+			Living* living = it.Get();
 			if (GAME_RAND(260, GROUP_BEHAVIOUR_PERCENT) < argument.Value2)
 			{
 				living->SetTopState(argument.Value);
@@ -691,7 +692,7 @@ void GroupBehaviour::LoadDance(const char* file_name)
 			{
 				archive >> ((uint8_t*)&action->Argument)[b];
 			}
-			keyFrame->Actions.AddToEnd(action);
+			keyFrame->Actions.AddToLast(action);
 		}
 		KeyFrames.Insert(keyFrame);
 	}
@@ -716,7 +717,7 @@ void GroupBehaviour::LoadDance(const char* file_name)
 				danceGroup->Dancer = dance;
 			}
 			danceGroup->Index = DanceGroups.count;
-			DanceGroups.AddToEnd(danceGroup);
+			DanceGroups.AddToLast(danceGroup);
 		}
 		DanceGroups.GetAtPosition(group)->Initialise();
 	}
@@ -812,8 +813,10 @@ void GroupBehaviour::CalculateDancePosition(const MapCoords& centre, MapCoords* 
 		child = parent;
 	}
 	DanceGroup::RotateMapCoordsByAngle(&offset, dance_group->behaviour->GetAngle());
-	pos->SetMetersX(offset.MetersX() + pos->MetersX());
-	pos->SetMetersZ(offset.MetersZ() + pos->MetersZ());
+	float offsetX = offset.MetersX();
+	pos->SetMetersX(offsetX + pos->MetersX());
+	float offsetZ = offset.MetersZ();
+	pos->SetMetersZ(offsetZ + pos->MetersZ());
 	GUtils::GetDistanceInMetres(centre, *pos);
 }
 

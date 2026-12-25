@@ -36,6 +36,10 @@
 const float MinShrinkDistance = 14.0f;
 const float MaxShrinkDistance = 16.0f;
 
+#ifdef VERSION_BW1WCI
+bool32_t CreaturePhysical::CreatingFemale;
+#endif
+
 CreaturePhysical::CreaturePhysical(const MapCoords& coords, uint16_t angle, const CreatureInfo* info,
                                    Creature* creature)
 	: creature(NULL), Creature3d(NULL)
@@ -49,7 +53,7 @@ CreaturePhysical::CreaturePhysical(const MapCoords& coords, uint16_t angle, cons
 	Creature3d = NEW(26) LH3DCreature(creature, pos, creature);
 
 	char name[256];
-	sprintf(name, "%s", CreatureFileName::Table[info->CreatureType].BinaryName);
+	sprintf(name, "%s", Creature::FileName[info->CreatureType].BinaryName);
 	Creature3d->LoadBinary(name, false);
 	float value = info->LookTurnRate;
 	Creature3d->BaseLookTurnRate = value;
@@ -292,15 +296,11 @@ void Creature::ShrinkDownIfNearCitadel()
 					LHPoint normal;
 					if (i == 0)
 					{
-						normal.x = -s;
-						normal.y = 0.0f;
-						normal.z = c;
+						normal.Set(-s, 0.0f, c);
 					}
 					else
 					{
-						normal.x = s;
-						normal.y = 0.0f;
-						normal.z = -c;
+						normal.Set(s, 0.0f, -c);
 					}
 					if (normal.DotProductInline(offset) < 0.0f)
 					{
