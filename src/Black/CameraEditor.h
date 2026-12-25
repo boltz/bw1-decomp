@@ -10,9 +10,13 @@
 #include <Lionhead/LH3DLib/development/LHPoint.h> /* For struct LHPoint */
 #include <Lionhead/LH3DLib/development/Prss.h>    /* For struct Prss */
 
+class LHFile;
+
 #define CAMERA_EDITOR_NAME_LENGTH 0x21
 #define CAMERA_EDITOR_MAX_TRACKS  50
 
+#define CAMERA_EDITOR_FILE_PATH        ".\\Data\\camera.edt"
+#define CAMERA_EDITOR_POS_ENUM_PATH    "CameraPosEnum.h"
 #define CAMERA_EDITOR_FILE_VERSION     2
 #define CAMERA_EDITOR_FILE_HEADER_SIZE 8
 #define CAMERA_EDITOR_WAY_TYPE         'c'
@@ -21,9 +25,13 @@
 #define CAMERA_EDITOR_BLINK_CYCLE 1000
 #define CAMERA_EDITOR_BLINK_HALF  500
 
-#define CAMERA_EDITOR_INPUT_LENGTH  64
-#define CAMERA_EDITOR_DEFAULT_SPEED 100
-#define CAMERA_EDITOR_TIME_STEPS    15
+#define CAMERA_EDITOR_INPUT_LENGTH    64
+#define CAMERA_EDITOR_NO_SPEED        -1
+#define CAMERA_EDITOR_DEFAULT_SPEED   100
+#define CAMERA_EDITOR_NO_SELECTION    -1
+#define CAMERA_EDITOR_TIME_STEPS      15
+#define CAMERA_EDITOR_TIME_BAR_HEIGHT 32
+#define CAMERA_EDITOR_CROSS_SIZE      20.0f
 
 #define CAMERA_EDITOR_WIDTH_NAME   12
 #define CAMERA_EDITOR_WIDTH_SCRIPT 7
@@ -118,9 +126,9 @@ public:
 
 		// BW1W120 004459d0 BW1M119 inlined
 		bool32_t After(CameraInfo* other);
-		// BW1W120 00447290 BW1M119 inlined
+		// BW1W120 00447290 BW1M119 null
 		int GetIndex();
-		// BW1W120 00445e50 BW1M119 inlined
+		// BW1W120 00445e50 BW1M119 null
 		void UpdateOverride();
 		// BW1W120 00445930 BW1M119 011a4760
 		static void BubbleSort();
@@ -141,16 +149,16 @@ public:
 		LH3DWay::Running* PositionRunning;
 		LH3DWay::Running* FocusRunning;
 
-		// BW1W120 004462c0 BW1M119 inlined
+		// BW1W120 004462c0 BW1M119 null
 		void GetName(char* name);
-		// BW1W120 00446350 BW1M119 inlined
+		// BW1W120 00446350 BW1M119 null
 		void AddCamera(CameraInfo* camera);
-		// BW1W120 004465e0 BW1M119 inlined
+		// BW1W120 004465e0 BW1M119 null
 		void Rebuild();
-		// BW1W120 00446700 BW1M119 inlined
+		// BW1W120 00446700 BW1M119 null
 		void RemoveCamera(CameraInfo* camera);
-		// BW1W120 004471f0 BW1M119 inlined
-		void Renumber(int index);
+		// BW1W120 004471f0 BW1M119 null
+		void Renumber(int after);
 		// BW1W120 00446450 BW1M119 011a4230
 		void Draw();
 	};
@@ -167,46 +175,61 @@ public:
 
 		// BW1W120 inlined BW1M119 inlined
 		ScriptInfo(char* name);
-		// BW1W120 004459b0 BW1M119 inlined
+		// BW1W120 004459b0 BW1M119 null
 		bool32_t After(ScriptInfo* other);
-		// BW1W120 00444db0 BW1M119 inlined
+		// BW1W120 00444db0 BW1M119 null
 		~ScriptInfo();
-		// BW1W120 004458b0 BW1M119 inlined
+		// BW1W120 004458b0 BW1M119 null
 		static void BubbleSort();
 	};
 
-	// BW1W120 00c59cf8
+	// BW1W120 00c59cf4 BW1M119 01a75bd8
+	static LHFile* SegFile;
+	// BW1W120 00c59cf8 BW1M119 01a75bd4
 	static GCameraEditor* Instance;
-	bool32_t              InputEnabled;
-	CAMERA_EDITOR_MODE    Mode;
-	int                   ListOffset;
-	int                   ListCount;
-	bool32_t              MousePressed;
-	int                   Selected;
+	// BW1W120 00c59cfc BW1M119 01a75bd0
+	static ScriptInfo* Scripts;
+	// BW1W120 00c59d00 BW1M119 01a75bcc
+	static ScriptInfo* CurrentScript;
+	// BW1W120 00c59d04 BW1M119 01a75bc8
+	static CameraInfo* CurrentCamera;
+	// BW1W120 00c59d08 BW1M119 01a75bc4
+	static TName* ScriptNames;
+	// BW1W120 00c59d0c BW1M119 01a75bc0
+	static TName* CameraNames;
+	// BW1W120 00c59d10 BW1M119 01a75bbc
+	static int NumScripts;
+
+	bool32_t           InputEnabled;
+	CAMERA_EDITOR_MODE Mode;
+	int                ListOffset;
+	int                ListCount;
+	bool32_t           MousePressed;
+	int                Selected;
 
 	// Constructors
 
-	// BW1W120 inlined BW1M119 inlined
+	// BW1W120 inlined BW1M119 null
 	GCameraEditor();
 
 	// Override methods
 
-	// BW1W120 00443bc0 BW1M119 inlined
+	// BW1W120 00443bc0 BW1M119 null
 	virtual Prss* ProcessTurn();
-	// BW1W120 00443be0 BW1M119 inlined
+	// BW1W120 00443be0 BW1M119 null
 	virtual void Display();
-	// BW1W120 00445ca0 BW1M119 inlined
+	// BW1W120 00445ca0 BW1M119 null
 	virtual void PrssKey(LH_KEY key, uint16_t modifier);
-	// BW1W120 00444570 BW1M119 inlined
+	// BW1W120 00444570 BW1M119 null
 	virtual void ClickFunction(int id, int button, int data);
-	// BW1W120 004441b0 BW1M119 inlined
+	// BW1W120 004441b0 BW1M119 null
 	virtual void StringFunction(long id, char* text, int data);
 
 	// Static methods
 
-	// BW1W120 00444f60 BW1M119 inlined
+	// BW1W120 00444f60 BW1M119 null
 	static GCameraEditor* Create(Prss* parent);
-	// BW1W120 00445010 BW1M119 inlined
+	// BW1W120 00445010 BW1M119 null
 	static void ProcessInputs();
 	// BW1W120 00445050 BW1M119 011a4ef0
 	static void FinalDraw();
@@ -214,35 +237,35 @@ public:
 	static void GetSelected(long count, TName* names);
 	// BW1W120 00445530 BW1M119 011a4880
 	static void CreateSegFile();
-	// BW1W120 004455f0 BW1M119 inlined
+	// BW1W120 004455f0 BW1M119 null
 	static void Init();
-	// BW1W120 00445660 BW1M119 inlined
+	// BW1W120 00445660 BW1M119 null
 	static void Destroy();
-	// BW1W120 00445a20 BW1M119 inlined
+	// BW1W120 00445a20 BW1M119 null
 	static void LoadScripts();
 	// BW1W120 00445c40 BW1M119 inlined
 	static ScriptInfo* GetScript(long index);
 	// BW1W120 00445c70 BW1M119 inlined
 	static CameraInfo* GetCamera(long index);
-	// BW1W120 00445cb0 BW1M119 inlined
+	// BW1W120 00445cb0 BW1M119 null
 	static void DrawCross(LHPoint* point);
 	// BW1W120 00445e10 BW1M119 011a4600
 	static void Draw3DPart();
-	// BW1W120 00445ee0 BW1M119 inlined
+	// BW1W120 00445ee0 BW1M119 null
 	static CameraInfo* AddCamera(char* name, ScriptInfo* script, CameraInfo* source);
-	// BW1W120 004460a0 BW1M119 inlined
+	// BW1W120 004460a0 BW1M119 null
 	static InfoTrack* GetTrack(char* name);
-	// BW1W120 00446270 BW1M119 inlined
+	// BW1W120 00446270 BW1M119 null
 	static int ParseNumber(char* text, int value);
-	// BW1W120 00446810 BW1M119 inlined
+	// BW1W120 00446810 BW1M119 null
 	static void AdjustCamera(float delta);
-	// BW1W120 00446880 BW1M119 inlined
+	// BW1W120 00446880 BW1M119 null
 	static bool32_t IsCommand(char* name);
-	// BW1W120 00446920 BW1M119 inlined
+	// BW1W120 00446920 BW1M119 null
 	static void ApplyCommand(char* name);
-	// BW1W120 00446b30 BW1M119 inlined
+	// BW1W120 00446b30 BW1M119 null
 	static void SaveSegments(void* data, int size);
-	// BW1W120 00446e00 BW1M119 inlined
+	// BW1W120 00446e00 BW1M119 null
 	static void Save();
 	// BW1W120 00446fe0 BW1M119 011a3fb0
 	static void LoadCameraFromHD(long index, CameraBin& bin);

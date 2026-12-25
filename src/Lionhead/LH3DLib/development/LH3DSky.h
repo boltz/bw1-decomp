@@ -40,6 +40,11 @@ struct LHPoint;
 #define LH3D_SKY_PUBLIC_LIGHTS_DAWN   7.0f
 #define LH3D_SKY_PUBLIC_LIGHTS_FADE   1.0f
 
+#define LH3D_SKY_NIGHT_FULL_TIME 4.5f
+#define LH3D_SKY_DUSK_START_TIME 7.0f
+#define LH3D_SKY_DUSK_END_TIME   7.5f
+#define LH3D_SKY_DAY_FULL_TIME   8.25f
+
 #define LH3D_SKY_OLD_NIGHT_FULL_TIME 3.5f
 #define LH3D_SKY_OLD_DUSK_START_TIME 7.5f
 #define LH3D_SKY_OLD_DUSK_END_TIME   8.0f
@@ -67,6 +72,21 @@ struct LHPoint;
 #define LH3D_SKY_TOP_BLUE_SCALE      1.5f
 #define LH3D_ATMOS_ALIGNMENT_FADE    150
 #define LH3D_SKY_ALPHA_MAX           0xff
+
+#define LH3D_SKY_TEXTURE_PATH   "Data\\WeatherSystem\\sky_"
+#define LH3D_SKY_MESH_PATH      "data\\weathersystem\\sky.l3d"
+#define LH3D_SKY_MOON_MESH_PATH "Data\\WeatherSystem\\moon.l3d"
+#define LH3D_SKY_SUN_MESH_PATH  "Data\\WeatherSystem\\sun.l3d"
+
+#define LH3D_SKY_DOME_CENTRE 2560.0f
+#define LH3D_SKY_DOME_SCALE  5.0f
+
+#define LH3D_SKY_BRIGHTEN_DIVISOR     200.0f
+#define LH3D_SKY_BRIGHTEN_BOOST_SCALE 130.0f
+
+#define LH3D_SKY_SUN_SAMPLES           5
+#define LH3D_SKY_SUN_SAMPLE_MIN_HEIGHT 10.0f
+#define LH3D_SKY_SUN_DEPTH             65000
 
 #define LH3D_SKY_SUN_ALPHA_SCALE    (1.0f / LH3D_SKY_ALPHA_MAX)
 #define LH3D_SKY_SUN_GLOW_COLOUR    0x00a06a35
@@ -177,6 +197,14 @@ public:
 
 	// BW1W120 00fa26a4 BW1M119 012d3528 (LHCombined Release)
 	static LH3DColor topcol;
+	// BW1W120 00fa26a8 BW1M119 012d352c (LHCombined Release)
+	static uint32_t foga;
+	// BW1W120 00fa26ac BW1M119 012d3530 (LHCombined Release)
+	static float fogb;
+	// BW1W120 00fa26b0 BW1M119 012d3534 (LHCombined Release)
+	static float fogg;
+	// BW1W120 00fa26b4 BW1M119 012d3538 (LHCombined Release)
+	static float fogr;
 	// BW1W120 00fa26c8 BW1M119 012d355c (LHCombined Release)
 	static LH3DColor lightcols[SKY_LIGHT_COLOUR_LAST];
 	// BW1W120 00fa26e8 BW1M119 012d357c (LHCombined Release)
@@ -203,8 +231,8 @@ public:
 	static float overcast;
 	// BW1W120 00fa2758 BW1M119 012d3554 (LHCombined Release)
 	static float evil;
-	// BW1W120 00fa275c BW1M119 null
-	static bool32_t SunVisibilityPending;
+	// BW1W120 00fa2764 BW1M119 012d353c (LHCombined Release)
+	static float g_alpha_eclairage_publique;
 	// BW1W120 00fa2768 BW1M119 012d3524 (LHCombined Release)
 	static int LightningGlow;
 
@@ -261,5 +289,10 @@ public:
 	// BW1W120 0086c220 BW1M119 010af360 (LHCombined Release)
 	static float ComputeAlphaEclairagePublique();
 };
+
+// BW1W120 00eb9954 BW1M119 011f24b4 (LHCombined Release)
+extern LH3DTexture* g_weather_texture;
+// BW1W120 00eb9958 BW1M119 011f24b0 (LHCombined Release)
+extern LH3DTexture* g_sun_texture;
 
 #endif /* BW1_DECOMP_LH3D_SKY_INCLUDED_H */

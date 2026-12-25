@@ -191,10 +191,11 @@ public:
 	                                            CREATURE_ACTION action, GameThingWithPos* object_to_act_on,
 	                                            GameThingWithPos* object_to_use);
 	// BW1W120 004c47d0 BW1M119 null
-	float FUN004c47d0(CREATURE_DESIRES desire, GameThingWithPos* activity_object);
+	float CalculateDesirabilityOfBestAction(CREATURE_DESIRES desire, GameThingWithPos* activity_object);
 	// BW1W120 004c4870 BW1M119 null
-	float FUN004c4870(CREATURE_DESIRES desire, GameThingWithPos* activity_object, CREATURE_ACTION action,
-	                  GameThingWithPos* object_to_act_on, GameThingWithPos* object_to_use);
+	float CalculateRelativeDesirabilityOfProposedAction(CREATURE_DESIRES desire, GameThingWithPos* activity_object,
+	                                                    CREATURE_ACTION action, GameThingWithPos* object_to_act_on,
+	                                                    GameThingWithPos* object_to_use);
 	// BW1W120 004e9900 BW1M119 01271ea0
 	float GetActivityObjectUsefulness(CreatureBelief* object, CREATURE_DESIRES desire);
 #ifndef VERSION_BW1W100
@@ -269,7 +270,7 @@ public:
 	AttributeTest* LearnParticularLesson(CreatureLearningContext* context, float feedback);
 	// BW1W120 004e15a0 BW1M119 01267110
 	bool32_t UpdateDesireFromLesson(CreatureContext& context, float feedback, bool32_t player_involved);
-	// BW1W120 004e15e0 BW1M119 null
+	// BW1W120 004e15e0 BW1M119 inlined
 	void UpdateActionOpinionFromLesson(CreatureContext& context, float feedback);
 	// BW1W120 004e1670 BW1M119 01266c80
 	void UpdateLessonText(CreatureContext& context, unsigned long lesson_index, AttributeTest* test,

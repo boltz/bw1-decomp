@@ -21,6 +21,8 @@ public:
 	uint32_t  field_0x6c;
 	MapCoords Destination;
 
+	// BW1WCI 0052a070 BW1MCI119 016316f0
+	static void DrawAll(int above_water);
 	// BW1WCI inlined BW1MCI119 0152d960
 	const MapCoords& GetDestination() { return Destination; }
 	// BW1WCI 0052a4e0 BW1MCI119 01631120
@@ -34,9 +36,9 @@ public:
 class ScriptDolphin : public Dolphin
 {
 public:
-	// BW1WCI 00c59968 BW1MCI119 null
+	// BW1WCI 00c59968 BW1MCI119 01a564d0
 	static float ScriptSpeed;
-	// BW1WCI 00c59964 BW1MCI119 null
+	// BW1WCI 00c59964 BW1MCI119 01a564cc
 	static float ScriptWait;
 
 	// BW1WCI 0052a6a0 BW1MCI119 01630cf0

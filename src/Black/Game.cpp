@@ -9,7 +9,7 @@ char* const GGame::NetworkPassword = "Password";
 #include "TimerConstants.h"            /* For MillisecondsPerSecond */
 #include "GameTimeConstants.h"         /* For SecondsPerYear */
 #include "CreatureAttitudeConstants.h" /* For AttitudeFeedbackDecay */
-#include "LandscapeConstants.h"        /* For LandscapeExtent */
+#include <Lionhead/LH3DLib/development/RPHolder.h>
 #include "GestureConstants.h"
 #include "TerrainMapTypeInfo.h"
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
@@ -22,7 +22,7 @@ char* const GGame::NetworkPassword = "Password";
 #include "FireFly.h"
 #include <Lionhead/LH3DLib/development/LH3DZSorter.h>
 #include <Lionhead/LH3DLib/development/LightSheet.h>
-#include "LiquidParticle.h"
+#include <Lionhead/LH3DLib/development/LiquidParticle.h>
 #include "MagicHand.h"
 #include "ParticleContainer.h"
 #include "PSysLightMaps.h"
@@ -171,7 +171,6 @@ char* const GGame::NetworkPassword = "Password";
 #include <Lionhead/LHLib/ver5.0/LHWin.h>
 #include <Lionhead/LHLib/ver5.0/LHHeap2.h>
 #include <Lionhead/LHLib/ver5.0/LHScreen.h>
-#include <Lionhead/LH3DLib/development/RPHolder.h>
 #include <Lionhead/LHMultiplayer/ver4.0/LHSession.h>
 #include <Lionhead/LHMultiplayer/ver4.0/LHNetUtils.h>
 #include <chlasm/LHSample.h>
@@ -254,7 +253,7 @@ char* const GGame::NetworkPassword = "Password";
 
 inline void ValueSpinner::AddDrawing()
 {
-	if (LH3DRender::g_started_frame)
+	if (LH3DRender::StartedFrame())
 	{
 		LH3DRender::g_zsorter->NewZObject(this, (LH3DZSorter::DrawCallback)&ValueSpinner::Draw,
 		                                  LH3DTech::GetValueForZSorter(point), 0);
@@ -400,7 +399,7 @@ void UpdateTurnOffMouseMove()
 		turnOff = true;
 	if (SetupBox::GetCurrentActiveBox() && SetupBox::Showing)
 		turnOff = false;
-	LHSys::TheSystem.TurnOffMouseMove = turnOff;
+	turn_off_mouse_move_flag = turnOff;
 }
 
 void SetTurnOffMouseMove(bool turn_off)
@@ -413,7 +412,7 @@ void InitStaticsValues()
 {
 	GGame::StartTime = timeGetTime();
 	GGame::MemoryState = GAME_MEMORY_STATE_NORMAL;
-	LHSys::TheSystem.TurnOffMouseMove = false;
+	turn_off_mouse_move_flag = false;
 	TurnOffMouseMove = false;
 	if (FrontEnd::GatheringDialog)
 		FrontEnd::GatheringDialog->IncomingList.DeleteAll();
@@ -671,8 +670,8 @@ LH_RETURN SendNetworkChecksum(bool full);
 void UninitialiseLiquidParticles();
 // BW1W120 00845c00 BW1M119 01043d70 (LHCombined Release)
 void InitialiseLiquidParticles();
-// BW1W120 0062d030 BW1M119 null
-unsigned __int64 GetCreatureFileChecksum();
+// BW1W120 0062d030 BW1M119 013aa010
+extern "C" unsigned __int64 GetCreatureFileChecksum();
 // BW1W120 0042b460 BW1M119 0118ad30
 void load_variables();
 // BW1W120 0054b190 BW1M119 null
@@ -835,8 +834,8 @@ GGame::GGame()
 	InitializeCriticalSection(&VideoSection);
 	LH3DRender::RegisterFinishFrameCallback(0x8000, true, LHVideoPlayer::thedraw, NULL);
 	CPController::Init();
-	LHSys::TheSystem.keyboard.Callback = KeyHandler;
-	LHSys::TheSystem.keyboard.CallbackContext = NULL;
+	LHSys.keyboard.Callback = KeyHandler;
+	LHSys.keyboard.CallbackContext = NULL;
 	SystemExit = false;
 	ClearVariables();
 	GWater::InitialiseCircles();
@@ -854,7 +853,7 @@ GGame::GGame()
 #ifndef VERSION_BW1W100
 	settings = NEW(1032) Settings;
 #endif
-	((LH3DMapCoords&)StartCameraCoords).SetToZero();
+	StartCameraCoords.Clear();
 	FlyByFilename[0] = 0;
 	PendingMapFeaturesFile = NULL;
 	PlayerInfluenceMultiplier = 1.0f;
@@ -937,8 +936,8 @@ void GGame::ToBeDeleted(int delete_now)
 	fclose(AllocationLogFile);
 	fclose(RandLogFile);
 	GWater::g_sprite_circle->Release();
-	LHSys::TheSystem.keyboard.Callback = NULL;
-	LHSys::TheSystem.keyboard.CallbackContext = NULL;
+	LHSys.keyboard.Callback = NULL;
+	LHSys.keyboard.CallbackContext = NULL;
 	CPController::Close();
 	EnterVideoSection();
 	DeleteVideo(true);
@@ -1071,20 +1070,20 @@ void GGame::ProcessFrameInputs()
 		Mouse.ProcessButtons();
 	}
 	BMan_Zero();
-	EnterCriticalSection(&LHScreen::CriticalSection);
+	EnterCriticalSection(&MouseControl);
 	MyInterface()->ProcessFrameUpdates();
-	LeaveCriticalSection(&LHScreen::CriticalSection);
+	LeaveCriticalSection(&MouseControl);
 }
 
 void GGame::ProcessGameInputs()
 {
-	EnterCriticalSection(&LHKeyboard::CriticalSection);
+	EnterCriticalSection(&KeyboardControl);
 	ProcessBufferedKeys();
-	LeaveCriticalSection(&LHKeyboard::CriticalSection);
+	LeaveCriticalSection(&KeyboardControl);
 	ProcessOneSuperpacket();
-	EnterCriticalSection(&LHScreen::CriticalSection);
+	EnterCriticalSection(&MouseControl);
 	MyInterface()->Process();
-	LeaveCriticalSection(&LHScreen::CriticalSection);
+	LeaveCriticalSection(&MouseControl);
 }
 
 void GGame::ProcessBufferedKeys()
@@ -1467,16 +1466,16 @@ void GGame::Loop()
 	{
 		field_0x205d5c = 0;
 #if defined(VERSION_BW1W130)
-		if (LHSys::TheSystem.GloveActive)
+		if (LHSystem::GloveActive)
 		{
 			P5Bend_Process();
 			P5Motion_Process();
 		}
 #endif
 		control_map->ProcessActionsPerformed();
-		EnterCriticalSection(&LHKeyboard::CriticalSection);
+		EnterCriticalSection(&KeyboardControl);
 		ProcessBufferedKeys();
-		LeaveCriticalSection(&LHKeyboard::CriticalSection);
+		LeaveCriticalSection(&KeyboardControl);
 		ProcessNetworkPackets();
 		FlushPacketBuffer();
 		++data.FrameCount;
@@ -1526,7 +1525,7 @@ void GGame::Loop()
 				SetGameTimeInc(0);
 				TimeInc = 0;
 			}
-			if (!LHSys::GetScreen().IsAppMinimized())
+			if (!LHSystem::GetScreen().IsAppMinimized())
 			{
 				ProcessGraphicsEngine(0, 0);
 			}
@@ -1545,7 +1544,7 @@ void GGame::Loop()
 		}
 		MyPlayer()->SavePlayerAlignment(GetGameTurn());
 		CreatureRoom::ProcessScreenShot();
-		if (LHSys::GetSystem().Terminate != 0 && help_system != NULL && !help_system->IsInScriptWideScreen())
+		if (LHSys.GetTerminate() != 0 && help_system != NULL && !help_system->IsInScriptWideScreen())
 		{
 			g_game->GameMode = GAME_MODE_QUITTING;
 		}
@@ -1564,10 +1563,10 @@ void GGame::Loop()
 				g_game->TimeInc = 0;
 				LH3DRender::StartFrame();
 				SetupThing::DrawAlpha = 0xff;
-				SetupThing::DrawBox(-1, -1, LHSys::GetScreen().Width(), LHSys::GetScreen().Height(), 0xff000000,
+				SetupThing::DrawBox(-1, -1, LHSystem::GetScreen().Width(), LHSystem::GetScreen().Height(), 0xff000000,
 				                    0xff000000, 0xff000000, 0xff000000, 1, 0);
 				LH3DRender::FinishFrame();
-				LHSys::GetScreen().Flip(1);
+				LHSystem::GetScreen().Flip(1);
 			}
 			g_enable_callbacks = callbacksEnabled;
 		}
@@ -1594,7 +1593,7 @@ void GGame::Loop()
 		}
 		FrontEnd::PreviousProfile[0] = 0;
 	}
-	if (LHSys::GetSystem().Terminate == 1)
+	if (LHSys.GetTerminate() == 1)
 	{
 		GameMode = GAME_MODE_QUITTING;
 	}
@@ -1642,9 +1641,9 @@ void GGame::ProcessOneGameTurn()
 
 void DrawMouseCross()
 {
-	int x = LHSys::GetMouse().Pos().x;
-	int y = LHSys::GetMouse().Pos().y;
-	if (x >= 2 && x < LHSys::GetScreen().width - 2 && y >= 2 && y < LHSys::GetScreen().height - 2)
+	int x = LHSystem::GetMouse().Pos().x;
+	int y = LHSystem::GetMouse().Pos().y;
+	if (x >= 2 && x < LHSystem::GetScreen().width - 2 && y >= 2 && y < LHSystem::GetScreen().height - 2)
 	{
 		long colour = LH3DVideo::RGB16(0xff, 0xff, 0xff);
 		LH3DVideo::Dot(x, y, colour);
@@ -1668,7 +1667,7 @@ void GGame::FlipScreen()
 {
 	if (RenderLoopEnabled)
 	{
-		LHSys::GetScreen().Flip(1);
+		LHSystem::GetScreen().Flip(1);
 	}
 }
 
@@ -1684,8 +1683,11 @@ void GGame::ProcessGameCode()
 
 void GGame::ProcessGraphicsEngine(uint32_t unused_1, uint32_t unused_2)
 {
-	LHSys::GetMouse().UpdateDeltaPos();
-	ControlMap::MouseDelta = LHSys::GetMouse().AccumDelta;
+#ifdef VERSION_BW1W130
+	ControlMap::UpdateDeltaPos();
+#else
+	ControlMap::MouseDelta = LHSystem::GetMouse().DeltaPos();
+#endif
 	camera->Update();
 	MyInterface()->PreDrawProcess();
 	Process3dEngine();
@@ -2007,7 +2009,7 @@ void GGame::Process3dEngine()
 			nextSpin = spin->Next;
 			if (spin->Update(MyInterface()->hand.Get()->DynamicShadow->matrix, (int)LH3DTech::g_game_time_inc * 0.001f))
 			{
-				if (LH3DRender::g_started_frame)
+				if (LH3DRender::StartedFrame())
 				{
 					LH3DRender::g_zsorter->NewZObject(spin, (LH3DZSorter::DrawCallback)&PowerSpin::Draw,
 					                                  LH3DTech::GetValueForZSorter(spin->Position), 0);
@@ -2080,10 +2082,8 @@ void GGame::ProcessTurn()
 {
 	Whale::ProcessAll();
 	LH3DAtmos::UpdateGame(GLandAlignement::VisualTime, 0.1f);
-	LHPoint wind = LH3DAtmos::GetWind(LH3DAtmos::ambient);
-	LH3DTech::g_ambient_wind_direction.x = wind.x;
+	LH3DTech::g_ambient_wind_direction.Set(LH3DAtmos::GetWind(LH3DAtmos::ambient));
 	LH3DTech::g_ambient_wind_direction.y = 0.0f;
-	LH3DTech::g_ambient_wind_direction.z = wind.z;
 	LH3DTech::g_ambient_wind_direction.FastNormalize();
 	PSysGlobal::GameLoopStart();
 	GGameInfo::Info.Process();
@@ -2118,7 +2118,7 @@ void GGame::ProcessTurn()
 	Reward::ProcessList();
 	GSpookyVoices::Process();
 	GGuidance::HelpSpritesCheckMoonPhase();
-	GGuidance::ProcessTownDesireSFX(*MyInterface()->status);
+	GGuidance::ProcessTownDesireSFX(*MyInterface()->GetStatus());
 	GConfirmation::Process();
 	Update3DInfluence();
 	camera->CheckStackedModesForValidity();
@@ -2130,7 +2130,9 @@ void GGame::ProcessTurn()
 		node->payload->ProcessTimer();
 		node = next;
 	}
+#ifndef VERSION_BW1W100
 	MusicMoodController::UpdateOnGameTurn(0.1f, false);
+#endif
 
 	if (g_game->help_system != NULL &&
 	    (!g_game->help_system->WideScreen || g_game->help_system->WideScreenControl == 0))
@@ -2394,7 +2396,7 @@ bool32_t GGame::InitOneTimeOnly()
 	MPFEData::CreatureFileChecksum = GetCreatureFileChecksum();
 #endif
 	Report3D("LHNetUseProfile\n");
-	LHSys::TheSystem.MessageHook = camera_editor_callback;
+	UserMessageCallback = camera_editor_callback;
 	g_water_drop_cb = water_drop_cb;
 	LHNetUseProfile(LHNetGetCurrentProfileNameFromRegistry());
 	Report3D("ReinitLoadingScreen\n");
@@ -2626,8 +2628,7 @@ bool32_t GGame::Init()
 					GSetup::LoadMapFeatures(serverMap.GetMAPFilename("."));
 				else
 				{
-					LHSys::TheSystem.script.Load(".\\Scripts\\MPDebug.txt", GSetup::MapCommands,
-					                             GSetup::MapCommandProcess, NULL);
+					LHSys.script.Load(".\\Scripts\\MPDebug.txt", GSetup::MapCommands, GSetup::MapCommandProcess, NULL);
 					if (GSetup::MPDebugLoadState == 1)
 						GSetup::LoadMapFeatures(serverMap.GetMAPFilename("."));
 					GSetup::MPDebugLoadState = 0;
@@ -2781,7 +2782,7 @@ uint32_t GGame::MouseHandler(void* context, LH_MOUSE_EVENT_TYPE event_type, unsi
 	if (event_type != LH_MOUSE_EVENT_TYPE_0x4)
 	{
 		return (event_type & LH_MOUSE_EVENT_TYPE_REDRAW_MASK) == 0 &&
-		       ((event_type & LH_MOUSE_EVENT_TYPE_TIMER) == 0 || !LHSys::TheSystem.mouse.AnimType);
+		       ((event_type & LH_MOUSE_EVENT_TYPE_TIMER) == 0 || !LHSys.mouse.AnimType);
 	}
 	static long MouseMoveTime = 0;
 	if ((long)time_delta > 0)
@@ -2794,7 +2795,7 @@ uint32_t GGame::MouseHandler(void* context, LH_MOUSE_EVENT_TYPE event_type, unsi
 			g_game->Mouse.ProcessPosition();
 		}
 		return (event_type & LH_MOUSE_EVENT_TYPE_REDRAW_MASK) == 0 &&
-		       ((event_type & LH_MOUSE_EVENT_TYPE_TIMER) == 0 || !LHSys::TheSystem.mouse.AnimType);
+		       ((event_type & LH_MOUSE_EVENT_TYPE_TIMER) == 0 || !LHSys.mouse.AnimType);
 	}
 	return true;
 }
@@ -2803,10 +2804,10 @@ void GGame::UnfinishInitialisation()
 {
 	GGlobal::Global.audio->ReleaseAtmosSoundBanks();
 	Windmill::Close();
-	LHSys::TheSystem.mouse.DrawCallback = NULL;
-	LHSys::TheSystem.mouse.CallbackArg1 = NULL;
-	LHSys::TheSystem.keyboard.Callback = NULL;
-	LHSys::TheSystem.keyboard.CallbackContext = NULL;
+	LHSys.mouse.DrawCallback = NULL;
+	LHSys.mouse.CallbackArg1 = NULL;
+	LHSys.keyboard.Callback = NULL;
+	LHSys.keyboard.CallbackContext = NULL;
 	if (MyInterface() != NULL)
 	{
 		MyInterface()->MessageBuffers.FreeMsgBuffer();
@@ -2820,10 +2821,10 @@ void GGame::FinishInitialisation()
 		GInterface* playerInterface = MyInterface();
 		playerInterface->MessageBuffers.Init(64);
 	}
-	LHSys::TheSystem.keyboard.Callback = KeyHandler;
-	LHSys::TheSystem.keyboard.CallbackContext = NULL;
-	LHSys::TheSystem.mouse.DrawCallback = MouseHandler;
-	LHSys::TheSystem.mouse.CallbackArg1 = NULL;
+	LHSys.keyboard.Callback = KeyHandler;
+	LHSys.keyboard.CallbackContext = NULL;
+	LHSys.mouse.DrawCallback = MouseHandler;
+	LHSys.mouse.CallbackArg1 = NULL;
 	Windmill::Open();
 	GGlobal::Global.audio->InitAtmos();
 }
@@ -3100,7 +3101,7 @@ GPlayer* GGame::GetPlayerFromReal(unsigned long player_id)
 	return &players[RealPlayerMap[player_id]];
 }
 
-GInterface* GGame::GetPlayerInterfaceFromReal(unsigned long player_id)
+GInterface* GGame::GetInterfaceFromReal(unsigned long player_id)
 {
 	if (player_id >= _PLAYER_NAME_COUNT)
 	{
@@ -3970,7 +3971,7 @@ void GGame::RemoveAllPlayerSparkles()
 		     status = player->GetNextInterfaceStatus(status))
 		{
 			if (status != MyInterface()->status && status->GetInterface()->liquid_particle_group != NULL)
-				status->GetInterface()->liquid_particle_group->ParticleCount = 0;
+				status->GetInterface()->liquid_particle_group->NumParticles = 0;
 		}
 	}
 }
@@ -3986,8 +3987,13 @@ void GGame::LoadMyCreatureIntoNewMap(unsigned long x, unsigned long z)
 		char      name[256];
 		LHPlayer* player = players[PlayerIndex].GetLeaderInterfaceStatus()->GetInterface()->player;
 		strcpy(name, player != NULL ? player->UserFilename : "Dummy");
+#ifdef VERSION_BW1WCI
+		Creature* creature =
+			Creature::Load(name, MapCoords((unsigned short)x, (unsigned short)z), &players[PlayerIndex], NULL, false);
+#else
 		Creature* creature =
 			Creature::Load(name, MapCoords((unsigned short)x, (unsigned short)z), &players[PlayerIndex], NULL);
+#endif
 		if (creature != NULL)
 		{
 			creature->SetFizz(1.0f, 0.0f, false);
@@ -4014,10 +4020,7 @@ void GGame::ClearMap()
 	g_game->GetCamera()->ClearCameraStack();
 	MPFEData::Data.Reset();
 	InfluenceCircle::Reset();
-	LH3DMapCoords& startCoords = (LH3DMapCoords&)StartCameraCoords;
-	startCoords.x = 0;
-	startCoords.z = 0;
-	startCoords.altitude = 0.0f;
+	StartCameraCoords.Clear();
 	if (players[PlayerIndex].creature.Get() != NULL && players[PlayerIndex].GetLeaderInterfaceStatus() != NULL &&
 	    players[PlayerIndex].creature->RemoteCreature == false)
 	{
@@ -4209,7 +4212,7 @@ void GGame::Draw()
 
 	float     alignment = players[PlayerIndex].GetAlignmentValue();
 	LH3DColor colour(0xca, 0xca, 0x44, 0xca);
-	LHRegion  region(0, LHSys::TheSystem.screen.Height() - BELIEF_BAR_HEIGHT, BELIEF_BAR_WIDTH, BELIEF_BAR_HEIGHT);
+	LHRegion  region(0, LHSys.screen.Height() - BELIEF_BAR_HEIGHT, BELIEF_BAR_WIDTH, BELIEF_BAR_HEIGHT);
 	if (players[PlayerIndex].AllMagicEnabled || players[PlayerIndex].CheatField930 || players[PlayerIndex].CheatOn)
 	{
 		if (g_game->data.GetGameTurn() % BELIEF_BAR_FLASH_TURNS >= BELIEF_BAR_FLASH_TURNS / 2)
@@ -4235,8 +4238,8 @@ void GGame::Draw()
 
 	float     townAlignment = players[PlayerIndex].GetAlignmentValue();
 	LH3DColor townColour(0xca, 0xca, 0x44, 0xca);
-	LHRegion  townRegion(LHSys::TheSystem.screen.Width() - BELIEF_BAR_WIDTH,
-	                     LHSys::TheSystem.screen.Height() - BELIEF_BAR_HEIGHT, BELIEF_BAR_WIDTH, BELIEF_BAR_HEIGHT);
+	LHRegion  townRegion(LHSys.screen.Width() - BELIEF_BAR_WIDTH, LHSys.screen.Height() - BELIEF_BAR_HEIGHT,
+	                     BELIEF_BAR_WIDTH, BELIEF_BAR_HEIGHT);
 	BackgroundBox::Draw(&townRegion, &townColour, false);
 	float   needed = town->GetBeliefNeededToConvertTown(owner);
 	uint8_t ownerNumber = town->GetPlayer()->GetPlayerNumber();
@@ -4442,7 +4445,7 @@ void GGame::GoInsideCitadel(unsigned long room, bool32_t force)
 		RemoveAllPlayerSparkles();
 		ViewMode = GAME_VIEW_MODE_INSIDE_CITADEL;
 		g_game->temple->InitEngine((TempleRoomsEnum)room, true, g_game->help_system->IsInScriptWideScreen());
-		LHSys::TheSystem.mouse.Buttons &= ~(LH_MOUSE_BUTTON_LEFT_DOWN | LH_MOUSE_BUTTON_RIGHT_DOWN);
+		LHSys.mouse.Buttons &= ~(LH_MOUSE_BUTTON_LEFT_DOWN | LH_MOUSE_BUTTON_RIGHT_DOWN);
 	}
 	else
 	{
@@ -4817,11 +4820,11 @@ void DoCitadelDraw()
 	GGame::g_game->temple->Update();
 	UpdateLiquidParticles(LH3DTech::g_delta_time / 1000.0f);
 	DrawLiquidParticles();
-	if (LHSys::TheSystem.keyboard.CurrentKey != 0)
+	if (LHSys.keyboard.CurrentKey != KB_NONE)
 	{
-		int key = LHSys::TheSystem.keyboard.CurrentKey;
-		int mod = LHSys::TheSystem.keyboard.ModifierFlags;
-		LHSys::TheSystem.keyboard.CurrentKey = 0;
+		int key = LHSys.keyboard.CurrentKey;
+		int mod = LHSys.keyboard.ModifierFlags;
+		LHSys.keyboard.CurrentKey = KB_NONE;
 		if (SetupBox::GetCurrentActiveBox() != NULL)
 		{
 			SetupBox::GetCurrentActiveBox()->Key(key, mod);
@@ -4829,8 +4832,8 @@ void DoCitadelDraw()
 	}
 	g_enable_callbacks = true;
 	LH3DRender::FinishFrame();
-	LHSys::TheSystem.screen.Flip(true);
-	LHMouse& mouse = LHSys::TheSystem.mouse;
+	LHSys.screen.Flip(true);
+	LHMouse& mouse = LHSys.mouse;
 	SetupThing::MouseCaptured =
 		mouse.Buttons & (LH_MOUSE_BUTTON_LEFT_DOWN | LH_MOUSE_BUTTON_RIGHT_DOWN | LH_MOUSE_BUTTON_MIDDLE_DOWN);
 	SetupThing::RightClicked |= mouse.Buttons & LH_MOUSE_BUTTON_RIGHT_DOWN;
@@ -4935,7 +4938,7 @@ bool DoCitadelMultiplayer()
 	timer.LastTurnTime = timeGetTime() / 1000.0f;
 	if (LHOSFile::Exists(MPFE_DATABASE_LOCAL_MAPS_PATH) == LH_FILE_RESULT_OK)
 		MPFEDatabase::InitFromDisk();
-	while (FrontEnd::InMultiplayerScreens && LHSys::GetSystem().Terminate == 0)
+	while (FrontEnd::InMultiplayerScreens && LHSys.GetTerminate() == 0)
 	{
 		float turns =
 			timer.TurnLength == 0.0f ? 0.0f : (timeGetTime() / 1000.0f - timer.LastTurnTime) / timer.TurnLength;
@@ -4958,7 +4961,7 @@ bool DoCitadelMultiplayer()
 	Temple::MultiplayerCitadel = false;
 	CHECK_PROTECTION_MARKER(DoCitadelMultiplayerMarker);
 	InCitadelMultiplayer = false;
-	if (LHSys::GetSystem().Terminate == 1)
+	if (LHSys.GetTerminate() == 1)
 		GGame::g_game->QuitBlack();
 	return FrontEnd::MultiplayerGameRunning;
 }

@@ -1719,9 +1719,7 @@ void Town::SetToZero()
 			ResourceLastRemovedTurn[player][type] = 0;
 		}
 	}
-	CongregationPos.SetWholeX(0);
-	CongregationPos.SetWholeZ(0);
-	CongregationPos.SetAltitude(0);
+	CongregationPos.Clear();
 	EmptyTownTimer = 0;
 	LastAddedInfluence = 0.0f;
 }
@@ -2344,7 +2342,7 @@ void Town::CreateTownDesireFlags()
 	}
 }
 
-void Town::ProcessDesireFlags()
+void Town::ProcessTownNeeds()
 {
 	for (int i = 0; i < TOWN_DESIRE_INFO_LAST; i++)
 	{
@@ -2379,7 +2377,7 @@ bool32_t Town::TryToCreateNewBuildingAt(PlannedAbode** planned, const MapCoords&
                                         TRIBE_TYPE tribe_type, Object* ignore_object, long abode_number,
                                         int skip_suitability_check)
 {
-	float angle = (GAME_FLOAT_RAND(2865, TWO_PI));
+	float angle = GAME_FLOAT_RAND(2865, TWO_PI);
 	for (unsigned long i = 0; i < 8; i++)
 	{
 		if (GetNewPlannedBuilding(planned, pos, angle, 1.0f, num_scaffolds, ignore_object, tribe_type, abode_number,
@@ -2447,7 +2445,7 @@ float Town::GetWonderPower(const MapCoords& pos)
 	MapCoords coords;
 	coords.SetWholeX(pos.WholeX());
 	coords.SetWholeZ(pos.WholeZ());
-	coords.SetAltitude(pos.altitude);
+	coords.SetAltitude(pos.Altitude());
 	float power = GetRawDesire(TOWN_DESIRE_INFO_TO_BUILD_WONDER);
 	float radius = max(power * 15.0f, 15.0f);
 	int   count = GUtils::GetMapCellSpiralSizeFromRadius(radius);
@@ -2519,7 +2517,7 @@ Flock* Town::GetFlock(LIVING_TYPE living_type, int include_shepherded)
 	Flock* flock = NULL;
 	while ((flock = FlockList.FindNext(flock)) != NULL)
 	{
-		if (flock->Shepherd == NULL || include_shepherded == 1)
+		if (flock->Shepherd.Get() == NULL || include_shepherded == 1)
 		{
 			Living* first = flock->Members.GetFirst();
 			if (((const GLivingInfo*)first->GetInfo())->LivingType == living_type || living_type == LIVING_TYPE_ANY)
@@ -2870,7 +2868,7 @@ Flock* Town::FindBestFlock(Villager* villager, float* score)
 	for (LHLinkedNode<Flock*>* node = FlockList.GetStart(); node != NULL; node = node->next.Get())
 	{
 		Flock* flock = node->payload;
-		if (flock->Shepherd == NULL)
+		if (flock->Shepherd.Get() == NULL)
 		{
 			float distance = flock->Pos.GetDistance(villager->Pos);
 			float flockScore = GUtils::GetDistanceModifier(distance, 300.0f);
@@ -3928,7 +3926,7 @@ bool32_t Town::CheckForClearArea(MapCoords& pos, float radius, int (Object::*cal
 	MapCoords coords;
 	coords.SetWholeX(pos.WholeX());
 	coords.SetWholeZ(pos.WholeZ());
-	coords.altitude = pos.Altitude();
+	coords.SetAltitude(pos.Altitude());
 	int  count = GUtils::GetMapCellSpiralSizeFromRadius(radius);
 	long spiralX = 1;
 	long spiralZ = 1;
@@ -3959,7 +3957,7 @@ void Town::CheckWhenNewBuildingCreated(MultiMapFixed& building)
 {
 	if (building.Pos.GetDistance(CongregationPos) - building.Get2DRadius() < 7.5f)
 	{
-		CongregationPos.SetToZero();
+		CongregationPos.Clear();
 	}
 }
 

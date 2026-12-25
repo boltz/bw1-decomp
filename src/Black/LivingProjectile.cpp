@@ -46,7 +46,7 @@ void Living::AddToDanceGroup(DanceGroup* group)
 	{
 		dance_group = group;
 		DanceIndex = group->Dancers.count;
-		group->Dancers.AddToEnd(this);
+		group->Dancers.AddToLast(this);
 	}
 }
 
@@ -243,7 +243,12 @@ PhysicsInitialisation Villager::InitialisePhysics(const LHPoint& velocity, const
 
 PHYSICS_CONSTANTS_TYPE Villager::GetPhysicsConstantsType()
 {
+#ifdef VERSION_BW1WCI
+	return info == &GVillagerInfo::InfoList[VILLAGER_INFO_MULE_HEAD] ? PHYSICS_CONSTANTS_TYPE_MULE_MAN
+	                                                                 : PHYSICS_CONSTANTS_TYPE_VILLAGER;
+#else
 	return PHYSICS_CONSTANTS_TYPE_VILLAGER;
+#endif
 }
 
 void Villager::SetUpPhysOb(PhysOb* phys_ob)

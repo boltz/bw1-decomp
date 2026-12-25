@@ -1,7 +1,8 @@
 #include "MobileWallHug.h"
 #include "ObjectMovementConstants.h"
 
-#include "LandscapeConstants.h" /* For LandscapeExtent */
+#include "MaxFloat.h"
+#include <Lionhead/LH3DLib/development/RPHolder.h>
 #include "Landscape.h"
 #include "EditorHug.h"
 #include "Footpath.h"
@@ -27,7 +28,25 @@
 #define ORIGINAL_LINE(line) ((line) < 1080 ? (line) : (line) - 8)
 #endif
 
-inline CircleHugStateInfoT::CircleHugStateInfoT() {}
+struct LinearSquareSweepStruct
+{
+	float            dpmr; /* 0x0 */
+	float            dot_product;
+	float            dp2pr2ml2;
+	NewCollide::Obj* obj;
+
+	// Non-virtual methods
+
+	// BW1W120 inlined BW1M119 inlined
+	void Reset();
+	// BW1W120 inlined BW1M119 inlined
+	bool operator<(LinearSquareSweepStruct* other);
+};
+
+inline CircleHugStateInfoT::CircleHugStateInfoT()
+{
+	NewCollide::g_collide_del_callback = OnDeletionOfNewcollideObjHandler;
+}
 
 static CircleHugStateInfoT g_CircleHugStateInfo;
 static bool                g_CircleHugNeedsLookahead;
@@ -111,7 +130,7 @@ inline CircleHugStateInfoT::performance CircleHugStateInfoT::evaluate(MobileWall
 	Villager* villager = Villager::Create(mwh->Pos, GVillagerInfo::GetInfo(), 21, false);
 	villager->circle_hug_info.TurnsToObj = mwh->circle_hug_info.TurnsToObj;
 	villager->circle_hug_info.EntryDistance = mwh->circle_hug_info.EntryDistance;
-	if (villager->circle_hug_info.EntryDistance == -1)
+	if (villager->circle_hug_info.EntryDistance == 0xffff)
 	{
 		ExtendedEntryDistances[villager] = ExtendedEntryDistances[mwh];
 	}
@@ -510,10 +529,7 @@ int MobileWallHug::MoveToObjectPos()
 		if (!IsAnimal())
 		{
 			float targetSpeed = object->GetSpeedInMetres() * 1.25f;
-			if (targetSpeed > speedInMetres)
-			{
-				speedInMetres = targetSpeed;
-			}
+			speedInMetres = max(targetSpeed, speedInMetres);
 			SetSpeedInMetres(speedInMetres, false);
 		}
 		goal = pos;
@@ -556,8 +572,8 @@ int MobileWallHug::MoveTo()
 		break;
 	case MOVE_TO_STATES_FINAL_STEP: {
 		MapCoords pos = Pos;
-		pos.x = GetDestPos()->x;
-		pos.z = GetDestPos()->z;
+		pos.SetWholeX(GetDestPos()->WholeX());
+		pos.SetWholeZ(GetDestPos()->WholeZ());
 		MoveMapObject(pos);
 		return 10;
 	}
@@ -565,8 +581,8 @@ int MobileWallHug::MoveTo()
 		if (AreWeThere(0.0f) == 1)
 		{
 			MapCoords pos = Pos;
-			pos.x = GetDestPos()->x;
-			pos.z = GetDestPos()->z;
+			pos.SetWholeX(GetDestPos()->WholeX());
+			pos.SetWholeZ(GetDestPos()->WholeZ());
 			MoveMapObject(pos);
 			return 10;
 		}
@@ -584,13 +600,13 @@ int MobileWallHug::MoveTo()
 			InitStepsXZ();
 		}
 		MapCoords pos = Pos;
-		pos.x += step.x;
-		pos.z += step.z;
+		pos.AddToWholeX(step.x);
+		pos.AddToWholeZ(step.z);
 		result = MoveMapObject(pos);
 		if (AreWeThere(0.0f) == 1)
 		{
 			MoveState = MOVE_TO_STATES_FINAL_STEP;
-			step.Init(Pos.x - goal.x, Pos.z - goal.z, 0.0f);
+			step.Init(Pos.WholeX() - goal.WholeX(), Pos.WholeZ() - goal.WholeZ(), 0.0f);
 		}
 		break;
 	}
@@ -605,7 +621,7 @@ int MobileWallHug::MoveTo()
 		if (AreWeThere(0.0f) == 1)
 		{
 			MoveState = MOVE_TO_STATES_FINAL_STEP;
-			step.Init(Pos.x - goal.x, Pos.z - goal.z, 0.0f);
+			step.Init(Pos.WholeX() - goal.WholeX(), Pos.WholeZ() - goal.WholeZ(), 0.0f);
 		}
 		break;
 	case MOVE_TO_STATES_ORBIT_CW: {
@@ -617,26 +633,25 @@ int MobileWallHug::MoveTo()
 			break;
 		}
 		result = MobileWallHug_InCircleStuff<true>::MoveToCircleHugCircle(this);
-		uint32_t turns = circle_hug_info.EntryDistance != (int16_t)0xffff
-		                     ? (uint16_t)circle_hug_info.EntryDistance
-		                     : g_CircleHugStateInfo.ExtendedEntryDistances[this];
+		uint32_t turns = circle_hug_info.EntryDistance != 0xffff ? circle_hug_info.EntryDistance
+		                                                         : g_CircleHugStateInfo.ExtendedEntryDistances[this];
 		if (AreWeThere(0.0f) == 1)
 		{
 			MoveState = MOVE_TO_STATES_FINAL_STEP;
-			step.Init(Pos.x - goal.x, Pos.z - goal.z, 0.0f);
+			step.Init(Pos.WholeX() - goal.WholeX(), Pos.WholeZ() - goal.WholeZ(), 0.0f);
 			break;
 		}
 		float limit = (float)turns * (1.0f / 0x4000) * (float)turns;
 		if (Pos.GetMetresDistanceSq(goal) < limit)
 		{
-			float dz = (float)Pos.z - (float)goal.z;
-			float dx = (float)Pos.x - (float)goal.x;
+			float dz = (float)Pos.WholeZ() - (float)goal.WholeZ();
+			float dx = (float)Pos.WholeX() - (float)goal.WholeX();
 			if (step.x * dz - step.z * dx < 0.0f && dx * step.x + dz * step.z < 0.0f)
 			{
 				InitStepsXZSetAngle(GUtils::GetAngleFromXZ(circle_hug_info.GetObjCoords(), Pos));
 				MoveState = MOVE_TO_STATES_EXIT_CIRCLE_CW;
 				EraseFromCircleHugSet(g_CircleHugStateInfo.CompletedLookahead, this);
-				if (circle_hug_info.EntryDistance == -1)
+				if (circle_hug_info.EntryDistance == 0xffff)
 				{
 					std::map<MobileWallHug*, uint32_t>::iterator it =
 						g_CircleHugStateInfo.ExtendedEntryDistances.find(this);
@@ -659,26 +674,25 @@ int MobileWallHug::MoveTo()
 			break;
 		}
 		result = MobileWallHug_InCircleStuff<false>::MoveToCircleHugCircle(this);
-		uint32_t turns = circle_hug_info.EntryDistance != (int16_t)0xffff
-		                     ? (uint16_t)circle_hug_info.EntryDistance
-		                     : g_CircleHugStateInfo.ExtendedEntryDistances[this];
+		uint32_t turns = circle_hug_info.EntryDistance != 0xffff ? circle_hug_info.EntryDistance
+		                                                         : g_CircleHugStateInfo.ExtendedEntryDistances[this];
 		if (AreWeThere(0.0f) == 1)
 		{
 			MoveState = MOVE_TO_STATES_FINAL_STEP;
-			step.Init(Pos.x - goal.x, Pos.z - goal.z, 0.0f);
+			step.Init(Pos.WholeX() - goal.WholeX(), Pos.WholeZ() - goal.WholeZ(), 0.0f);
 			break;
 		}
 		float limit = (float)turns * (1.0f / 0x4000) * (float)turns;
 		if (Pos.GetMetresDistanceSq(goal) < limit)
 		{
-			float dz = (float)Pos.z - (float)goal.z;
-			float dx = (float)Pos.x - (float)goal.x;
+			float dz = (float)Pos.WholeZ() - (float)goal.WholeZ();
+			float dx = (float)Pos.WholeX() - (float)goal.WholeX();
 			if (step.x * dz - step.z * dx > 0.0f && dx * step.x + dz * step.z < 0.0f)
 			{
 				InitStepsXZSetAngle(GUtils::GetAngleFromXZ(circle_hug_info.GetObjCoords(), Pos));
 				MoveState = MOVE_TO_STATES_EXIT_CIRCLE_CCW;
 				EraseFromCircleHugSet(g_CircleHugStateInfo.CompletedLookahead, this);
-				if (circle_hug_info.EntryDistance == -1)
+				if (circle_hug_info.EntryDistance == 0xffff)
 				{
 					std::map<MobileWallHug*, uint32_t>::iterator it =
 						g_CircleHugStateInfo.ExtendedEntryDistances.find(this);
@@ -703,13 +717,13 @@ int MobileWallHug::MoveTo()
 			break;
 		}
 		MapCoords pos = Pos;
-		pos.x += step.x;
-		pos.z += step.z;
+		pos.AddToWholeX(step.x);
+		pos.AddToWholeZ(step.z);
 		result = MoveMapObject(pos);
 		if (AreWeThere(0.0f) == 1)
 		{
 			MoveState = MOVE_TO_STATES_FINAL_STEP;
-			step.Init(Pos.x - goal.x, Pos.z - goal.z, 0.0f);
+			step.Init(Pos.WholeX() - goal.WholeX(), Pos.WholeZ() - goal.WholeZ(), 0.0f);
 			break;
 		}
 		float distSq = circle_hug_info.GetObjCoords().GetMetresDistanceSq(Pos);
@@ -746,8 +760,8 @@ int MobileWallHug::SimpleMoveTo()
 	int       result = 1;
 	MapCoords pos = Pos;
 	GetDestPos();
-	pos.x += step.x;
-	pos.z += step.z;
+	pos.AddToWholeX(step.x);
+	pos.AddToWholeZ(step.z);
 	if (MoveMapObject(pos) == OBJECT_MOVE_RESULT_CHANGED_CELL)
 	{
 		result = OBJECT_MOVE_RESULT_CHANGED_CELL;
@@ -830,7 +844,7 @@ int MobileWallHug::MoveToWander(const MapCoords* centre, long min_dist, long max
 int MobileWallHug::MoveByStep(int& direction)
 {
 	MapCoords pos = Pos;
-	MapCoords next((long)(pos.x + step.x), (long)(pos.z + step.z), pos.Altitude());
+	MapCoords next((long)(pos.WholeX() + step.x), (long)(pos.WholeZ() + step.z), pos.Altitude());
 	return MoveMapObject(next);
 }
 
@@ -1004,8 +1018,8 @@ bool32_t MobileWallHug::Save(GameOSFile& file)
 		case MOVE_TO_STATES_EXIT_CIRCLE_CCW:
 		case MOVE_TO_STATES_EXIT_CIRCLE_CW: {
 			file.WriteIt(circle_hug_info.TurnsToObj);
-			uint32_t turns = circle_hug_info.EntryDistance != (int16_t)0xffff
-			                     ? (uint16_t)circle_hug_info.EntryDistance
+			uint32_t turns = circle_hug_info.EntryDistance != 0xffff
+			                     ? circle_hug_info.EntryDistance
 			                     : g_CircleHugStateInfo.ExtendedEntryDistances[this];
 			file.WriteIt(turns);
 			CircleHugInfo::ResolutionInfoT info;
@@ -1051,7 +1065,7 @@ bool32_t MobileWallHug::Load(GameOSFile& file)
 			if (turns >= 0xffff)
 			{
 				g_CircleHugStateInfo.ExtendedEntryDistances[this] = turns;
-				circle_hug_info.EntryDistance = -1;
+				circle_hug_info.EntryDistance = 0xffff;
 			}
 			else
 			{
@@ -1092,7 +1106,7 @@ struct IntersectIntervalLine
 	// BW1W120 inlined BW1M119 inlined
 	IntersectIntervalLine() {}
 	// BW1W120 inlined BW1M119 inlined
-	IntersectIntervalLine(NewCollide::Obj* collide_obj, const Point2D& origin, const Point2D& dir)
+	IntersectIntervalLine(NewCollide::Obj* collide_obj, const Point2D& origin, Point2D& dir)
 	{
 		Init(collide_obj, origin, dir);
 	}
@@ -1110,14 +1124,15 @@ struct IntersectIntervalLine
 		}
 	}
 	// BW1W120 0060cf20 BW1M119 inlined
-	void Init(NewCollide::Obj* collide_obj, const Point2D& origin, const Point2D& dir)
+	void Init(NewCollide::Obj* collide_obj, const Point2D& origin, Point2D& dir)
 	{
 		Point2D offset(collide_obj->position.x, collide_obj->position.z);
 		offset -= origin;
-		t1 = offset * dir;
+		t1 = dir * offset;
 		float radius = collide_obj->radius;
 		t0 = t1 - radius;
-		disc = radius * radius - offset.GetNormSq() + t1 * t1;
+		float marginSq = (radius * radius) - offset.GetNormSq();
+		disc = marginSq + t1 * t1;
 		obj = collide_obj;
 		if (t0 < -0.2 && disc > 0.0f)
 		{
@@ -1235,7 +1250,7 @@ inline void ObjectCircleIterator::Next(const MapCoords& coords)
 		Init(index + 1, coords);
 		return;
 	}
-	if (CollideData->obj->IteratorList)
+	else if (CollideData->obj->IteratorList)
 	{
 		index++;
 		if (index < CollideData->obj->IteratorList->count)
@@ -1267,16 +1282,10 @@ uint32_t MobileWallHug::MoveToCircleHugLinearSquareSweep(const MapCoords& coords
 		{
 			it.Next(coords);
 			if (!it.IsValid())
-			{
 				break;
-			}
 			nearest->Init(it, origin, dir);
 		}
-		if (!it.IsValid())
-		{
-			circle_hug_info.TurnsToObj = 0xff;
-		}
-		else
+		if (it.IsValid())
 		{
 			for (it.Next(coords); it.IsValid(); it.Next(coords))
 			{
@@ -1285,51 +1294,37 @@ uint32_t MobileWallHug::MoveToCircleHugLinearSquareSweep(const MapCoords& coords
 				{
 					it.Next(coords);
 					if (!it.IsValid())
-					{
 						break;
-					}
 					current->Init(it, origin, dir);
 				}
 				if (!it.IsValid())
-				{
 					break;
-				}
 				if (*current < *nearest)
-				{
-					IntersectIntervalLine* swap = nearest;
-					nearest = current;
-					current = swap;
-				}
+					std::swap(nearest, current);
 			}
 			nearest->Resolve();
 			if (nearest->t0 == MaxFloat)
-			{
 				circle_hug_info.TurnsToObj = 0xff;
-			}
 			else
 			{
 				nearest->t0 /= length;
 				if (nearest->t0 > 255.0f)
-				{
 					circle_hug_info.TurnsToObj = 0xff;
-				}
 				else
 				{
 					circle_hug_info.TurnsToObj = (uint8_t)(nearest->t0 > 0.0f ? nearest->t0 : 0.0f);
 					if (circle_hug_info.TurnsToObj != 0xff)
-					{
 						circle_hug_info.SetObjectPtr(nearest->obj, this, false);
-					}
 				}
 			}
 		}
+		else
+			circle_hug_info.TurnsToObj = 0xff;
 		delete nearest;
 		delete current;
 	}
 	else
-	{
 		circle_hug_info.TurnsToObj = 0xff;
-	}
 	return 1;
 }
 
@@ -1345,14 +1340,19 @@ inline bool IsLandscapeBlocker(NewCollide::Obj* obj)
 
 int MobileWallHug::MoveToCircleHug()
 {
-	MapCoords next((long)(Pos.x + step.x), (long)(Pos.z + step.z), Pos.Altitude());
+	MapCoords next((long)(Pos.WholeX() + step.x), (long)(Pos.WholeZ() + step.z), Pos.Altitude());
 	if (next.MapX() != Pos.MapX() || next.MapZ() != Pos.MapZ())
 	{
 		InitStepsXZ();
 		MoveToCircleHugLinearSquareSweep(next);
 	}
 
-	if (circle_hug_info.TurnsToObj != 0xff && circle_hug_info.TurnsToObj-- == 0)
+	if (circle_hug_info.TurnsToObj == 0xff)
+	{
+		return MoveMapObject(next);
+	}
+
+	if (circle_hug_info.TurnsToObj-- == 0)
 	{
 		Point2D dir;
 		WholeXZToPoint2D(dir, step.x, step.z);
@@ -1389,7 +1389,7 @@ int MobileWallHug::MoveToCircleHug()
 		if (turns >= 0xffff)
 		{
 			g_CircleHugStateInfo.ExtendedEntryDistances[this] = turns;
-			circle_hug_info.EntryDistance = -1;
+			circle_hug_info.EntryDistance = 0xffff;
 		}
 		else
 		{
@@ -1518,9 +1518,7 @@ inline uint32_t MobileWallHug_InCircleStuff<clockwise>::MoveToCircleHugCircleSqu
 			}
 			if (*current < *nearest && (!it.DoIPointAtLandscapeMaterial() || nearest->obj != NULL))
 			{
-				IntersectIntervalCircle<clockwise>* swap = nearest;
-				nearest = current;
-				current = swap;
+				std::swap(nearest, current);
 			}
 		}
 		if (nearest->HalfChordLengthSq > 0.0f)
@@ -1677,11 +1675,11 @@ void EditorHug::PrssKey(LH_KEY key, uint16_t modifier)
 		villager->circle_hug_info.TurnsToObj = original->circle_hug_info.TurnsToObj;
 		villager->circle_hug_info.EntryDistance = original->circle_hug_info.EntryDistance;
 		villager->circle_hug_info.SetObjectPtr(original->circle_hug_info.GetObjectPtr(), villager, false);
-		villager->MoveState = original->MoveState;
+		villager->SetMoveState(original->GetMoveState());
 		villager->goal = original->goal;
 		villager->step.Init(original->step.x, original->step.z, original->step.altitude);
 		villager->GameAngle = original->GameAngle;
-		if (villager->circle_hug_info.EntryDistance == -1)
+		if (villager->circle_hug_info.EntryDistance == 0xffff)
 		{
 			g_CircleHugStateInfo.ExtendedEntryDistances[villager] =
 				g_CircleHugStateInfo.ExtendedEntryDistances[original];
@@ -1720,7 +1718,7 @@ void EditorHug::PrssKey(LH_KEY key, uint16_t modifier)
 				float bottom = (long)(pos.y / 10.0f) * 10.0f + 0.001f - centre.y;
 				float top = (long)(pos.y / 10.0f) * 10.0f + 9.999f - centre.y;
 				bool  found = false;
-				if (villager->MoveState == MOVE_TO_STATES_ORBIT_CW)
+				if (villager->GetMoveState() == MOVE_TO_STATES_ORBIT_CW)
 				{
 					Point2DCompare<true>::origin = pos - centre;
 					Point2DCompare<true> best;
@@ -1826,7 +1824,7 @@ void EditorHug::PrssKey(LH_KEY key, uint16_t modifier)
 					villager->MoveMapObject(ConvertPoint2DToMapCoords(best.point + centre));
 					MobileWallHug_InCircleStuff<true>::MoveToCircleHugCircleSquareSweep(villager, villager->GetPos());
 				}
-				else if (villager->MoveState == MOVE_TO_STATES_ORBIT_CCW)
+				else if (villager->GetMoveState() == MOVE_TO_STATES_ORBIT_CCW)
 				{
 					Point2DCompare<false>::origin = pos - centre;
 					Point2DCompare<false> best;
@@ -1977,8 +1975,8 @@ inline void GetCollideObjs(Object* object, NewCollide::Obj**& objs, int& count)
 	}
 	else if (collide->obj->IteratorList)
 	{
-		objs = collide->obj->IteratorList->objs;
 		count = collide->obj->IteratorList->count;
+		objs = collide->obj->IteratorList->objs;
 	}
 	else
 	{
@@ -2055,7 +2053,7 @@ void MobileWallHug::ProcessRemoveFromMap(MultiMapFixed* map_fixed)
 				for (std::set<MobileWallHug*>::iterator mwh = (*found).second.begin(); mwh != (*found).second.end();
 				     ++mwh)
 				{
-					(*mwh)->circle_hug_info.EntryDistance = -1;
+					(*mwh)->circle_hug_info.EntryDistance = 0xffff;
 					g_CircleHugStateInfo.ExtendedEntryDistances[*mwh] = 0x7fffffff;
 				}
 			}

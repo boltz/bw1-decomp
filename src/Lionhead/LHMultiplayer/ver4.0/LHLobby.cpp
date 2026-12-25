@@ -21,7 +21,7 @@
 #include "LHPlayer.h"
 #include "LHServerListener.h"
 
-static LHErrorCode* LHLogErrorCodes = LH_NET_Errors;
+static LHErrorCode* LHLogErrorCodes = LHNetErrors;
 static char*        LHLogLibraryName = "MultiplayerLib";
 
 enum
@@ -34,24 +34,24 @@ static unsigned long LobbyListenerPort = LH_TRANSPORT_DEFAULT_PORT;
 
 LHTransportInfo LH_LIONHEAD_DEFAULT_LISTNER_ADDRESS(LH_TRANSPORT_TYPE_UDP, sizeof(unsigned short), &LobbyListenerPort);
 
-bool          LHLobby::GameRunning;
-void*         LHLobby::UserData;
-unsigned long LHLobby::UserDataLen;
-void*         LHLobby::MGJCallbackParam;
-LH_MGJ_CALLBACK_RETURN (*LHLobby::MGJCallback)(void* param);
-LH_OPERATING_MODE               LHLobby::MessageServerMode;
-bool32_t                        LHLobby::SendFullChecksum;
-bool32_t                        LHLobby::RunMessageServerOnThisHost;
-char                            LHLobby::GameFile[_MAX_PATH];
-char                            LHLobby::UserFile[_MAX_PATH];
-char                            LHLobby::ConnectedLobbyName[LH_MAX_LOBBY_NAME_LENGTH + 1];
 LHLinkedList<LHLocalLobbyInfo*> LHLobby::LocalLobbyList;
 LHTransportInfo                 LHLobby::MSAcceptorInfo;
-LHLinkedList<LHPlayer*>         LHLobby::LANPlayerList;
+char                            LHLobby::ConnectedLobbyName[LH_MAX_LOBBY_NAME_LENGTH + 1];
 LHLobby*                        LHLobby::InternalLobbyServerConnection;
-LHLobbyServer*                  LHLobby::InternalLobbyServer;
-bool32_t                        LHLobby::InternalLobbyServerRunning;
 unsigned long                   LHLobby::OpenLobbyCount;
+bool32_t                        LHLobby::InternalLobbyServerRunning;
+LHLobbyServer*                  LHLobby::InternalLobbyServer;
+LHLinkedList<LHPlayer*>         LHLobby::LANPlayerList;
+char                            LHLobby::UserFile[_MAX_PATH + 1];
+char                            LHLobby::GameFile[_MAX_PATH + 1];
+bool32_t                        LHLobby::RunMessageServerOnThisHost;
+bool32_t                        LHLobby::SendFullChecksum;
+LH_OPERATING_MODE               LHLobby::MessageServerMode;
+LH_MGJ_CALLBACK_RETURN (*LHLobby::MGJCallback)(void* param);
+void*         LHLobby::MGJCallbackParam;
+unsigned long LHLobby::UserDataLen;
+void*         LHLobby::UserData;
+bool          LHLobby::GameRunning;
 
 void LHLobby::ClearAllData()
 {
@@ -445,7 +445,8 @@ LH_RETURN LHLobby::StartInternalMessageServer(LHLobbyChannel* channel, unsigned 
 		else
 			transportInfo = server->GetConnectionAcceptorInfo();
 		channel->InternalMessageServer = server;
-		return SendStartMServeResult(channel->GetName(), true, transportInfo, channel->InternalMessageServer->Mode);
+		LH_OPERATING_MODE serverMode = server->Mode;
+		return SendStartMServeResult(channel->GetName(), true, transportInfo, serverMode);
 	}
 	SendStartMServeResult(channel->GetName(), false, NULL, LH_OPERATING_MODE_NONE);
 	return LH_FAIL;
@@ -653,7 +654,7 @@ restartAdd:
 			bool32_t  found = false;
 			for (LHLinkedListIterator<LHPlayer*> lanIt = LANPlayerList.GetStart(); lanIt; lanIt++)
 			{
-				if (lanIt.Get()->UserId == player->UserId)
+				if (lanIt.Get()->UserId.id == player->UserId.id)
 				{
 					found = true;
 					break;
@@ -678,7 +679,7 @@ restartRemove:
 		{
 			for (LHLinkedListIterator<LHPlayer*> playerIt = lobbyIt.Get()->Players.GetStart(); playerIt; playerIt++)
 			{
-				if (player->UserId == playerIt.Get()->UserId)
+				if (player->UserId.id == playerIt.Get()->UserId.id)
 				{
 					found = true;
 					break;

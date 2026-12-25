@@ -114,9 +114,7 @@ void SpellIcon::SetToZero()
 	field_0x84 = 0;
 	graphic.Clear();
 	SpecularColor = 0;
-	SpellCoords.x = 0;
-	SpellCoords.z = 0;
-	SpellCoords.altitude = 0;
+	SpellCoords.Clear();
 }
 
 int SpellIcon::GetSpellIconPlacementIndex()
@@ -451,7 +449,7 @@ void SpellIcon::TChargingData::Draw(SpellIcon* icon)
 	sheet->PulseLevel = power;
 	sheet->Update((float)LH3DTech::GetGameTimeInc() * 0.001f);
 	sheet->Material = GlobalTextures::GetLightSheetMaterial();
-	if (LH3DRender::g_started_frame)
+	if (LH3DRender::StartedFrame())
 	{
 		LH3DRender::g_zsorter->NewZObject(sheet, (LH3DZSorter::DrawCallback)&LightSheet::Draw,
 		                                  LH3DTech::GetValueForZSorter(sheet->Centre), 0);
@@ -760,7 +758,7 @@ int SpellSeedGraphic::MoveMapObject(const MapCoords& coords)
 {
 	Pos = coords;
 	MapCoords raised = coords;
-	raised.altitude = raised.GetAltitude() + 1.0f;
+	raised.SetAltitude(raised.GetAltitude() + 1.0f);
 	LHPoint point;
 	GLandscape::ConvertMapCoordToLandscapePoint(raised, point);
 	PSys->SetOriginAndMoveAllAtoms(point);

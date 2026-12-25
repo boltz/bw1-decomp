@@ -67,7 +67,7 @@ struct IPoint
 
 	// Constructors
 
-	// BW1W120 inlined BW1M119 01086010 (LHCombined Release)
+	// BW1W120 005f04c0 BW1M119 01086010 (LHCombined Release)
 	IPoint() {}
 
 	// Non-virtual methods
@@ -197,8 +197,8 @@ struct PhysOb
 	// BW1W120 007fe260 BW1M119 01082a10 (LHCombined Release)
 	int UpdateMotion();
 #ifdef VERSION_BW1WCI
-	// BW1WCI 00818500 BW1MCI119 null
-	void SetRestSpeedMultiplier(float multiplier);
+	// BW1WCI 00818500 BW1MCI119 01086c00 (LHCombined Release)
+	void SetBaseMult(float multiplier);
 #endif
 };
 #if defined(VERSION_BW1WCI)
@@ -206,5 +206,13 @@ static_assert(sizeof(PhysOb) == 0x180, "Data type is of wrong size");
 #else
 static_assert(sizeof(PhysOb) == 0x17c, "Data type is of wrong size");
 #endif
+
+// BW1W120 007fcb30 BW1M119 inlined
+inline void __fastcall TransformVector(const LHMatrix& matrix, LHPoint& result, const LHPoint& vector)
+{
+	result.x = vector.x * matrix.m[0] + vector.y * matrix.m[3] + vector.z * matrix.m[6];
+	result.y = vector.x * matrix.m[1] + vector.y * matrix.m[4] + vector.z * matrix.m[7];
+	result.z = vector.x * matrix.m[2] + vector.y * matrix.m[5] + vector.z * matrix.m[8];
+}
 
 #endif /* BW1_DECOMP_PHYS_OB_INCLUDED_H */

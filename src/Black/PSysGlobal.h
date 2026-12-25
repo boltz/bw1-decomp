@@ -66,16 +66,22 @@ public:
 	static PARTICLE_TYPE PreloadTypes[PSYS_PRELOAD_TYPE_COUNT];
 	// BW1W120 00c029d0 BW1M119 0198a910
 	static bool32_t ApplyLightningEffect;
+	// BW1W120 00c029d4 BW1M119 0198a914
+	static bool32_t ApplyManaPathNoise;
 	// BW1W120 00c029e0 BW1M119 0198a920
 	static bool32_t CameraPathsEnabled;
 	// BW1W120 00c029e4 BW1M119 0198a924
 	static bool32_t ProcessLightningStrikes;
 	// BW1W120 00c029e8 BW1M119 0198a928
 	static bool32_t ProcessObjectArcs;
+	// BW1W120 00c029ec BW1M119 0198a92c
+	static bool32_t ExplosionsDestroyObjects;
 	// BW1W120 00c029f0 BW1M119 0198a930
 	static bool32_t RunGameLoop;
 	// BW1W120 00c029f4 BW1M119 0198a934
 	static bool32_t RunDrawLoop;
+	// BW1W120 00c02a08 BW1M119 0198a944
+	static bool32_t ProcessBeliefSprites;
 	// BW1W120 00d4ec00
 	static bool32_t WireframeMeshes;
 	// BW1W120 00d4ec08

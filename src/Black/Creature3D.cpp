@@ -8,7 +8,6 @@
 
 #include <Lionhead/LHLib/ver5.0/LHWin.h>                    /* For operator new(size_t, const char*, uint32_t) */
 #include <chlasm/CreatureSpec.h>                            /* For CREATURE_ANIMATIONS */
-#include <Lionhead/LH3DLib/development/Blob.h>              /* For DrawASparkle */
 #include <Lionhead/LH3DLib/development/CollideBox.h>        /* For struct CollideBox */
 #include <LHALL/Released/Headers/LH3DDivers.h>              /* For FishRush */
 #include <Lionhead/LH3DLib/development/LH3DComplexObject.h> /* For LH3DComplexObject */
@@ -20,14 +19,13 @@
 #include <Lionhead/LH3DLib/development/LH3DTech.h>          /* For LH3DTech::g_camera */
 #include <Lionhead/LH3DLib/development/LH3DVertex.h>        /* For LH3DVertex */
 #include <Lionhead/LH3DLib/development/LH3DWetFeet.h>       /* For LH3DWetFeet */
-#include <Lionhead/LH3DLib/development/RPFollow.h>          /* For RPFollow */
 #include <Lionhead/LH3DLib/development/RPlan.h>             /* For RPlan */
 #include <Lionhead/LH3DLib/development/Route.h>             /* For Route */
 #include <Lionhead/LHLog/ver4.0/LHDebugStack.h>             /* For GetCurrentStackString */
 
 #include "ColourConstants.h"        /* For White */
 #include "CreatureFightConstants.h" /* For FightLifeLossScale */
-#include "LandscapeConstants.h"     /* For LandscapeExtent */
+#include <Lionhead/LH3DLib/development/RPFollow.h>
 
 #include "Abode.h"
 #include "AnimalDove.h"
@@ -53,7 +51,7 @@
 #include "InterfaceStatus.h"
 #include "JCMisc.h"
 #include "LeashStatus.h"
-#include "LiquidParticle.h"
+#include <Lionhead/LH3DLib/development/LiquidParticle.h>
 #include "MagicEffectInfo.h"
 #include "Map.h"
 #include "MobileObjectInfo.h"
@@ -73,7 +71,7 @@
 #include "StoragePit.h"
 #include "TownCentre.h"
 #include "Utils.h"
-#include "ViscousLiquid.h"
+#include <Lionhead/LH3DLib/development/LH3DFragMesh.h>
 #include "PileFood.h"
 #include "MobileObject.h"
 
@@ -101,7 +99,7 @@ inline float GCamera::GetDistance(const LHPoint& point)
 {
 	LHPoint pos;
 	GetPosition(pos);
-	return pos.GetDistance(point);
+	return pos.GetRange(point);
 }
 
 float LH3DCreature::FightSpeed = 1.1f;
@@ -240,7 +238,7 @@ LH3DCreature::LH3DCreature(LH3DCreature& other, const LHPoint& pos, void* param_
 	creature = NULL;
 	RpFollow = NEW(465) RPFollow;
 	field_0x571c = 0x10;
-	RpFollow->Init((int)creature, FollowerCallbackFunction, FollowerCallbackPrepareAnims, FollowerCallbackGetStopDist,
+	RpFollow->Init(0, FollowerCallbackFunction, FollowerCallbackPrepareAnims, FollowerCallbackGetStopDist,
 	               field_0x571c);
 	Init((LHPoint&)pos, param_3);
 	DynamicShadow->CreateDynamicShadow();
@@ -256,7 +254,7 @@ LH3DCreature::LH3DCreature(LH3DCreature& other, const LHPoint& pos, void* param_
 	field_0x57a0 = 1;
 	strcpy(FileName, other.FileName);
 	LoadBinary(FileName, false);
-	SetSize(other.Size1);
+	SetSize(other.GetSize());
 	float value = other.GetThinFat();
 	ThinFat = value > -1.0f ? (min(value, 1.0f)) : -1.0f;
 	value = other.GetWeakStrong();
@@ -264,6 +262,11 @@ LH3DCreature::LH3DCreature(LH3DCreature& other, const LHPoint& pos, void* param_
 	value = other.GetEvilGood();
 	EvilGood = value > -1.0f ? (min(value, 1.0f)) : -1.0f;
 	creature = NULL;
+}
+
+float LH3DCreature::GetAltitude(const LHPoint& pos)
+{
+	return LH3DIsland::GetAltitude(pos);
 }
 
 LH3DCreature::LH3DCreature(Creature* creature, const LHPoint& pos, void* param_3)
@@ -307,7 +310,7 @@ void LH3DCreature::GetBoundingSphere(LHPoint& centre, float& radius)
 		BoundingSphereRadius = 0.0f;
 		for (i = 0; i < NumBoneMatrices; i++)
 		{
-			float distance = matrices[i].GetPos().GetDistance(BoundingSphereCentre);
+			float distance = matrices[i].GetPos().GetRange(BoundingSphereCentre);
 			if (distance > BoundingSphereRadius)
 			{
 				BoundingSphereRadius = distance;
@@ -1093,7 +1096,7 @@ long LH3DCreature::FindMirrorBone(long bone)
 	for (long i = 0; i < NumBoneMatrices; i++)
 	{
 		LHPoint mirrored(-matrices[i]._41, matrices[i]._42, matrices[i]._43);
-		float   distance = mirrored.GetDistance(pos);
+		float   distance = mirrored.GetRange(pos);
 		if (distance < best)
 		{
 			best = distance;
@@ -1649,7 +1652,7 @@ void LH3DCreature::UpdateTime(int time)
 									{
 										abode->DestructionMesh = NEW(2149) FragMesh(abode->Game3dObject);
 									}
-									float speed = diff.Normalise() * 10.0f;
+									float speed = diff.Normalize() * 10.0f;
 									// TODO: The Mac builds the impulse straight from diff; this copy-then-scale form is the one
 									// that reproduces the target's Normalise and multiply scheduling.
 									LHPoint impulse = diff;
@@ -1866,7 +1869,7 @@ void LH3DCreature::PlayASoundEffect(long param_1, long param_2, bool param_3)
 		sound[0] = size > 1 ? (min(size, 3)) : 1;
 		long alignment = (long)((1.0f - EvilGood) * 1.5f + 1.0f);
 		sound[1] = alignment > 1 ? (min(alignment, 3)) : 1;
-		sound[2] = field_0x4830;
+		sound[2] = SoundHitter;
 		sound[3] = GSoundMap::GetSurfaceType(coords);
 		sound[4] = param_1;
 		LH_AudioBank* bank =
@@ -3836,8 +3839,8 @@ void LH3DCreature::DoStaticAction()
 				GLandscape::ConvertLandscapePointToMapCoord(anus, coords);
 				MobileObject* poo =
 					MobileObject::Create(coords, &GMobileObjectInfo::GetInfo()[MOBILE_OBJECT_INFO_LUMP_OF_POO], NULL,
-				                         (GAME_FLOAT_RAND(4870, 6.2831855f)), Size1 * 1.5f);
-				poo->Pos.altitude = anus.y - GetAltitude(anus);
+				                         GAME_FLOAT_RAND(4870, 6.2831855f), Size1 * 1.5f);
+				poo->Pos.SetAltitude(anus.y - GetAltitude(anus));
 				float   angle = Heading + 3.1415927f;
 				LHPoint velocity(5.0f * (float)sin(angle), 0.0f, 5.0f * -(float)cos(angle));
 				LHPoint spin(0.0f, 0.0f, 0.0f);
@@ -4279,7 +4282,7 @@ void LH3DCreature::DoKickingAction()
 			{
 				sound[0] = 0;
 				sound[1] = 0;
-				sound[2] = 19;
+				sound[2] = IMPACT_SOUND_HITTER_ABODE;
 				sound[3] = 0;
 				sound[4] = IMPACT_SOUND_EVENT_KICK;
 				GGlobal::Global.audio->SamplePlayAnimEffect(ActionObject, distance, sound, 0,
@@ -4290,7 +4293,7 @@ void LH3DCreature::DoKickingAction()
 			{
 				sound[0] = 0;
 				sound[1] = 0;
-				sound[2] = 22;
+				sound[2] = IMPACT_SOUND_HITTER_STONE;
 				sound[3] = 0;
 				sound[4] = IMPACT_SOUND_EVENT_KICK;
 				GGlobal::Global.audio->SamplePlayAnimEffect(ActionObject, distance, sound, 0,
@@ -4301,7 +4304,7 @@ void LH3DCreature::DoKickingAction()
 			{
 				sound[0] = 0;
 				sound[1] = 0;
-				sound[2] = 25;
+				sound[2] = IMPACT_SOUND_HITTER_WOOD;
 				sound[3] = 0;
 				sound[4] = IMPACT_SOUND_EVENT_KICK;
 				GGlobal::Global.audio->SamplePlayAnimEffect(ActionObject, distance, sound, 0,
@@ -4319,7 +4322,7 @@ void LH3DCreature::DoKickingAction()
 				{
 					sound[0] = 0;
 					sound[1] = 0;
-					sound[2] = 20;
+					sound[2] = IMPACT_SOUND_HITTER_TREE_RUSTLE;
 					sound[3] = 0;
 					// Original bug, kept here and in the two branches below: the event goes into sound[3] instead of
 					// sound[4] (the Mac stores sound[3] twice too).
@@ -4333,7 +4336,7 @@ void LH3DCreature::DoKickingAction()
 			{
 				sound[0] = 0;
 				sound[1] = 0;
-				sound[2] = 22;
+				sound[2] = IMPACT_SOUND_HITTER_STONE;
 				sound[3] = 0;
 				sound[3] = IMPACT_SOUND_EVENT_KICK;
 				GGlobal::Global.audio->SamplePlayAnimEffect(ActionObject, distance, sound, 0,
@@ -4344,7 +4347,7 @@ void LH3DCreature::DoKickingAction()
 			{
 				sound[0] = 0;
 				sound[1] = 0;
-				sound[2] = 22;
+				sound[2] = IMPACT_SOUND_HITTER_STONE;
 				sound[3] = 0;
 				sound[3] = IMPACT_SOUND_EVENT_KICK;
 				GGlobal::Global.audio->SamplePlayAnimEffect(ActionObject, distance, sound, 0,
@@ -4365,7 +4368,7 @@ void LH3DCreature::DoKickingAction()
 					float randomAngle = (GAME_RAND(5459, 11) - 5) / 10.0f;
 					float randomHeight1 = GAME_RAND(5460, 100) / 100.0f;
 					float randomHeight2 = GAME_RAND(5461, 100) / 100.0f;
-					float altitude = LH3DIsland::GetAltitude(LH3DMapCoords(kickPos.x, kickPos.z));
+					float altitude = LH3DIsland::GetAltitude(kickPos);
 					if (kickPos.y < altitude)
 					{
 						kickPos.y = altitude;
@@ -4897,9 +4900,7 @@ void LH3DCreature::AttemptAttack(long action, float param_2)
 		return;
 	}
 	LHPoint dir = FightCreature->GetPos() - position;
-	// TODO: the Mac inlines the same rsqrt normalise as the camera code's FastNormalizeInline, but here the target
-	// multiplies 1/sqrt * x (the shape `SetSize(1.0f)` gives); FastNormalizeInline as declared gives x * 1/sqrt.
-	dir.FastNormalizeInline();
+	dir.ScaleToSize(1.0f);
 	LHMatrix matrix;
 	GetPositionMatrix(&matrix);
 	int hits[12];
@@ -5180,7 +5181,7 @@ void LH3DCreature::DoFightActionAction()
 						if (boite->GetImpactPoint(FightCreature->GetMesh(), anus, dir, impact, normal))
 						{
 							LHPoint toImpact = impact - anus;
-							float   length = dir.Normalise();
+							float   length = dir.Normalize();
 							float   along = dir.DotProductInline(toImpact);
 							if (along > 0.0f && along < length)
 							{
@@ -5390,17 +5391,14 @@ void LH3DCreature::DoFightPullApart()
 		float   extent = GetForwardExtent() + FightCreature->GetForwardExtent();
 		if (distance < extent)
 		{
-			// TODO: 90%. The target shares one stack slot between dir and newPos, keeps x/y of the second sum on
-			// the FPU and computes push as dir.x * overlap (not overlap * dir.x). It matches 100% with
-			// `LHPoint push(dir.x * overlap, dir.y * overlap, dir.z * overlap)` plus a field-wise
-			// LHPoint::operator=, but that operator breaks ten matched functions (they need bitwise copies).
-			LHPoint push = dir * ((extent - distance) * 0.5f);
+			float   overlap = (extent - distance) * 0.5f;
+			LHPoint push(dir.x * overlap, dir.y * overlap, dir.z * overlap);
 			LHPoint newPos = position - push;
 			if (newPos.GetDistance2D(ArenaCentre) < ArenaEdgeFraction * ArenaRadius)
 			{
 				SetPos(newPos);
 			}
-			newPos = FightCreature->position + push;
+			newPos.Set(FightCreature->position + push);
 			if (newPos.GetDistance2D(ArenaCentre) < ArenaEdgeFraction * ArenaRadius)
 			{
 				FightCreature->SetPos(newPos);
@@ -5862,7 +5860,7 @@ void LH3DCreature::DoDiscardAction()
 			}
 			else
 			{
-				HeldObject->Pos.altitude = handPos.y - altitude;
+				HeldObject->Pos.SetAltitude(handPos.y - altitude);
 				UpdateHeldObjects3Angles();
 				GPlayer* player = creature ? creature->GetPlayer() : NULL;
 				LogCurrentBufferMatrixes(SafeBuffer0, NumBoneMatrices, MoveState);
@@ -6035,7 +6033,7 @@ void LH3DCreature::DoThrowingAction()
 		LHPoint handPos;
 		LH3DAnim::GetGraspPoint(SafeBuffer0, meshes[CurrentMesh], handPos, hand);
 		GLandscape::ConvertLandscapePointToMapCoord(handPos, HeldObject->Pos);
-		HeldObject->Pos.altitude = handPos.y - GetAltitude(handPos);
+		HeldObject->Pos.SetAltitude(handPos.y - GetAltitude(handPos));
 		UpdateHeldObjects3Angles();
 		LHPoint gravity(0.0f, -9.81f, 0.0f);
 		LHPoint velocity =
@@ -6110,7 +6108,7 @@ void LH3DCreature::DoMovingAction()
 	UpdateMotion();
 	bool isStationary =
 		RpFollow->FollowState == RPFOLLOW_STATE_STOPPED || RpFollow->FollowState == RPFOLLOW_STATE_PLANNING;
-	position.y = LH3DIsland::GetAltitude(LH3DMapCoords(position.x, position.z));
+	position.y = LH3DIsland::GetAltitude(position);
 	if (isStationary && !wasStationary)
 	{
 		for (LHLinkedNode<Creature*>* node = Creature::CreatureList.GetStart(); node != NULL; node = node->next.Get())
@@ -6386,10 +6384,8 @@ void LH3DCreature::DrawFightSparkles()
 				frame = FightIntersectionFrames[i];
 				if (LastFightIntersectionPending)
 				{
-					// TODO: the target stores pos to an undeclared LHPoint global at 0x00d13f70 (HandStateHolding.cpp
-					// .bss) and sets an undeclared flag global at 0x00d1404c (HandStateNormal.cpp .bss) to 1;
-					// HandStateHolding::Update then moves the hand to that point and clears the flag. Restore as
-					// `<FightHitPos> = pos; <FightHitPending> = true;` once their owner declares them.
+					FightIntersectionPos = pos;
+					FightIntersectionPosPending = true;
 				}
 				break;
 			case 1:
@@ -6437,18 +6433,14 @@ uint32_t LH3DCreature::AddForDrawing()
 	LH3DComplexObject* object = DynamicShadow;
 	LH3DIsland::GetColorAndSpecularWithFog(&object->matrix.GetPos(), (unsigned long*)&object->color,
 	                                       (unsigned long*)&object->specular);
-	// TODO: LH3DObject::g_selected_px/g_selected_py (BW1W120 00ea1ac8/00ea1acc) are saved, replaced by
-	// special_jc_x/special_jc_y around the bounding box check, and restored here. Declaring the two static members in
-	// LH3DObject.h renumbers the static initialisers of Object.cpp and WorldRoom.cpp (both matching), so the uses stay
-	// commented out until the header set accounts for them.
-	// int selectedX = LH3DObject::g_selected_px;
-	// int selectedY = LH3DObject::g_selected_py;
-	// LH3DObject::g_selected_px = special_jc_x;
+	int selectedX = LH3DObject::g_selected_px;
+	int selectedY = LH3DObject::g_selected_py;
+	LH3DObject::g_selected_px = special_jc_x;
 	LH3DObject::g_last_selected_box = 0;
-	// LH3DObject::g_selected_py = special_jc_y;
+	LH3DObject::g_selected_py = special_jc_y;
 	GetMesh()->BoundingBox.CheckRegionOnScreen(DynamicShadow);
-	// LH3DObject::g_selected_px = selectedX;
-	// LH3DObject::g_selected_py = selectedY;
+	LH3DObject::g_selected_px = selectedX;
+	LH3DObject::g_selected_py = selectedY;
 	DrawNow();
 	return LH3DObject::g_last_selected_box;
 }

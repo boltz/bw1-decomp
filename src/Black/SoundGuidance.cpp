@@ -191,6 +191,8 @@ const GGuidance::OneOffGuidance GGuidance::OneOffs[ONE_OFF_GUIDANCE_TYPE_LAST] =
 
 bool32_t   CreatureInTemple = true;
 static int MoonPhaseCountdown = 1;
+// BW1W120 00d9a8e8 BW1M119 null
+static uint32_t UnusedStatic = 0;
 
 GHelpSpritesGuidance GHelpSpritesGuidance::Infos[HELP_SPRITES_GUIDANCE_LAST];
 
@@ -1046,7 +1048,7 @@ void GGuidance::PlaySample(bool32_t positional, unsigned long sample, unsigned l
 	PlayOptions->Pitch = pitch;
 	PlayOptions->Pan = pan;
 #ifdef VERSION_BW1W130
-	if (LHSys::TheSystem.GloveActive)
+	if (LHSystem::GloveActive)
 	{
 		PlayOptions->SampleNumber = help_text ? GloveHelpTextSamples[sample].Sample : sample;
 	}

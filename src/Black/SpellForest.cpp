@@ -79,7 +79,7 @@ MagicTree* SpellForest::AddTree(const MapCoords& pos, const GTreeInfo* info)
 		MagicForest = forest;
 		TreeAdded = true;
 	}
-	float      angle = (GAME_FLOAT_RAND(99, TWO_PI));
+	float      angle = GAME_FLOAT_RAND(99, TWO_PI);
 	float      life = GetMagicInfo()->TreeLife;
 	MagicTree* tree = MagicTree::Create(pos, this, info, forest, angle, 0.0f, life * GetTribalPower());
 	if (tree)
@@ -122,11 +122,11 @@ void SpellForest::AdjustSpellSeedPos(MapCoords* pos)
 	if (MagicForest.Get())
 	{
 		float height = MagicForest->GetHeightHighestTree();
-		pos->altitude = pos->GetAltitude() > height ? pos->GetAltitude() : height;
+		pos->SetAltitude(pos->GetAltitude() > height ? pos->GetAltitude() : height);
 	}
 	else
 	{
-		pos->altitude = -5.0f;
+		pos->SetAltitude(-5.0f);
 	}
 }
 
@@ -240,7 +240,7 @@ void SpellForest::GetRandomPosInForest(MapCoords* pos)
 {
 	LHPoint centre = InitialCastPos.GetLHPoint();
 	float   dist = (GetForestRadius() - GetForestInnerRadius()) * GAME_FLOAT_RAND(339, 1.0f) + GetForestInnerRadius();
-	float   angle = (GAME_FLOAT_RAND(340, TWO_PI));
+	float   angle = GAME_FLOAT_RAND(340, TWO_PI);
 	LHPoint point = centre + LHPoint(cosf(angle), 0.0f, sinf(angle)) * dist;
 	pos->SetWholeX((long)(point.x * MAP_COORDS_UNITS_PER_CELL / MAP_COORDS_METRES_PER_CELL));
 	pos->SetWholeZ((long)(point.z * MAP_COORDS_UNITS_PER_CELL / MAP_COORDS_METRES_PER_CELL));

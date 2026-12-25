@@ -18,13 +18,12 @@
 #include <Lionhead/LH3DLib/development/SmokyStuff.h>
 #include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h>
 #include <Lionhead/LHLib/ver5.0/LHWin.h>
-#include <Lionhead/LH3DLib/development/RPHolder.h>
 #include "re_common.h"
 #include "chlasm/AllMeshes.h"
 #include <chlasm/LHSample.h>
 
 #include "ColourConstants.h"
-#include "LandscapeConstants.h"
+#include <Lionhead/LH3DLib/development/RPHolder.h>
 
 #include "Alignment.h"
 #include "Artifact.h"
@@ -750,7 +749,7 @@ void Object::SetUpPhysOb(PhysOb* phys_ob)
 #ifdef VERSION_BW1WCI
 	if (info != NULL)
 	{
-		phys_ob->SetRestSpeedMultiplier(info->GetRestSpeedMultiplier());
+		phys_ob->SetBaseMult(info->GetRestSpeedMultiplier());
 	}
 #endif
 }
@@ -1274,8 +1273,8 @@ uint32_t Object::ThrowObjectFromHand(GInterfaceStatus* status, bool32_t dont_rep
 	LHPoint angularVelocity = status->HandPhysics.ThrowAngularVelocity;
 	LHPoint velocity = status->HandPhysics.ThrowVelocity;
 	Flags &= ~GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE;
-	Game3dObject->matrix.SetYXZMatrixOnly(status->HandPhysics.HandAngles.y, status->HandPhysics.HandAngles.x,
-	                                      status->HandPhysics.HandAngles.z);
+	Game3dObject->matrix.SetYXZMatrixOnly(status->HandPhysics.HandAngleY, status->HandPhysics.HandAngleX,
+	                                      status->HandPhysics.HandAngleZ);
 	Game3dObject->matrix.SetTranslateOnly(status->HandPhysics.HandPos);
 	float scale = GetScale();
 	Game3dObject->matrix.PreScale(scale, scale, scale);
@@ -1606,8 +1605,7 @@ bool32_t Object::IsActuallyInTheAir()
 		if (physicsObject != NULL)
 		{
 			float height = physicsObject->Physics.Matrix.GetPos().y -
-			               LH3DIsland::GetAltitude(LH3DMapCoords(physicsObject->Physics.Matrix.GetPos().x,
-			                                                     physicsObject->Physics.Matrix.GetPos().z)) +
+			               LH3DIsland::GetAltitude(physicsObject->Physics.Matrix.GetPos()) +
 			               physicsObject->Physics.Radius;
 			return physicsObject->Physics.Velocity.GetNorme() > OBJECT_IN_FLIGHT_SPEED ||
 			       height > OBJECT_IN_FLIGHT_HEIGHT;

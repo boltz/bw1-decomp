@@ -42,8 +42,10 @@ struct Temple
 	static LH3DColor FadeColour;
 	// BW1W120 00e06028
 	static int FadeCount;
-	// BW1W120 00e0602c
+	// BW1W120 00e0602c BW1M119 01b5395c
 	static float DoorPosition;
+	// BW1W120 00e06030 BW1M119 01b53958
+	static float DoorSpeed;
 	// BW1W120 00e06000
 	static LHPoint ExitCameraPos;
 	// BW1W120 00e05ff0
@@ -101,8 +103,10 @@ struct Temple
 	void ProcessMouse(LHCoord coord, INTERFACE_MESSAGE_TYPES message);
 	// BW1W120 00794830 BW1M119 0153f3f0
 	void ProcessKey(LH_KEY key, unsigned short modifier);
+	// BW1W120 00794900 BW1M119 0153f2a0
+	bool32_t DoAction(BINDABLE_ACTIONS action);
 	// BW1W120 00794a20 BW1M119 0153f010
-	bool StartScript(unsigned long challenge_id);
+	bool32_t StartScript(unsigned long challenge_id);
 	// BW1W120 007949a0 BW1M119 0153f1d0
 	unsigned long GetNumberOfChallenges();
 	// BW1W120 007949b0 BW1M119 0153f170

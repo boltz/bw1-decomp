@@ -80,21 +80,34 @@ block_relocations:
   - source: 0x00829555
 # libjpeg rgb_ycc_start's CBCR_OFFSET + ONE_HALF-1 (0x807fff) is an immediate, not a pointer into LH3DPrimitive::ComputeBoundingBox.
   - source: 0x0088E9C8
+# CreatureBeliefTypeName's "Citadel" and "Pot" entries read as pointers into code.
+  - source: 0x008BBFDC
+  - source: 0x008BC358
 # GDebug::ObjectTypeNames' "dry\0" and "Pot\0" read as addresses inside .text.
   - source: 0x008C7610
   - source: 0x008C77CC
 # String tails ("Pot\0", "Pit\0", " %s\0"), credit names in wide characters, MPFEData::TeamColors' grey and
 # the puzzle game's character grids read as addresses inside library code.
   - source: 0x008F0A00
+  - source: 0x0092083C
   - source: 0x0092A9D4
   - source: 0x0092A9F8
+  - source: 0x009BFD84
   - source: 0x00BD7764
   - source: 0x00BD8A2C
+  - source: 0x00BE0DEC
+  - source: 0x00BE2C98
   - source: 0x00BE3924
+  - source: 0x00BEFED4
   - source: 0x00BFAFBC
   - source: 0x00C126CC
+  - source: 0x00C16978
+  - source: 0x00C16B48
+  - source: 0x00C16B60
 # libcpmt's wlocale.obj relocates nothing here: its bytes only read as an address.
   - source: 0x0098F4E8
+# libcpmt's "yes" reads as an address inside LHLinkedList<Forest *>::RemoveAll.
+  - source: 0x0098F534
 # The import descriptors, lookup tables and hint/name table, and the export directory, hold RVAs
 # and names that read as addresses.
   - source: 0x009AF438
@@ -116,17 +129,26 @@ block_relocations:
 # The "tep" of CPUCheck's "Intel P6 A-Step" and "Intel P5 A-step" reads as a pointer into SecretCreature's constructor.
   - source: 0x009BE6C0
   - source: 0x009BE9A0
+# Characters of CountryCodes' "tc", not an address.
+  - source: 0x00BD9E58
 # GameInfo's SeasonStartDay entries 79 and 171 read as 0x00AB004F, not a pointer.
   - source: 0x00BDBE20
+# Characters of "Pointer", not an address.
+  - source: 0x00BDD9A8
 # Noise::PermTable's permutation values 0x5c, 0x64, 0xf5, 0x00 read as an address inside NewCols.
   - source: 0x00BDF340
 # The "rip" of Interface.cpp's "Bubble Grip" reads as a pointer into SecretCreature::IsCreaturePresent.
   - source: 0x00BE13A4
+# The "dll" ending of LHInetWeather's "wininet.dll" strings reads as an address inside UR_Tornado's deleting destructor.
+  - source: 0x00BE2BD4
+  - source: 0x00BE2BE0
 # Utils' arctangent and sigmoid tables hold 16-bit and float values that read as addresses.
   - source: 0x00C1210C
     end: 0x00C123B8
 # "tMM" of Version.cpp's LH_VERSION_END_TAG reads as a pointer into DecisionTreeAgenda::CreateBelief.
   - source: 0x00C1256C
+# Characters of wide text, not an address.
+  - source: 0x00C19108
 # The same "tMM" in LHFile's Version.cpp.
   - source: 0x00C1AD9C
 # The country code "DEC\0" in getqloc's locale tables reads as 0x00434544, inside LoadIt<GMagicFireBallInfo>.
@@ -134,9 +156,10 @@ block_relocations:
 # LHSystem's IntArcTan2_2048 table holds 16-bit values whose pairs read as code addresses.
   - source: 0x00C1FDC4
     end: 0x00C1FFC6
-# LHScript.cpp's wide strings SWAP_TEXTURE_AGP_VS_LOCAL and D3D_SETUP: the characters "TU" are text, not a pointer into
-# GGame::RemoveAllPlayerSparkles.
+# LHScript.cpp's wide strings SWAP_TEXTURE_AGP_VS_LOCAL and D3D_SETUP: the characters "TU" and "LO" are text, not pointers
+# into GGame::RemoveAllPlayerSparkles and CreatureMental::GetNthActionForPlan.
   - source: 0x00C239DC
+  - source: 0x00C239F4
   - source: 0x00C23A0C
 # MeshLodInfo's triangle tables (LH3DIsland) hold pairs of vertex indices that read as code addresses.
   - source: 0x00C26080
@@ -201,6 +224,10 @@ add_relocations:
   - source: 0x0052369E
     type: x86_abs32
     target: _FeatureTable
+  - source: 0x0052E9E7
+    type: x86_abs32
+    target: '?Infos@GFootballPositionInfo@@2PAV1@A'
+    addend: 0x168
   - source: 0x005EE184
     type: x86_rel32
     target: '_strnicmp'
@@ -573,6 +600,10 @@ add_relocations:
     type: x86_abs32
     target: '?StateTable@VillagerStateTableEntry@@2PAU1@A'
     addend: 0x70
+# CameraModeFollow::Update's call to CameraModeNew3::SuggestBestCameraPos (dtk leaves it unrelocated).
+  - source: 0x0044BC98
+    type: x86_rel32
+    target: '?SuggestBestCameraPos@CameraModeNew3@@SAXULHPoint@@0AAU2@1@Z'
 # CameraModeNew3: references from code no function symbol covers.
   - source: 0x00455F2F
     type: x86_abs32
@@ -627,7 +658,7 @@ add_relocations:
     type: x86_abs32
     target: '?CreatureList@Creature@@2V?$LHLinkedList@PAVCreature@@@@A'
 
-# CreatureActionOpinions' constructor bounds its loop at g_CreatureActionInfos one past the last entry, an address inside CreatureActionIndices::Index in the following unit's data.
+# CreatureActionOpinions' constructor bounds its loop at g_CreatureActionInfos one past the last entry, an address inside Creature::CreatureActionIndex in the following unit's data.
   - source: 0x004C2919
     type: x86_abs32
     target: '?g_CreatureActionInfos@CreatureActionInfo@@2PAV1@A'
@@ -694,6 +725,31 @@ add_relocations:
     type: x86_abs32
     target: '?MagicActionKnownAboutInfo@CreatureMagicActionKnownAboutEntry@@2PAV1@A'
     addend: 0x12C4
+# CreatureMentalLearnAction.cpp's searches compare against CanBeTaughtByComputerPlayer one past the last entry.
+  - source: 0x004E144D
+    type: x86_abs32
+    target: '?NormalActionKnownAboutInfo@CreatureActionKnownAboutEntry@@2PAV1@A'
+    addend: 0x2D4
+  - source: 0x004E148D
+    type: x86_abs32
+    target: '?MagicActionKnownAboutInfo@CreatureMagicActionKnownAboutEntry@@2PAV1@A'
+    addend: 0x12C4
+  - source: 0x004E14C9
+    type: x86_abs32
+    target: '?NormalActionKnownAboutInfo@CreatureActionKnownAboutEntry@@2PAV1@A'
+    addend: 0x2D4
+  - source: 0x004E156E
+    type: x86_abs32
+    target: '?MagicActionKnownAboutInfo@CreatureMagicActionKnownAboutEntry@@2PAV1@A'
+    addend: 0x12C4
+  - source: 0x004E160E
+    type: x86_abs32
+    target: '?MagicActionKnownAboutInfo@CreatureMagicActionKnownAboutEntry@@2PAV1@A'
+    addend: 0x12C4
+  - source: 0x004E1697
+    type: x86_abs32
+    target: '?MagicActionKnownAboutInfo@CreatureMagicActionKnownAboutEntry@@2PAV1@A'
+    addend: 0x12C4
 # The atexit thunks of CreatureMentalMisc's static arrays start from one past their last entry.
   - source: 0x004E17A7
     type: x86_abs32
@@ -703,6 +759,11 @@ add_relocations:
     type: x86_abs32
     target: '?MagicActionKnownAboutInfo@CreatureMagicActionKnownAboutEntry@@2PAV1@A'
     addend: 0x1260
+# CreatureMimicInfo::Infos' atexit destructor loop starts from one past its last entry.
+  - source: 0x004E85A7
+    type: x86_abs32
+    target: '?Infos@CreatureMimicInfo@@2PAV1@A'
+    addend: 0x2280
 # Creature::ProcessSpellsReceived walks CreatureReceiveSpellEntry::Table by its Sound members: the loop ends one entry
 # past the table.
   - source: 0x004F3243
@@ -712,7 +773,7 @@ add_relocations:
 # CreatureSelect::Display walks CreatureFileName::Table by its Name members: the loop ends one entry past the table.
   - source: 0x004F5B53
     type: x86_abs32
-    target: '?Table@CreatureFileName@@2PAU1@A'
+    target: '?FileName@Creature@@2PAUCreatureFileName@@A'
     addend: 0x8C
 # DanceLight: references from code no function symbol covers.
   - source: 0x0050DB82
@@ -1020,6 +1081,11 @@ add_relocations:
     type: x86_abs32
     target: '_HelpEventNames'
     addend: 0xC4
+# HelpSpirit.cpp's HelpSpiritInfo::Infos destructor loop starts from the end of the array.
+  - source: 0x005C0597
+    type: x86_abs32
+    target: '?Infos@HelpSpiritInfo@@2PAV1@A'
+    addend: 0x5E8
 # HelpSystem::ProcessInterfaceMessageSets compares against the end of InterfaceMessageSets, which is the start of the next table.
   - source: 0x005C4402
     type: x86_abs32
@@ -1838,6 +1904,49 @@ add_relocations:
     type: x86_abs32
     target: '?Infos@DesireFunctions@@2PAV1@A'
     addend: 0x6E8
+# Tree's GTreeInfo::Infos destructor loop starts at the end of Infos, not the next .bss item.
+  - source: 0x0073DF67
+    type: x86_abs32
+    target: '?Infos@GTreeInfo@@2PAV1@A'
+    addend: 0x1CC0
+# Tree::PreDraw walks the sway tables with a base one element before each table.
+  - source: 0x0073E9F9
+    type: x86_abs32
+    target: '_SwaySpeed'
+    addend: -0x4
+  - source: 0x0073EA05
+    type: x86_abs32
+    target: '_SwayPhase'
+    addend: -0x4
+  - source: 0x0073EA0B
+    type: x86_abs32
+    target: '_SwayPhase'
+    addend: -0x4
+  - source: 0x0073EA1F
+    type: x86_abs32
+    target: '?SwayX@@3PAMA'
+    addend: -0x4
+  - source: 0x0073EA2B
+    type: x86_abs32
+    target: '?SwayZ@@3PAMA'
+    addend: -0x4
+# GTreeInfo::UpdateValue indexes Infos (dtk leaves the lea displacement unrelocated).
+  - source: 0x00740789
+    type: x86_abs32
+    target: '?Infos@GTreeInfo@@2PAV1@A'
+# VillagerReaction.cpp's Villager::SetupReactToNewBuilding: the lea of the dance info in GDanceInfo::Infos.
+  - source: 0x00759DBA
+    type: x86_abs32
+    target: '?Infos@GDanceInfo@@2PAV1@A'
+# TempInfo::Init and Process index TempMonthAdjustment from one month before it, inside the previous unit's data.
+  - source: 0x0076795D
+    type: x86_abs32
+    target: '_TempMonthAdjustment'
+    addend: -0x4
+  - source: 0x007679CD
+    type: x86_abs32
+    target: '_TempMonthAdjustment'
+    addend: -0x4
 # WeatherThing::Process scales the storm's position into map units by one folded float constant
 # (65536 / 10), which the analysis leaves unrelocated.
   - source: 0x00767C98
@@ -2586,7 +2695,7 @@ add_relocations:
 # LHWin uses these imports through their slots, in code no function symbol covers.
   - source: 0x007CBB3E
     type: x86_abs32
-    target: '__imp__WaitForSingleObject@4'
+    target: '__imp__WaitForSingleObject@8'
   - source: 0x007CBB92
     type: x86_abs32
     target: '__imp__GetAsyncKeyState@4'
@@ -2598,13 +2707,13 @@ add_relocations:
     target: '__imp__GetCursorPos@4'
   - source: 0x007CBCD5
     type: x86_abs32
-    target: '__imp__ScreenToClient@4'
+    target: '__imp__ScreenToClient@8'
   - source: 0x007CBD5C
     type: x86_abs32
     target: '__imp__RegisterWindowMessageA@4'
   - source: 0x007CBF91
     type: x86_abs32
-    target: '__imp__GetMessageTime@4'
+    target: '__imp__GetMessageTime@0'
   - source: 0x007CC085
     type: x86_abs32
     target: '__imp__SetCapture@4'
@@ -2613,46 +2722,46 @@ add_relocations:
     target: '__imp__SetCapture@4'
   - source: 0x007CC0DB
     type: x86_abs32
-    target: '__imp__KillTimer@4'
+    target: '__imp__KillTimer@8'
   - source: 0x007CC0F0
     type: x86_abs32
-    target: '__imp__SetTimer@4'
+    target: '__imp__SetTimer@16'
   - source: 0x007CC14A
     type: x86_abs32
-    target: '__imp__ReleaseCapture@4'
+    target: '__imp__ReleaseCapture@0'
   - source: 0x007CC17C
     type: x86_abs32
-    target: '__imp__ReleaseCapture@4'
+    target: '__imp__ReleaseCapture@0'
   - source: 0x007CC1AF
     type: x86_abs32
     target: '__imp__SetCapture@4'
   - source: 0x007CC21F
     type: x86_abs32
-    target: '__imp__ReleaseCapture@4'
+    target: '__imp__ReleaseCapture@0'
   - source: 0x007CC233
     type: x86_abs32
-    target: '__imp__ReleaseCapture@4'
+    target: '__imp__ReleaseCapture@0'
   - source: 0x007CC2ED
     type: x86_abs32
-    target: '__imp__KillTimer@4'
+    target: '__imp__KillTimer@8'
   - source: 0x007CC304
     type: x86_abs32
-    target: '__imp__SetTimer@4'
+    target: '__imp__SetTimer@16'
   - source: 0x007CC36B
     type: x86_abs32
-    target: '__imp__KillTimer@4'
+    target: '__imp__KillTimer@8'
   - source: 0x007CC3C5
     type: x86_abs32
     target: '__imp__SetEvent@4'
   - source: 0x007CC407
     type: x86_abs32
-    target: '__imp__GetMessageTime@4'
+    target: '__imp__GetMessageTime@0'
   - source: 0x007CC43F
     type: x86_abs32
     target: '__imp__SetCursor@4'
   - source: 0x007CC45A
     type: x86_abs32
-    target: '__imp__DefWindowProcA@4'
+    target: '__imp__DefWindowProcA@16'
   - source: 0x007CC77E
     type: x86_abs32
     target: '__imp__SetCursor@4'
@@ -2688,7 +2797,7 @@ add_relocations:
 # LHScreen uses these imports through their slots, in code no function symbol covers.
   - source: 0x007CE6CF
     type: x86_abs32
-    target: '__imp__EndDialog@4'
+    target: '__imp__EndDialog@8'
 # LHMemoryLeak: references from code no function symbol covers.
   - source: 0x007D068F
     type: x86_abs32
@@ -2704,6 +2813,22 @@ add_relocations:
   - source: 0x007D1999
     type: x86_abs32
     target: '__imp__HeapFree@12'
+# LHScriptX::ScanLine numbers the commands from 1 (&Commands[command - 1]), so its table base reads as a pointer into
+# LastParsedLine; GetNextWord steps through Commands in the same way.
+  - source: 0x007D750C
+    type: x86_abs32
+    target: '?Commands@?$LHScriptX@D@@2PAU?$LHScriptCommandX@D@@A'
+    addend: -0x10
+  - source: 0x007D7BC0
+    type: x86_abs32
+    target: '?Commands@?$LHScriptX@G@@2PAU?$LHScriptCommandX@G@@A'
+    addend: -0x10
+  - source: 0x007D8A4E
+    type: x86_abs32
+    target: '?Commands@?$LHScriptX@D@@2PAU?$LHScriptCommandX@D@@A'
+  - source: 0x007D9607
+    type: x86_abs32
+    target: '?Commands@?$LHScriptX@G@@2PAU?$LHScriptCommandX@G@@A'
 
 # LH3DIsland: loop bounds one past the end of an array (dtk reads them as the next symbol).
   - source: 0x007EF370
@@ -2981,7 +3106,7 @@ add_relocations:
     addend: 0x28
   - source: 0x0085B797
     type: x86_abs32
-    target: '?sky_texture@@3PAPAULH3DTexture@@A'
+    target: '?g_sky_tex@@3PAPAULH3DTexture@@A'
     addend: 0xC
   - source: 0x00859F0C
     type: x86_abs32
@@ -3326,6 +3451,26 @@ add_relocations:
   - source: 0x008534FB
     type: x86_abs32
     target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+# DrawBox reads its static ring points through a base register, and compares against the end of the array.
+  - source: 0x0085806D
+    type: x86_abs32
+    target: '_?points@?1??DrawBox@CollideBox@@QAEXPAULH3DColor@@@Z@4PAY02ULHPoint@@A'
+    addend: 0x128
+  - source: 0x008580B0
+    type: x86_abs32
+    target: '_?points@?1??DrawBox@CollideBox@@QAEXPAULH3DColor@@@Z@4PAY02ULHPoint@@A'
+  - source: 0x008580C3
+    type: x86_abs32
+    target: '_?points@?1??DrawBox@CollideBox@@QAEXPAULH3DColor@@@Z@4PAY02ULHPoint@@A'
+    addend: 0xc
+  - source: 0x008580D3
+    type: x86_abs32
+    target: '_?points@?1??DrawBox@CollideBox@@QAEXPAULH3DColor@@@Z@4PAY02ULHPoint@@A'
+    addend: 0x18
+  - source: 0x008580E9
+    type: x86_abs32
+    target: '_?points@?1??DrawBox@CollideBox@@QAEXPAULH3DColor@@@Z@4PAY02ULHPoint@@A'
+    addend: 0x12c
 # LH3DShadow: references from code no function symbol covers.
   - source: 0x00870870
     type: x86_abs32
@@ -3386,6 +3531,23 @@ add_relocations:
   - source: 0x00872433
     type: x86_abs32
     target: '?g_cache_t_points@LH3DTech@@2PAUVertex3D@@A'
+# LH3DCitadel.cpp's ProcessAlignement: the leas of the texture names of the player's alignments (dtk leaves the
+# displacements unrelocated).
+  - source: 0x00872C9B
+    type: x86_abs32
+    target: '?g_texture_names@LH3DCitadel@@2PAY12IA@DA'
+  - source: 0x00872CA1
+    type: x86_abs32
+    target: '?g_texture_names@LH3DCitadel@@2PAY12IA@DA'
+    addend: 0x80
+  - source: 0x00872CBE
+    type: x86_abs32
+    target: '?g_texture_names@LH3DCitadel@@2PAY12IA@DA'
+    addend: 0x80
+  - source: 0x00872CC4
+    type: x86_abs32
+    target: '?g_texture_names@LH3DCitadel@@2PAY12IA@DA'
+    addend: 0x100
 # libjpeg jinit_color_converter: the in_color_space jump table and the forward method pointers (dtk leaves them unrelocated).
   - source: 0x0088E890
     type: x86_abs32
@@ -3802,7 +3964,7 @@ add_references:
   - unit: 'Black/ControlHand.cpp'
     symbol: '??0LHReleasedOSFile@@QAE@XZ'
   - unit: 'Lionhead/LH3DLib/development/LH3DP3.cpp'
-    symbol: 'pad_02_00C23C70_data'
+    symbol: '?SelfModPixelConverter@@3P6AXXZA'
   - unit: 'Black/Creature3D.cpp'
     symbol: '??0LH3DHair@@QAE@XZ'
   - unit: 'Black/ControlHand.cpp'

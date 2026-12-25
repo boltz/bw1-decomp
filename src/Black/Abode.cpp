@@ -5,7 +5,6 @@
 #include <Lionhead/LH3DLib/development/LH3DMesh.h> /* For struct LH3DMesh */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>           /* For operator new(size_t, const char*, uint32_t) */
 #include <Lionhead/LH3DLib/development/PhysOb.h>   /* For struct PhysOb */
-#include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <math.h>
 #include "Alignment.h"
 #include "MapCoords.h"
@@ -47,7 +46,7 @@ static void* CrtPad[15] = {0};
 #endif
 #include "MapCellConstants.h"
 #include "GameTimeConstants.h"
-#include "LandscapeConstants.h"
+#include <Lionhead/LH3DLib/development/RPHolder.h>
 #include "TimerConstants.h"
 #include "HelpTextDataBase.h"
 #if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
@@ -79,7 +78,7 @@ static void* CrtPad[15] = {0};
 #include "TribeInfo.h"
 #include "Utils.h"
 #include "VillagerInfo.h"
-#include "ViscousLiquid.h"
+#include <Lionhead/LH3DLib/development/LH3DFragMesh.h>
 #include "Windmill.h"
 #include "WinCondition.h"
 #include "Wonder.h"
@@ -359,7 +358,7 @@ void Abode::CallVirtualFunctionsForCreation(const MapCoords& coords_)
 	if (!isStatic)
 	{
 		float minAltitude = min(-(Get2DRadius() / 5.0f), -0.8f);
-		Pos.altitude = max(Game3dObject->GetAltitudeFondation(), minAltitude);
+		Pos.SetAltitude(max(Game3dObject->GetAltitudeFondation(), minAltitude));
 	}
 	float            scale = GetScale();
 	float            yAngle = GetYAngle();
@@ -453,7 +452,7 @@ void Abode::CreateAbodeSurroundingObjects()
 		if (highlight != NULL)
 		{
 			highlight->SetScriptId(GetInfo()->DidYouKnow, GetInfo()->DykCategory);
-			highlight->Pos.altitude = 0.0f;
+			highlight->Pos.SetAltitude(0.0f);
 			highlight->SetDrawHeight(0.0f);
 		}
 	}
@@ -462,7 +461,7 @@ void Abode::CreateAbodeSurroundingObjects()
 		MapCoords coords(point);
 		if (!GStreetLantern::IsALaternWithinDistance(coords, 40.0f))
 		{
-			coords.altitude = 0.0f;
+			coords.SetAltitude(0.0f);
 #ifdef VERSION_BW1WCI
 			GStreetLantern::Create(coords, &GMobileStaticInfo::GetInfo()[MOBILE_STATIC_INFO_STREET_LANTERN], 1.0f);
 #else
@@ -741,7 +740,7 @@ int Abode::NumVillagersOfSex(SEX_TYPE sex)
 	return total;
 }
 
-int Abode::CalculateFoodNeededForDinner()
+uint16_t Abode::CalculateFoodNeededForDinner()
 {
 	int total = 0;
 	FOREACH_LH_LIST_HEAD(Villager, v, villagers)
@@ -753,7 +752,7 @@ int Abode::CalculateFoodNeededForDinner()
 
 bool32_t Abode::IsEnoughFoodForDinner()
 {
-	return (uint16_t)CalculateFoodNeededForDinner() <= GetResource(RESOURCE_TYPE_FOOD);
+	return CalculateFoodNeededForDinner() <= GetResource(RESOURCE_TYPE_FOOD);
 }
 
 Villager* Abode::GetSpouse(Villager* villager)
@@ -1532,7 +1531,8 @@ bool Abode::ChecksVerticesVObjects()
 	return false;
 }
 
-static float AbodeFloatRand(float max);
+// BW1W120 00406620 BW1M119 013ee120
+static float GameFRand(float max);
 
 static inline void ScalePoint(LHPoint& result, const LHPoint& point, float scale)
 {
@@ -1605,7 +1605,7 @@ void Abode::ReactToPhysicsImpact(PhysicsObject* physics, bool transferred_damage
 			LHPoint pos = hitter->Physics.Matrix.GetPos();
 			if (transferred_damage)
 			{
-				DestructionMesh->GetRandomSurfacePos(&pos, AbodeFloatRand);
+				DestructionMesh->GetRandomSurfacePos(&pos, GameFRand);
 				velocity *= GCitadelHeartInfo::GetTransferedDamageMultiplier();
 			}
 			DestructionMesh->Impact(&pos, &velocity, hitter->Physics.Radius + 0.7f, this);
@@ -1661,7 +1661,7 @@ void Abode::ReactToPhysicsImpact(PhysicsObject* physics, bool transferred_damage
 	}
 }
 
-static float AbodeFloatRand(float max)
+static float GameFRand(float max)
 {
 	return GAME_FLOAT_RAND(1856, max);
 }
@@ -1955,11 +1955,11 @@ float Abode::GetInfluence()
 
 struct ArrivePos : public MapCoords
 {
-	ArrivePos(const LH3DMapCoords& other)
+	ArrivePos(const MapCoords& other)
 	{
 		SetWholeX(other.WholeX());
 		SetWholeZ(other.WholeZ());
-		SetAltitude(other.altitude);
+		SetAltitude(other.Altitude());
 	}
 };
 
@@ -1967,9 +1967,9 @@ MapCoords Abode::GetPosOutside(float divisions, float min_dist, float rand_dist)
 {
 	ArrivePos pos(GetArrivePos());
 	float     angle =
-		((GAME_FLOAT_RAND(2378, 2.0f * (float)M_PI / divisions)) - 2.0f * (float)M_PI / (divisions + divisions)) +
+		(GAME_FLOAT_RAND(2378, 2.0f * (float)M_PI / divisions) - 2.0f * (float)M_PI / (divisions + divisions)) +
 		GUtils::Get3DAngleFromXZ(Pos, pos);
-	float dist = (GAME_FLOAT_RAND(2379, rand_dist)) + min_dist;
+	float dist = GAME_FLOAT_RAND(2379, rand_dist) + min_dist;
 	pos += GUtils::GetPosFromAngle(angle, dist);
 	return pos;
 }

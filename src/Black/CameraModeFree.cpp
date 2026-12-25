@@ -53,28 +53,28 @@ void CameraModeFree::Update()
 
 	float dt = (int)LH3DTech::g_delta_time * 0.001f;
 	Speed *= exp(dt * -5.0f);
-	LHCoord mouse = LHSys::TheSystem.mouse.Pos();
+	LHCoord mouse = LHSys.mouse.Pos();
 	if (GGame::g_game->MyInterface()->HandState.hand_state == HAND_STATE_GRIP_LANDSCAPE)
 	{
-		heading += ((float)mouse.x / LHSys::TheSystem.screen.width - 0.5f) * dt * 1.1f;
-		pitch -= ((float)mouse.y / LHSys::TheSystem.screen.height - 0.5f) * dt * 1.1f;
+		heading += ((float)mouse.x / LHSys.screen.width - 0.5f) * dt * 1.1f;
+		pitch -= ((float)mouse.y / LHSys.screen.height - 0.5f) * dt * 1.1f;
 		Speed += dt;
 	}
 
 	LHPoint move = dir * Speed * 5.0f;
-	pos.Add(move);
-	focus.Add(move);
+	pos += move;
+	focus += move;
 
 	if (KeyModifiers & LH_MOD_CTRL)
 	{
 		LHPoint delta = side * (float)KeyMoveX - up * (float)KeyMoveY;
 		delta.Mul(0.05f);
-		pos.Add(delta);
-		focus.Add(delta);
+		pos += delta;
+		focus += delta;
 	}
 	else if (KeyModifiers & LH_MOD_SHIFT)
 	{
-		heading -= KeyMoveX * -PI_F / LHSys::TheSystem.screen.width;
+		heading -= KeyMoveX * -PI_F / LHSys.screen.width;
 		float newPitch = pitch - KeyMoveY * CameraFollowKeySpeed;
 		pitch = newPitch > -3.0f ? (newPitch < 3.0f ? newPitch : 3.0f) : -3.0f;
 	}
@@ -82,8 +82,8 @@ void CameraModeFree::Update()
 	{
 		LHPoint delta = side * (float)KeyMoveX - dir * (float)KeyMoveY;
 		delta.Mul(0.05f);
-		pos.Add(delta);
-		focus.Add(delta);
+		pos += delta;
+		focus += delta;
 	}
 
 	KeyMoveY = 0;

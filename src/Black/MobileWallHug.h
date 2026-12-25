@@ -54,7 +54,7 @@ struct GMoveBy
 
 	// Constructors
 
-	// BW1W120 inlined BW1M119 013117d0
+	// BW1W120 0055e4c0 BW1M119 013117d0
 	GMoveBy() : x(0), altitude(0.0f), z(0) {}
 
 	// Non-virtual methods
@@ -91,7 +91,7 @@ public:
 
 	// Override methods
 
-	// BW1W120 00474910 BW1M119 013c9820
+	// BW1W120 0060db00 BW1M119 013c9820
 	virtual ~MobileWallHug();
 	// BW1W120 0060c740 BW1M119 013ca370
 	virtual bool32_t Load(GameOSFile& file);
@@ -128,6 +128,9 @@ public:
 #ifdef VERSION_BW1WCI
 	// BW1WCI 00417a40 BW1MCI119 010073a0
 	virtual int GetSpeed() const { return speed; }
+#else
+	// BW1W120 inlined BW1M119 010073d0
+	int GetSpeed() const { return speed; }
 #endif
 	// BW1W120 00416f80 BW1M119 0102efb0
 	virtual bool32_t IsMobileWallHug() const { return true; }
@@ -167,13 +170,13 @@ public:
 	// BW1W120 inlined BW1M119 010a0b30
 	void SetMoveState(uint8_t state) { MoveState = state; }
 #ifdef VERSION_BW1WCI
-	// BW1WCI inlined BW1MCI119 010a31c0
+	// BW1WCI 00624800 BW1MCI119 010a31c0
 	long GetXByAngle(uint16_t angle)
 	{
 		long cosine = LHSinTable[angle + LH_SIN_TABLE_COSINE_OFFSET];
 		return ((GetSpeed() >> 4) * cosine) >> 12;
 	}
-	// BW1WCI inlined BW1MCI119 010a2cc0
+	// BW1WCI 00624830 BW1MCI119 010a2cc0
 	long GetZByAngle(uint16_t angle)
 	{
 		long sine = LHSinTable[angle];
@@ -276,7 +279,8 @@ template <bool clockwise> struct MobileWallHug_InCircleStuff
 			                          1) &
 			                         0x7ff);
 		}
-		MapCoords next((long)(mwh->Pos.x + mwh->step.x), (long)(mwh->Pos.z + mwh->step.z), mwh->Pos.Altitude());
+		MapCoords next((long)(mwh->Pos.WholeX() + mwh->step.x), (long)(mwh->Pos.WholeZ() + mwh->step.z),
+		               mwh->Pos.Altitude());
 		if (next.MapX() != mwh->Pos.MapX() || next.MapZ() != mwh->Pos.MapZ())
 		{
 			MoveToCircleHugCircleSquareSweep(mwh, next);
@@ -290,11 +294,23 @@ template <bool clockwise> struct MobileWallHug_InCircleStuff
 	}
 };
 
+enum SUB_COLLIDE_RESULT
+{
+	SUB_COLLIDE_RESULT_FIXED = 0x0,
+	SUB_COLLIDE_RESULT_WATER = 0x1,
+	SUB_COLLIDE_RESULT_CLEAR = 0x2,
+	SUB_COLLIDE_RESULT_PASSABLE = 0x3,
+	SUB_COLLIDE_RESULT_BLOCKED = 0x4,
+	SUB_COLLIDE_RESULT_SLOPE = 0x5,
+};
+
 struct SubCollideBlockPos
 {
+private:
 	uint16_t x; /* 0x0 */
 	uint16_t z;
 
+public:
 	// Non-virtual methods
 
 	// BW1W120 0060c3f0 BW1M119 inlined
@@ -308,6 +324,22 @@ struct SubCollideBlockPos
 	}
 	// BW1W120 007370b0 BW1M119 010818b0
 	static SubCollideBlockPos MakeSubCollideBlockPos(MapCoords& coords);
+	// BW1W120 00737100 BW1M119 null
+	int GetCellX() const;
+	// BW1W120 00737110 BW1M119 null
+	int GetCellZ() const;
+	// BW1W120 00737120 BW1M119 null
+	int GetBlockInCellX() const;
+	// BW1W120 00737140 BW1M119 null
+	int GetBlockInCellZ() const;
+	// BW1W120 00737160 BW1M119 null
+	uint16_t& X();
+	// BW1W120 00737170 BW1M119 null
+	uint16_t& Z();
+	// BW1W120 00737180 BW1M119 null
+	SUB_COLLIDE_RESULT Collide(int) const;
+	// BW1W120 007372c0 BW1M119 null
+	MapCoords ToMapCoords(float altitude) const;
 };
 
 struct CircleHugStateInfoT
@@ -379,21 +411,6 @@ struct CircleHugStateInfoT
 	void swap(MobileWallHug& mwh);
 	// BW1W120 0060a030 BW1M119 013cde50
 	void swapDirection(MobileWallHug& mwh);
-};
-
-struct LinearSquareSweepStruct
-{
-	float            dpmr; /* 0x0 */
-	float            dot_product;
-	float            dp2pr2ml2;
-	NewCollide::Obj* obj;
-
-	// Non-virtual methods
-
-	// BW1W120 inlined BW1M119 inlined
-	void Reset();
-	// BW1W120 inlined BW1M119 inlined
-	bool operator<(LinearSquareSweepStruct* other);
 };
 
 // BW1W120 00609a50 BW1M119 01015bf0

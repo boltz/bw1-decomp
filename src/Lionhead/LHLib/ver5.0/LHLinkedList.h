@@ -25,7 +25,7 @@ public:
 	LHFastPointer<LHLinkedNode<T> > head;
 	uint32_t                        count;
 	LHLinkedList();
-	// BW1W120 inlined BW1M119 0132a2a0
+	// BW1W120 007be280 BW1M119 010d15c0
 	~LHLinkedList() {}
 	LHLinkedList(T val)
 	{
@@ -88,7 +88,7 @@ public:
 			Remove(node->payload);
 		}
 	}
-	// BW1W120 inlined BW1M119 01100fc0
+	// BW1W120 0047ef90 BW1M119 01100fc0
 	void DeleteAll()
 	{
 		LHLinkedNode<T>* node;
@@ -99,7 +99,7 @@ public:
 			delete val;
 		}
 	}
-	// BW1W120 inlined BW1M119 null
+	// BW1W120 00592600 BW1M119 null
 	void ToBeDeletedAll()
 	{
 		LHLinkedNode<T>* node;
@@ -113,17 +113,19 @@ public:
 			}
 		}
 	}
+	// Inliner IL size: 72
+	// BW1W120 0052a0f0 BW1M119 01156a70
 	inline LHLinkedNode<T>* GetLastNode()
 	{
 		LHLinkedNode<T>* node = head.Get();
 		if (node)
 		{
 			LHLinkedNode<T>* last;
-			do
+			while (node)
 			{
 				last = node;
 				node = node->next.Get();
-			} while (node);
+			}
 			return last;
 		}
 		return NULL;
@@ -136,7 +138,7 @@ public:
 		return last != NULL ? last->payload : NULL;
 	}
 
-	// BW1W120 inlined BW1M119 012aa9e0
+	// BW1W120 0050f460 BW1M119 011017b0
 	inline LHLinkedNode<T>* GetNodeAtPosition(long position)
 	{
 		if (count <= 0)
@@ -158,7 +160,7 @@ public:
 	}
 
 	// BW1W120 00595a80 BW1M119 01339810
-	bool32_t AddToEnd(T val)
+	bool32_t AddToLast(T val)
 	{
 		if (val)
 		{
@@ -199,12 +201,11 @@ public:
 			{
 				if (node->payload == value)
 				{
-					node = node->next.Get();
-					if (node != NULL)
+					if (node->next.Get() != NULL)
 					{
-						return node->payload;
+						return node->next.Get()->payload;
 					}
-					return NULL;
+					break;
 				}
 			}
 		}

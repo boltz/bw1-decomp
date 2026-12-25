@@ -115,7 +115,7 @@ void Animal::SetScaleForAge(uint32_t age)
 	}
 	else
 	{
-		SetScale(max(1.0f + (0.05f - (GAME_FLOAT_RAND(119, 0.1f))), GetScale()));
+		SetScale(max(1.0f + (0.05f - GAME_FLOAT_RAND(119, 0.1f)), GetScale()));
 	}
 }
 
@@ -246,7 +246,7 @@ uint32_t Animal::ProcessNeeds()
 			needs = true;
 		}
 	}
-	if (IAmFlockLeader() && flock->Shepherd == NULL)
+	if (IAmFlockLeader() && flock->Shepherd.Get() == NULL)
 	{
 		flock->TurnsSinceLeaderReturned++;
 	}
@@ -556,10 +556,10 @@ void Animal::SetTowardsAngle(uint16_t angle)
 int Animal::MoveTo3D()
 {
 	int   result;
-	float destAltitude = GetDestPos()->altitude;
+	float destAltitude = GetDestPos()->Altitude();
 	if (destAltitude < ANIMAL_MIN_FLYING_ALTITUDE)
 	{
-		float altitude = Pos.altitude;
+		float altitude = Pos.Altitude();
 		float verticalSpeed = GetInfo()->VerticalSpeed;
 		if (altitude > destAltitude + verticalSpeed)
 		{
@@ -1481,7 +1481,7 @@ bool32_t Animal::LookForFlocksInSpiral(const MapCoords& coords, const GAnimalInf
 	{
 		return false;
 	}
-	if (flock.Get() != NULL && (flock->GetTown() != NULL || flock->Shepherd != NULL))
+	if (flock.Get() != NULL && (flock->GetTown() != NULL || flock->Shepherd.Get() != NULL))
 	{
 		return false;
 	}
@@ -1514,7 +1514,7 @@ bool32_t Animal::LookForFlocksAtPos(const MapCoords& coords, const GAnimalInfo* 
 		Animal* animal = (Animal*)object;
 		if (animal->flock.Get() == NULL || animal->IsDead() || this == animal || animal->flock.Get() == flock.Get() ||
 		    animal->GetInfo()->AnimalType != GetInfo()->AnimalType ||
-		    animal->flock->GetPlayer() != flock->GetPlayer() || animal->flock->Shepherd != NULL ||
+		    animal->flock->GetPlayer() != flock->GetPlayer() || animal->flock->Shepherd.Get() != NULL ||
 		    ((animal->flock->Flags & GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT) &&
 		     (flock->Flags & GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT)) ||
 		    flock->Members.GetSize() + animal->flock->Members.GetSize() > info->MaxFlockSize)

@@ -26,7 +26,7 @@ typedef long SLONG;
 template <class T> class LHFastPointer
 {
 public:
-	// BW1W120 inlined BW1M119 0113e890 (LHCombined Release)
+	// BW1W120 005644b0 BW1M119 0111ad10
 	LHFastPointer() : Pointer(NULL) {}
 
 	// BW1W120 inlined BW1M119 0116ee70 (LHCombined Release)
@@ -43,7 +43,7 @@ private:
 template <class T> class LHLinkedNode
 {
 public:
-	// BW1W120 inlined BW1M119 0116fe80 (LHCombined Release)
+	// BW1W120 0052a0d0 BW1M119 010bedd0
 	LHLinkedNode(T data, LHLinkedNode<T>* next)
 	{
 		Data = data;
@@ -179,7 +179,7 @@ public:
 		LH_ASSERT(827, deleted_one == true, "Peter: Not Found in linked list");
 	}
 
-	// BW1W120 inlined BW1M119 inlined
+	// BW1W120 0071d3f0 BW1M119 inlined
 	void RemoveAll()
 	{
 		LHLinkedNode<T>* node;
@@ -191,6 +191,27 @@ public:
 
 	LHFastPointer<LHLinkedNode<T> > Head;
 	unsigned long                   Count; /* 0x4 */
+};
+
+template <class T> class LHLinkedListIterator
+{
+public:
+	// BW1W120 inlined BW1M119 inlined
+	LHLinkedListIterator(LHLinkedNode<T>* node) { Node = node; }
+	// BW1W120 inlined BW1M119 inlined
+	LHLinkedListIterator(LHLinkedList<T>& list) { Node = list.GetStart(); }
+	// BW1W120 inlined BW1M119 inlined
+	bool MoreToDo() { return Node != NULL; }
+	// BW1W120 inlined BW1M119 inlined
+	T Get() { return Node->Data; }
+	// BW1W120 inlined BW1M119 inlined
+	LHLinkedListIterator operator++(int)
+	{
+		Node = Node->Next.Get();
+		return *this;
+	}
+
+	LHLinkedNode<T>* Node;
 };
 
 #undef ORIGINAL_LINE

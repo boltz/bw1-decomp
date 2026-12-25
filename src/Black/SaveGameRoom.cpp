@@ -20,7 +20,7 @@
 #include <Lionhead/LH3DLib/development/LH3DTexture.h>       /* For struct LH3DTexture */
 #include <Lionhead/LHFile/ver3.0/LHDir.h>                   /* For struct LHDir */
 #include <LHALL/Released/Headers/LHReleasedOSFile.h>        /* For struct LHReleasedOSFile */
-#include <Lionhead/LHLib/ver5.0/LHSystem.h>                 /* For struct LHSys */
+#include <Lionhead/LHLib/ver5.0/LHSystem.h>                 /* For LHSys */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>                    /* For operator new(size_t, const char*, uint32_t) */
 #include <Lionhead/LHLog/ver4.0/LHSPrintf.h>                /* For UNICODE_sprintf */
 
@@ -510,7 +510,7 @@ void SaveGameRoom::InitEngine()
 			}
 			else
 			{
-				SaveGames.AddToEnd(saveGame);
+				SaveGames.AddToLast(saveGame);
 			}
 		}
 		result = file.DirFindNext(&dir);
@@ -548,7 +548,7 @@ void SaveGameRoom::PreToolTipProcess()
 #ifdef VERSION_BW1W130
 	CHand::GloveHelpCue = CHAND_GLOVE_HELP_CUE_DEFAULT;
 #endif
-	if (camera->HighlightedDoor == WORLD_ROOM_DOOR_SAVE_GAME && People == NULL)
+	if (camera->HighlightedDoor == WORLD_ROOM_DOOR_SAVE_GAME && MouseState == TEMPLE_ROOM_MOUSE_IDLE)
 	{
 		ToolTipAction = BINDABLE_ACTION_MOVE;
 		ToolTipText = HELP_TEXT_TOOLTIP_41;
@@ -592,7 +592,7 @@ void SaveGameRoom::Draw()
 			wcscpy(name, saveGame->Name);
 			swprintf(text, L"%s", dateAndTime);
 			textWidth = ScrollFont->GetStringWidth(text, wcslen(text), GetScrollTextSize());
-			uint32_t x = (LHSys::GetScreen().Width() - textWidth) / 2;
+			uint32_t x = (LHSystem::GetScreen().Width() - textWidth) / 2;
 			ScrollFont->DrawTextRaw(text, wcslen(text), x, SAVE_GAME_ROOM_TEXT_TOP, SAVE_GAME_ROOM_TEXT_Z,
 			                        GetScrollTextSize(), &black, false, NULL, 0.0f, SAVE_GAME_ROOM_TEXT_CLIP_BOTTOM);
 			ScrollFont->DrawTextRaw(text, wcslen(text), x + SAVE_GAME_ROOM_TEXT_SHADOW_OFFSET,
@@ -601,13 +601,14 @@ void SaveGameRoom::Draw()
 			swprintf(text, L"%s", name);
 			textWidth = ScrollFont->GetStringWidth(text, wcslen(text), GetScrollTextSize());
 			y = GetScrollTextSize() + SAVE_GAME_ROOM_TEXT_TOP;
-			ScrollFont->DrawTextA(text, LHSys::GetScreen().Width() / 4, 0.0f, y + SAVE_GAME_ROOM_TEXT_SHADOW_OFFSET,
-			                      LHSys::GetScreen().Width() / 4 * 3, LHSys::GetScreen().Height(),
-			                      LHSys::GetScreen().Height(), y + SAVE_GAME_ROOM_TEXT_SHADOW_OFFSET,
+			ScrollFont->DrawTextA(text, LHSystem::GetScreen().Width() / 4, 0.0f, y + SAVE_GAME_ROOM_TEXT_SHADOW_OFFSET,
+			                      LHSystem::GetScreen().Width() / 4 * 3, LHSystem::GetScreen().Height(),
+			                      LHSystem::GetScreen().Height(), y + SAVE_GAME_ROOM_TEXT_SHADOW_OFFSET,
 			                      SAVE_GAME_ROOM_TEXT_Z, GetScrollTextSize(), &black, true, true, false);
-			ScrollFont->DrawTextA(text, LHSys::GetScreen().Width() / 4, 0.0f, y, LHSys::GetScreen().Width() / 4 * 3,
-			                      LHSys::GetScreen().Height(), LHSys::GetScreen().Height(), y, SAVE_GAME_ROOM_TEXT_Z,
-			                      GetScrollTextSize(), &yellow, true, true, false);
+			ScrollFont->DrawTextA(text, LHSystem::GetScreen().Width() / 4, 0.0f, y,
+			                      LHSystem::GetScreen().Width() / 4 * 3, LHSystem::GetScreen().Height(),
+			                      LHSystem::GetScreen().Height(), y, SAVE_GAME_ROOM_TEXT_Z, GetScrollTextSize(),
+			                      &yellow, true, true, false);
 		}
 #ifdef VERSION_BW1WCI
 		else if (HiResPictureIndex >= SAVE_GAME_ROOM_VORTEX_SLOT)
@@ -621,13 +622,15 @@ void SaveGameRoom::Draw()
 			                landNumber);
 			textWidth = ScrollFont->GetStringWidth(slotName, wcslen(slotName), GetScrollTextSize());
 			y = GetScrollTextSize() + SAVE_GAME_ROOM_TEXT_TOP;
-			ScrollFont->DrawTextA(slotName, LHSys::GetScreen().Width() / 4, 0.0f, y + SAVE_GAME_ROOM_TEXT_SHADOW_OFFSET,
-			                      LHSys::GetScreen().Width() / 4 * 3, LHSys::GetScreen().Height(),
-			                      LHSys::GetScreen().Height(), y + SAVE_GAME_ROOM_TEXT_SHADOW_OFFSET,
-			                      SAVE_GAME_ROOM_TEXT_Z, GetScrollTextSize(), &black, true, true, false);
-			ScrollFont->DrawTextA(slotName, LHSys::GetScreen().Width() / 4, 0.0f, y, LHSys::GetScreen().Width() / 4 * 3,
-			                      LHSys::GetScreen().Height(), LHSys::GetScreen().Height(), y, SAVE_GAME_ROOM_TEXT_Z,
-			                      GetScrollTextSize(), &yellow, true, true, false);
+			ScrollFont->DrawTextA(slotName, LHSystem::GetScreen().Width() / 4, 0.0f,
+			                      y + SAVE_GAME_ROOM_TEXT_SHADOW_OFFSET, LHSystem::GetScreen().Width() / 4 * 3,
+			                      LHSystem::GetScreen().Height(), LHSystem::GetScreen().Height(),
+			                      y + SAVE_GAME_ROOM_TEXT_SHADOW_OFFSET, SAVE_GAME_ROOM_TEXT_Z, GetScrollTextSize(),
+			                      &black, true, true, false);
+			ScrollFont->DrawTextA(slotName, LHSystem::GetScreen().Width() / 4, 0.0f, y,
+			                      LHSystem::GetScreen().Width() / 4 * 3, LHSystem::GetScreen().Height(),
+			                      LHSystem::GetScreen().Height(), y, SAVE_GAME_ROOM_TEXT_Z, GetScrollTextSize(),
+			                      &yellow, true, true, false);
 		}
 	}
 	SaveGameRoom* room = static_cast<SaveGameRoom*>(GGame::g_game->temple->GetRoom(TEMPLE_ROOM_SAVE_GAME));
@@ -1840,6 +1843,7 @@ bool32_t SaveGameRoom::SaveGameScrollSet(CallbackData& data)
 
 bool32_t SaveGameRoom::SaveGameScrollGet(CallbackData& data)
 {
+	// BW1W120 00e05fa8 BW1M119 016d4e74
 	static bool32_t scrollSoundPlayed = false;
 
 	data.Visible = true;
@@ -2238,7 +2242,7 @@ void SaveGameRoom::SaveGame()
 			PathCreator::CreateDir(path);
 		}
 		CurrentSaveGame = NEW(2695) TempleSaveGame(CurrentSlot);
-		SaveGames.AddToEnd(CurrentSaveGame);
+		SaveGames.AddToLast(CurrentSaveGame);
 		created = true;
 	}
 	wcscpy(CurrentSaveGame->Name, SaveGameName);
@@ -2536,9 +2540,9 @@ bool32_t SaveGameRoom::UpdateMouse(LHCoord coord, INTERFACE_MESSAGE_TYPES messag
 	return PictureRoomBase::UpdateMouse(coord, message);
 }
 
-void SaveGameRoom::UpdateKeyboard(LH_KEY key, uint16_t modifiers)
+bool32_t SaveGameRoom::UpdateKeyboard(LH_KEY key, uint16_t modifiers)
 {
-	PictureRoomBase::UpdateKeyboard(key, modifiers);
+	return PictureRoomBase::UpdateKeyboard(key, modifiers);
 }
 
 void SaveGameRoom::OnEnterRoom()

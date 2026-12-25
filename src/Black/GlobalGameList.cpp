@@ -4,16 +4,18 @@
 #include <Lionhead/LH3DLib/development/LH3DMapCoords.h> /* For struct LH3DMapCoords */
 #include <Lionhead/LH3DLib/development/LH3DStorm.h>     /* For LH3DStorm::ReallyKillAll */
 
-#include "ColourConstants.h"    /* For White */
-#include "LandscapeConstants.h" /* For LandscapeExtent */
+#include "ColourConstants.h" /* For White */
+#include <Lionhead/LH3DLib/development/RPHolder.h>
 
 #include "FootpathFinder.h" /* For GFootpathFinder::GameTurnProcess */
 #include "Game.h"           /* For GGame */
 #include "GameOSFile.h"     /* For GameOSFile */
+#include "MagicFireBall.h"  /* For MagicFireBall */
 #include "PuzzleGame.h"     /* For PuzzleGame::AppliedMapPos */
 #include "Script.h"         /* For GScript::DeleteAllScriptCreatedGameThings */
 #include "Waterfall.h"      /* For GWaterfall::DesignedWaterFallNeedsReset */
 #include "Ball.h"
+#include "Flock.h"
 #include "PileFood.h"
 #include "Reward.h"
 #include "Whale.h"
@@ -26,7 +28,8 @@
 #include "SpotVisualAlex.h" /* For class SpotVisualAlex */
 #endif
 
-static float unused;
+// BW1W120 00d06ae8 BW1M119 null
+static float unused = 0.0f;
 
 void GlobalGameLists::DeleteAll() {}
 

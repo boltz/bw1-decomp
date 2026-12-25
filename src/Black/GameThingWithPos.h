@@ -1,13 +1,6 @@
 #ifndef BW1_DECOMP_GAME_THING_WITH_POS_INCLUDED_H
 #define BW1_DECOMP_GAME_THING_WITH_POS_INCLUDED_H
 
-/* Unused here; emits the guarded atexit registration of std::ctype<wchar_t>::id
-   (.CRT$XCU thunk -> mov cl,[0xFAC934]; push 0x407870; call atexit) that every
-   object derived from this one ends with. */
-#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
-#include <string>
-#endif
-
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint16_t, uint32_t, uint8_t */
 
@@ -75,18 +68,20 @@ enum OBJECT_ORIGIN
 	OBJECT_ORIGIN_MAGIC = 2
 };
 
-#define GAME_THING_WITH_POS_FLAG_IN_SCRIPT_BIT            9
-#define GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT_BIT 10
-#define GAME_THING_WITH_POS_FLAG_IMMOVABLE_BIT            12
-#define GAME_THING_WITH_POS_FLAG_CANNOT_BE_PICKED_UP_BIT  13
-#define GAME_THING_WITH_POS_FLAG_INDESTRUCTIBLE_BIT       14
-#define GAME_THING_WITH_POS_FLAG_FIXED_FOR_MAP_LIST_BIT   15
+#define GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE_BIT 2
+#define GAME_THING_WITH_POS_FLAG_IN_SCRIPT_BIT                    9
+#define GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT_BIT         10
+#define GAME_THING_WITH_POS_FLAG_IMMOVABLE_BIT                    12
+#define GAME_THING_WITH_POS_FLAG_CANNOT_BE_PICKED_UP_BIT          13
+#define GAME_THING_WITH_POS_FLAG_INDESTRUCTIBLE_BIT               14
+#define GAME_THING_WITH_POS_FLAG_FIXED_FOR_MAP_LIST_BIT           15
 
 enum GAME_THING_WITH_POS_FLAGS
 {
 	GAME_THING_WITH_POS_FLAG_IN_MAP = 1 << 0,
 	GAME_THING_WITH_POS_FLAG_FIXED = 1 << 1,
-	GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE = 1 << 2,
+	GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE =
+		1 << GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE_BIT,
 	GAME_THING_WITH_POS_FLAG_IN_CREATURE_HAND = 1 << 3,
 	GAME_THING_WITH_POS_FLAG_INTERACTING = 1 << 4,
 	GAME_THING_WITH_POS_FLAG_LOCKED_SELECT = 1 << 5,
@@ -150,7 +145,7 @@ public:
 	// BW1W120 00405260 BW1M119 010cf1e0
 	virtual MapCoords GetArrivePos() { return Pos; }
 	// BW1W120 00401980 BW1M119 0142f120
-	virtual void PhysicsEditorCreate(int type) { Pos.altitude = 0.0f; }
+	virtual void PhysicsEditorCreate(int type) { Pos.SetAltitude(0.0f); }
 	// BW1W120 00405280 BW1M119 015685e0
 	virtual uint32_t GetCreatureBeliefType() { return CREATURE_BELIEF_TYPE_SMALL_OBJECT; }
 	// BW1W120 00401990 BW1M119 01365f90
@@ -171,7 +166,7 @@ public:
 	virtual float GetPSysPower() const;
 	// BW1W120 00570220 BW1M119 01168c00
 	virtual float GetSpeedInMetres() const;
-	// BW1W120 00570210 BW1M119 016d59d4
+	// BW1W120 00570210 BW1M119 0151ad30
 	virtual void SetSpeedInMetres(float speed_in_metres, bool32_t scale_speed);
 	// BW1W120 00570230 BW1M119 01105840
 	virtual float GetRunningSpeedInMetres();
@@ -197,7 +192,7 @@ public:
 	virtual void GetPSysBeamTargetPos(LHPoint* pos);
 	// BW1W120 00570260 BW1M119 01516e50
 	virtual float GetSpeedInMetresPerSecond() const;
-	// BW1W120 00570250 BW1M119 016d5a1c
+	// BW1W120 00570250 BW1M119 013ca0a0
 	virtual void SetSpeedInMetresPerSecond(float speed, int scale);
 	// BW1W120 00570270 BW1M119 01574e80
 	virtual float GetRunningSpeedInMetresPerSecond();

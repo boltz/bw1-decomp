@@ -3,8 +3,8 @@
 #include "GameTimeConstants.h"
 #include "Living.h"
 
-#include "ColourConstants.h"    /* For White */
-#include "LandscapeConstants.h" /* For LandscapeExtent */
+#include "ColourConstants.h" /* For White */
+#include <Lionhead/LH3DLib/development/RPHolder.h>
 #include "DataPath.h"
 #include "GameOSFile.h" /* For class GameOSFile */
 #include "Game3DObject.h"
@@ -13,6 +13,7 @@
 #include "Game.h"
 #include "GameInfo.h"
 #include "Creature3D.h"
+#include "Flock.h"
 #include "FootpathNode.h"
 #include "WorshipTotem.h"
 #include "Global.h"
@@ -27,6 +28,7 @@ const uint32_t NumTurnsToDieOver = 600;
 const int16_t  NumTurnsDowned = 300;
 
 uint32_t LivingAction::StateDebugCount;
+uint8_t  LivingAction::DebugStates[1000];
 uint32_t LivingAction::StateCheckSum;
 uint32_t LivingAction::PosCheckSum;
 uint32_t LivingAction::DestPosCheckSum;
@@ -172,7 +174,7 @@ int Living::MoveToPos()
 	int result = MoveTo();
 	if (result == MOVE_TO_STATES_REACHED_DESTINATION)
 	{
-		SetTopStateToFinal();
+		PopFromAgenda();
 	}
 	return result;
 }
@@ -181,7 +183,7 @@ bool32_t Living::WaitForCounter()
 {
 	if (--TurnsUntilNextStateChange <= 0)
 	{
-		SetTopStateToFinal();
+		PopFromAgenda();
 	}
 	return true;
 }
@@ -216,7 +218,7 @@ LivingAction::LivingAction()
 	states[LIVING_ACTION_INDEX_TOP] = 0;
 	states[LIVING_ACTION_INDEX_FINAL] = 0;
 	states[LIVING_ACTION_INDEX_PREVIOUS] = 0;
-	field_0x3 = 0;
+	FootballSubState = 0;
 	TurnsSinceStateChange = 0;
 }
 
@@ -244,7 +246,7 @@ void Living::SetToZero()
 	footpath_node = NULL;
 	flock = NULL;
 	DanceIndex = 0;
-	field_0xc4 = 0;
+	PromenadeState = 0;
 }
 
 bool32_t Living::IsDancing()
@@ -272,7 +274,7 @@ void Living::SetAge(uint32_t age)
 	BirthTurn = GGame::g_game->data.GameTurn - age * GGameInfo::Info.TimeScale;
 }
 
-void Living::SetTopStateToFinal()
+void Living::PopFromAgenda()
 {
 	SetTopState(action.states[LIVING_ACTION_INDEX_FINAL]);
 }
@@ -311,7 +313,7 @@ bool32_t Living::WaitForAnimation()
 {
 	if (IsReadyForNewAnimation(1))
 	{
-		SetTopStateToFinal();
+		PopFromAgenda();
 		return false;
 	}
 	return true;
@@ -321,7 +323,7 @@ bool32_t Living::MoveToPos3D()
 {
 	int result = MoveTo3D();
 	if (result == MOVE_TO_STATES_REACHED_DESTINATION)
-		SetTopStateToFinal();
+		PopFromAgenda();
 	return result;
 }
 
@@ -339,7 +341,7 @@ bool32_t Living::SimpleMoveTo()
 		return false;
 	int result = MobileWallHug::SimpleMoveTo();
 	if (result == MOVE_TO_STATES_REACHED_DESTINATION)
-		SetTopStateToFinal();
+		PopFromAgenda();
 	return result;
 }
 

@@ -255,8 +255,6 @@ struct LH3DMesh
 	bool32_t IsContainsExtraMetrics() { return flags & LH3D_MESH_FLAGS_CONTAINS_EXTRA_METRICS; }
 	// BW1W120 inlined BW1M119 0100c110 (LHCombined Release)
 	LHPoint* GetExtraPos() { return ExtraPos; }
-	// BW1W120 null BW1M119 0107d930 (LHCombined Release)
-	ExtraBone* GetExtraBoneData();
 	// BW1W120 inlined BW1M119 01026f40
 	bool32_t IsContainsEBone() { return flags & LH3D_MESH_FLAGS_CONTAINS_EBONE; }
 	// BW1W120 inlined BW1M119 013eae60
@@ -284,18 +282,14 @@ struct LH3DMesh
 		}
 		return 0;
 	}
-	// BW1W120 00403740 BW1M119 inlined
+	// BW1W120 00403740 BW1M119 0107dc20 (LHCombined Release)
 	uint8_t* GetUV2Data()
 	{
 		uint8_t* data;
 		if (!IsContainsUV2())
-		{
 			data = NULL;
-		}
 		else
-		{
 			data = (uint8_t*)FootprintData + GetSizeFootprintData();
-		}
 		return data;
 	}
 	// BW1W120 00403bb0 BW1M119 01010ea0
@@ -310,7 +304,7 @@ struct LH3DMesh
 			return 0;
 		}
 	}
-	// BW1W120 00403770 BW1M119 inlined
+	// BW1W120 00403770 BW1M119 0107db60 (LHCombined Release)
 	uint8_t* GetNameData()
 	{
 		if (!IsContainsNameData())
@@ -334,7 +328,7 @@ struct LH3DMesh
 			return 0;
 		}
 	}
-	// BW1W120 004037e0 BW1M119 inlined
+	// BW1W120 004037e0 BW1M119 0107da60 (LHCombined Release)
 	uint8_t* GetEMetricsData()
 	{
 		if (!IsContainsExtraMetrics())
@@ -358,8 +352,8 @@ struct LH3DMesh
 			return 0;
 		}
 	}
-	// BW1W120 004038e0 BW1M119 inlined
-	uint8_t* GetEBoneData()
+	// BW1W120 004038e0 BW1M119 0107d930 (LHCombined Release)
+	uint8_t* GetExtraBoneData()
 	{
 		if (!IsContainsEBone())
 		{
@@ -376,9 +370,12 @@ struct LH3DMesh
 	{
 		if (IsContainsEBone())
 		{
-			return *(uint32_t*)GetEBoneData();
+			return *(uint32_t*)GetExtraBoneData();
 		}
-		return 0;
+		else
+		{
+			return 0;
+		}
 	}
 	// BW1W120 0080d9b0 BW1M119 0107d800 (LHCombined Release)
 	uint8_t* GetTnLData()

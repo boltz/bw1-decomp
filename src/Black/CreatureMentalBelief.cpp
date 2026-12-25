@@ -10,6 +10,7 @@
 #include "Creature.h"
 #include "CreatureMental.h"
 #include "CreatureMentalBeliefs.h"
+#include "Flock.h"
 #include "Forest.h"
 #include "Game.h"
 #include "GameInfo.h"
@@ -188,7 +189,7 @@ CreatureBelief* CreatureMental::AddBeliefAboutObject(Creature* creature, GameThi
 	    LookState.Priority <= CREATURE_LOOK_PRIORITY_MOVING_OBJECT)
 	{
 		LookState.coords = object->Pos;
-		LookState.coords.altitude = object->GetHeight();
+		LookState.coords.SetAltitude(object->GetHeight());
 		LookState.GameTurn = GGame::g_game->data.GameTurn;
 		LookState.Priority = CREATURE_LOOK_PRIORITY_MOVING_OBJECT;
 	}

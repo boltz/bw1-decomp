@@ -4,10 +4,9 @@
 #include "GameTimeConstants.h"
 #include "CreatureScript.h"
 
-#include "ColourConstants.h"      /* For White */
-#include "Creature.h"             /* For Creature */
-#include "CreatureForcedAction.h" /* For CreatureForcedAction */
-#include "CreatureMental.h"       /* For CreatureMental */
+#include "ColourConstants.h" /* For White */
+#include "Creature.h"        /* For Creature */
+#include "CreatureMental.h"  /* For CreatureMental */
 #include "CreatureInfo.h"
 #include "CreaturePhysical.h"
 #include "Creature3D.h"
@@ -19,7 +18,9 @@
 
 #ifdef VERSION_BW1WCI
 #undef ORIGINAL_LINE
-#define ORIGINAL_LINE(line) ((line) < 120 ? (line) + 2 : (line) + 8)
+#define ORIGINAL_LINE(line) ((line) + ((line) < 113 ? 2 : (line) < 114 ? 3 : (line) < 118 ? 5 : (line) < 120 ? 6 : 8))
+
+static int Unused = 0;
 #endif
 
 #ifdef VERSION_BW1WCI
@@ -114,7 +115,7 @@ void Creature::ScriptLearnDistinctionAboutActivityObject(CREATURE_DESIRES desire
 		{
 			test->Result = 0;
 		}
-		agenda->CurrentNode->Children.AddToEnd(test);
+		agenda->CurrentNode->Children.AddToLast(test);
 	}
 	agenda->CurrentTree.Root = agenda->CurrentNode;
 	agenda->BestTree.Root = agenda->CurrentNode;
@@ -151,6 +152,13 @@ void Creature::ScriptMoveToPos(LHPoint* pos, float speed)
 		mind->agenda.SubActionAgenda.AddSubAction(CREATURE_SUB_STATE_ACTIONS_MOVE_TO_POS,
 		                                          NEW(112) SubArgumentPointAndFloat(*pos, speed),
 		                                          &Creature::LookAtPosition, NULL);
+#ifdef VERSION_BW1WCI
+		mind->agenda.SubActionAgenda.AddSubAction(CREATURE_SUB_STATE_ACTIONS_TURN_OFF_NAVIGATION, NULL, NULL, NULL);
+		mind->agenda.SubActionAgenda.AddSubAction(CREATURE_SUB_STATE_ACTIONS_MOVE_TO_POS,
+		                                          NEW(113) SubArgumentPointAndFloat(*pos, speed),
+		                                          &Creature::LookAtPosition, NULL);
+		mind->agenda.SubActionAgenda.AddSubAction(CREATURE_SUB_STATE_ACTIONS_TURN_ON_NAVIGATION, NULL, NULL, NULL);
+#endif
 	}
 	else
 	{
@@ -160,6 +168,13 @@ void Creature::ScriptMoveToPos(LHPoint* pos, float speed)
 		mind->agenda.SubActionAgenda.AddSubAction(CREATURE_SUB_STATE_ACTIONS_MOVE_TO_POS,
 		                                          NEW(117) SubArgumentPointAndFloat(*pos, GetHeight()),
 		                                          &Creature::LookAtPosition, NULL);
+#ifdef VERSION_BW1WCI
+		mind->agenda.SubActionAgenda.AddSubAction(CREATURE_SUB_STATE_ACTIONS_TURN_OFF_NAVIGATION, NULL, NULL, NULL);
+		mind->agenda.SubActionAgenda.AddSubAction(CREATURE_SUB_STATE_ACTIONS_MOVE_TO_POS,
+		                                          NEW(118) SubArgumentPointAndFloat(*pos, GetHeight()),
+		                                          &Creature::LookAtPosition, NULL);
+		mind->agenda.SubActionAgenda.AddSubAction(CREATURE_SUB_STATE_ACTIONS_TURN_ON_NAVIGATION, NULL, NULL, NULL);
+#endif
 	}
 }
 
@@ -187,7 +202,7 @@ void Creature::ScriptPlayStaticAnimation(unsigned long anim, float duration)
 
 void Creature::ScriptDoAction(CREATURE_ACTION action, GameThingWithPos* object, GameThingWithPos* second_object)
 {
-	CreatureForcedAction::InProgress = true;
+	CheatAgreeToAllRequests = true;
 	PrepareCreatureForScriptedAction(true);
 	CreatureBelief* belief = mind->AddBeliefAboutObject(this, object);
 	CreatureBelief* secondBelief = second_object ? mind->AddBeliefAboutObject(this, second_object) : NULL;

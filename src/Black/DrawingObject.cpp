@@ -36,7 +36,7 @@ static const float UVTextureScale = 1.0f / 256.0f;
 #include "GameInfo.h"
 #include "LandAlignement.h"
 #include "Rand.h"
-#include "ViscousLiquid.h"
+#include <Lionhead/LH3DLib/development/LH3DFragMesh.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include <Lionhead/LH3DLib/development/LH3DSky.h>
 #include <Lionhead/LH3DLib/development/LH3DSmoke.h>
@@ -344,7 +344,7 @@ void Abode::Draw()
 		Get3DSoundPos(&pos);
 		LHPoint cameraPos;
 		GGame::g_game->GetCamera()->GetPosition(cameraPos);
-		float distance = pos.GetDistance(cameraPos);
+		float distance = pos.GetRange(cameraPos);
 		if (distance < ABODE_AMBIENT_SOUND_RANGE)
 		{
 			float time = GGameInfo::Info.GetVisualTime();
@@ -448,7 +448,7 @@ void Object::CheckSounds(const LH3DAnim* anim, long start_frame, long end_frame)
 			}
 			LHPoint cameraPos;
 			GGame::g_game->GetCamera()->GetPosition(cameraPos);
-			float distance = pos.GetDistance(cameraPos);
+			float distance = pos.GetRange(cameraPos);
 			long  voice;
 			if (anim->SoundType == ANIM_SOUND_TYPE_VOICE)
 			{
@@ -575,7 +575,7 @@ long Object::MoveAnimByDist(const LH3DAnim* anim, long frame, float distance)
 
 void Ball::Draw()
 {
-	GGlobal::Global.debug.SetMessage(BALL_DEBUG_CATEGORY, "height: %.2f", Pos.altitude);
+	GGlobal::Global.debug.SetMessage(BALL_DEBUG_CATEGORY, "height: %.2f", Pos.Altitude());
 	MobileObject::Draw();
 }
 
@@ -666,7 +666,7 @@ void DrawCreatureFightStats(float life1, float energy1, wchar_t* name1, float li
 	int oldDrawAlpha = SetupThing::DrawAlpha;
 	SetupThing::DrawAlpha = drawAlpha;
 
-	int unit = LHSys::TheSystem.screen.height / FIGHT_STATS_UNITS_PER_SCREEN;
+	int unit = LHSys.screen.height / FIGHT_STATS_UNITS_PER_SCREEN;
 	int xMin = 0;
 	int yMin = 0;
 	int xMax = unit * FIGHT_STATS_WIDTH;
@@ -741,8 +741,8 @@ void DrawCreatureStats(float life_loss, float energy_loss, float exhaustion, flo
 	int oldDrawAlpha = SetupThing::DrawAlpha;
 	SetupThing::DrawAlpha = drawAlpha;
 
-	int screenWidth = LHSys::TheSystem.screen.width;
-	int screenHeight = LHSys::TheSystem.screen.height;
+	int screenWidth = LHSys.screen.width;
+	int screenHeight = LHSys.screen.height;
 	int xMin = screenWidth / CREATURE_STATS_MARGIN;
 	int yMin = CreatureStatsDisplay::Interacting ? screenHeight / CREATURE_STATS_INTERACTING_TOP
 	                                             : screenHeight / CREATURE_STATS_MARGIN;
@@ -961,7 +961,7 @@ void Creature::Draw()
 	                                                                                              : GAME_FONT_NEUTRAL);
 
 	LHPoint bubblePos = physical->Creature3d->GetMatrixBuffer()->GetPos();
-	bubblePos.y = LH3DIsland::GetAltitude(LH3DMapCoords(bubblePos.x, bubblePos.z)) + GetHeight();
+	bubblePos.y = LH3DIsland::GetAltitude(bubblePos) + GetHeight();
 	LHLinkedNode<CreatureSpeechItem*>* speech = SpeechItems.GetStart();
 	bubble->Font = bubbleFont;
 	if (speech != NULL)
@@ -1097,7 +1097,7 @@ void Scaffold::DrawInHand(GInterfaceStatus* status)
 	static bool32_t disappearSoundPlayed = false;
 
 	Object::DrawInHand(status);
-	if (!IsPlannedValid(PLANNED_TYPE_0) || status != GGame::g_game->MyInterface()->status)
+	if (!IsPlannedValid(PLANNED_TYPE_CURRENT) || status != GGame::g_game->MyInterface()->status)
 	{
 		return;
 	}
@@ -1235,11 +1235,11 @@ void OneOffSpellSeed::FaceCamera()
 			direction.x = -FACE_CAMERA_MIN_DIRECTION;
 		}
 	}
-	direction.Normalise();
+	direction.Normalize();
 
 	static LHPoint up(0.0f, 1.0f, 0.0f);
 	side = up + direction * -up.DotProductInline(direction);
-	side.Normalise();
+	side.Normalize();
 	cross.CrossProduct(side, direction);
 
 	rotation.m[0] = cross.x;
@@ -1535,11 +1535,11 @@ static void ConvertToCameraFacingMatrix(LHMatrix* matrix)
 			direction.x = -FACE_CAMERA_MIN_DIRECTION;
 		}
 	}
-	direction.Normalise();
+	direction.Normalize();
 
 	static LHPoint up(0.0f, 1.0f, 0.0f);
 	side = up + direction * -up.DotProductInline(direction);
-	side.Normalise();
+	side.Normalize();
 	cross.CrossProduct(side, direction);
 
 	rotation.m[0] = -direction.x;
@@ -1871,8 +1871,8 @@ void Living::PreDrawShear()
 		LHPoint right = Game3dObject->matrix * LHPoint(1.0f, 0.0f, 0.0f);
 		LHPoint front = Game3dObject->matrix * LHPoint(0.0f, 0.0f, 1.0f);
 		float   height = Game3dObject->matrix._42;
-		float   shearX = LH3DIsland::GetAltitude(LH3DMapCoords(right.x, right.z)) - height;
-		float   shearZ = LH3DIsland::GetAltitude(LH3DMapCoords(front.x, front.z)) - height;
+		float   shearX = LH3DIsland::GetAltitude(right) - height;
+		float   shearZ = LH3DIsland::GetAltitude(front) - height;
 		shearX = min(shearX, LIVING_MAX_SHEAR);
 		shearZ = min(shearZ, LIVING_MAX_SHEAR);
 		shearX = max(shearX, -LIVING_MAX_SHEAR);
@@ -2127,7 +2127,7 @@ void PileWood::Draw()
 	if (altitude > -GetHeight())
 	{
 		MapCoords coords = Pos;
-		coords.altitude = AltitudeZoomer.GetCurrentValue();
+		coords.SetAltitude(AltitudeZoomer.GetCurrentValue());
 		SetPositionOnMap(Game3dObject, coords, GetYAngle(), GetScale());
 
 		MobileObject::Draw();
@@ -2152,7 +2152,7 @@ void PileFood::Draw()
 		}
 
 		MapCoords coords = Pos;
-		coords.altitude = AltitudeZoomer.GetCurrentValue();
+		coords.SetAltitude(AltitudeZoomer.GetCurrentValue());
 		SetPositionOnMap(Game3dObject, coords, GetYAngle(), GetScale());
 
 		if (IsPoisoned() && GetFireEffect() == NULL)

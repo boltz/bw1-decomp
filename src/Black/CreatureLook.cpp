@@ -43,6 +43,103 @@
 #define ORIGINAL_LINE(line) ((line) + 5)
 #endif
 
+CreatureVisionState::CreatureVisionState()
+{
+	Reset();
+	SpiralSquaresLeft = 0;
+}
+
+void CreatureVisionState::Reset()
+{
+	LookedAtPosOfObjectToUse = false;
+	SeenObjectToUse = false;
+	LookedAtPosOfObjectToActOn = false;
+	SeenObjectToActOn = false;
+	NumObjectsSeen = 0;
+}
+
+void Creature::LookAtMostInterestingObject()
+{
+	LHPoint point;
+#ifdef VERSION_BW1WCI
+	if (ConfinedToObject && ConfinementObject != NULL)
+	{
+		LH3DCreature* creature3d = physical->Creature3d;
+		creature3d->SetLookPoint(((Creature*)ConfinementObject)->GetCreature3D()->GetHeadPos());
+		return;
+	}
+#endif
+	if (mind->LookState.ScriptFocus)
+	{
+		switch (mind->LookState.ScriptFocusType)
+		{
+		case CREATURE_LOOK_FOCUS_TYPE_OBJECT:
+			if (mind->LookState.ScriptFocusObject != NULL)
+			{
+				GLandscape::ConvertMapCoordToLandscapePoint(mind->LookState.ScriptFocusObject->Pos, point);
+				physical->Creature3d->SetLookPoint(&point);
+			}
+			break;
+		case CREATURE_LOOK_FOCUS_TYPE_POINT:
+			point = mind->LookState.ScriptFocusPoint;
+			physical->Creature3d->SetLookPoint(&point);
+			break;
+		}
+		return;
+	}
+	if (physical->Exhaustion > CREATURE_LOOK_EXHAUSTION_LEVEL &&
+	    !(GameThingWithPos::Flags & GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT) &&
+	    (mind->agenda.SubActionAgenda.TurnsInPart / CREATURE_LOOK_EXHAUSTION_TURNS & 1) == 1)
+	{
+		GLandscape::ConvertMapCoordToLandscapePoint(Pos, point);
+		physical->Creature3d->SetLookPoint(&point);
+	}
+	CreatureAgenda* agenda = &mind->agenda;
+	if (agenda->CurrentPlan.IsValid() && agenda->SubActionAgenda.IsValid())
+	{
+		MapCoords coords;
+		int (Creature::*look)(MapCoords* destination) =
+			mind->agenda.SubActionAgenda.SubActions[mind->agenda.SubActionAgenda.CurrentSubAction].LookFunction;
+		if (look != NULL && !mind->agenda.SubActionAgenda.WaitingForBodyAction)
+		{
+			int (Creature::*function)(MapCoords* destination) =
+				mind->agenda.SubActionAgenda.SubActions[mind->agenda.SubActionAgenda.CurrentSubAction].LookFunction;
+			if ((this->*function)(&coords))
+			{
+				GLandscape::ConvertMapCoordToLandscapePoint(coords, point);
+				physical->Creature3d->SetLookPoint(&point);
+				return;
+			}
+		}
+	}
+	MapCoords coords;
+	LookAround(&coords);
+	GLandscape::ConvertMapCoordToLandscapePoint(coords, point);
+	physical->Creature3d->SetLookPoint(&point);
+}
+
+void Creature::UpdateLongRangeVision()
+{
+	Town*         town;
+	unsigned long distance;
+	if (Pos.GetNearestTown(&town, &distance, LastTownSeen, TRIBE_TYPE_NONE) && town != NULL && town != LastTownSeen)
+	{
+		LastTownSeen = town;
+		mind->AddBeliefAboutObject(this, town);
+		StoragePit* pit = town->GetStoragePit();
+		if (pit != NULL)
+			mind->AddBeliefAboutObject(this, pit);
+	}
+	Citadel* citadel = Pos.GetNearestCitadel(MaxFloat);
+	if (citadel != NULL && citadel != LastCitadelSeen)
+	{
+		LastCitadelSeen = citadel;
+		mind->AddBeliefAboutObject(this, citadel);
+		if (citadel->heart.Get() != NULL)
+			mind->AddBeliefAboutObject(this, citadel->heart.Get());
+	}
+}
+
 void Creature::Look()
 {
 	uint16_t cellX = Pos.MapX();
@@ -66,85 +163,91 @@ void Creature::Look()
 	mind->VisionState.ThingToLookAt.Process(this);
 }
 
-float MobileStatic::GetHowMuchCreatureWantsToLookAtMe()
+void Creature::LookAtSquaresInSpiral(uint16_t cell_x, uint16_t cell_z, uint16_t range)
 {
-	return IsToy(NULL) ? 0.9f : 0.4f;
-}
-
-float Dove::GetHowMuchCreatureWantsToLookAtMe()
-{
-	return 0.9f;
-}
-
-float Animal::GetHowMuchCreatureWantsToLookAtMe()
-{
-	return 0.7f;
-}
-
-float Creature::GetHowMuchCreatureWantsToLookAtMe()
-{
-	return 0.85f;
-}
-
-float Villager::GetHowMuchCreatureWantsToLookAtMe()
-{
-	return 0.5f;
-}
-
-float Citadel::GetHowMuchCreatureWantsToLookAtMe()
-{
-	return 0.9f;
-}
-
-float Abode::GetHowMuchCreatureWantsToLookAtMe()
-{
-	return 0.4f;
-}
-
-float Tree::GetHowMuchCreatureWantsToLookAtMe()
-{
-	return 0.3f;
-}
-
-float Fixed::GetHowMuchCreatureWantsToLookAtMe()
-{
-	return 0.25f;
-}
-
-CreatureVisionState::CreatureVisionState()
-{
-	Reset();
-	SpiralSquaresLeft = 0;
-}
-
-void CreatureVisionState::Reset()
-{
-	LookedAtPosOfObjectToUse = false;
-	SeenObjectToUse = false;
-	LookedAtPosOfObjectToActOn = false;
-	SeenObjectToActOn = false;
-	NumObjectsSeen = 0;
-}
-
-void Creature::UpdateLongRangeVision()
-{
-	Town*         town;
-	unsigned long distance;
-	if (Pos.GetNearestTown(&town, &distance, LastTownSeen, TRIBE_TYPE_NONE) && town != NULL && town != LastTownSeen)
+	if (mind->VisionState.SpiralSquaresLeft == 0)
 	{
-		LastTownSeen = town;
-		mind->AddBeliefAboutObject(this, town);
-		StoragePit* pit = town->GetStoragePit();
-		if (pit != NULL)
-			mind->AddBeliefAboutObject(this, pit);
+		mind->VisionState.SpiralSquaresLeft = range;
+		mind->VisionState.SpiralRing = 1;
+		mind->VisionState.SpiralStep = 0;
+		if (CreatureActionInfo::g_CreatureActionInfos[mind->agenda.CurrentPlan.creature_action].NeedsToSeeObjects)
+			mind->CheckIfIHaveSeenTheMostImportantObjects();
+		mind->VisionState.Reset();
 	}
-	Citadel* citadel = Pos.GetNearestCitadel(MaxFloat);
-	if (citadel != NULL && citadel != LastCitadelSeen)
+	MapCoords coords;
+	int       count = min(range / CREATURE_LOOK_MAX_SQUARES_PER_TURN, CREATURE_LOOK_MAX_SQUARES_PER_TURN);
+	for (int i = 0; i < count; i++)
 	{
-		LastCitadelSeen = citadel;
-		mind->AddBeliefAboutObject(this, citadel);
-		if (citadel->heart.Get() != NULL)
-			mind->AddBeliefAboutObject(this, citadel->heart.Get());
+		mind->VisionState.CalculatePosToLookAt(cell_x, cell_z, &coords);
+		if (coords.InBounds() && CanSeePos(coords))
+			LookAtObjectsOnMapcell(coords.MapX(), coords.MapZ());
+		mind->VisionState.SpiralSquaresLeft--;
+		if (mind->VisionState.SpiralSquaresLeft == 0)
+			return;
+		mind->VisionState.SpiralStep++;
+		if (mind->VisionState.SpiralRing == 1 || mind->VisionState.SpiralStep >= mind->VisionState.SpiralRing * 8 - 8)
+		{
+			mind->VisionState.SpiralRing++;
+			mind->VisionState.SpiralStep = 0;
+		}
+	}
+}
+
+void CreatureVisionState::CalculatePosToLookAt(uint16_t cell_x, uint16_t cell_z, MapCoords* out)
+{
+	if (SpiralRing > 1)
+	{
+		uint32_t half = SpiralRing - 1;
+		uint32_t along = SpiralStep % (SpiralRing * 2 - 2);
+		switch (SpiralStep * 4 / (half * 8))
+		{
+		case 0:
+			out->SetMapX(cell_x + along - half);
+			out->SetMapZ(cell_z - half);
+			break;
+		case 1:
+			out->SetMapX(cell_x + half);
+			out->SetMapZ(cell_z + along - half);
+			break;
+		case 2:
+			out->SetMapX(cell_x + half - along);
+			out->SetMapZ(cell_z + half);
+			break;
+		case 3:
+			out->SetMapX(cell_x - half);
+			out->SetMapZ(cell_z + half - along);
+			break;
+		}
+	}
+	else
+	{
+		out->SetMapX(cell_x);
+		out->SetMapZ(cell_z);
+	}
+}
+
+void Creature::LookAtObjectsOnMapcell(long cell_x, long cell_z)
+{
+	if (mind->agenda.CurrentPlan.ObjectToActOn != NULL &&
+	    mind->agenda.CurrentPlan.ObjectToActOn->Pos.MapX() == cell_x &&
+	    mind->agenda.CurrentPlan.ObjectToActOn->Pos.MapZ() == cell_z)
+		mind->VisionState.LookedAtPosOfObjectToActOn = true;
+	if (mind->agenda.CurrentPlan.ObjectToUse != NULL && mind->agenda.CurrentPlan.ObjectToUse->Pos.MapX() == cell_x &&
+	    mind->agenda.CurrentPlan.ObjectToUse->Pos.MapZ() == cell_z)
+		mind->VisionState.LookedAtPosOfObjectToUse = true;
+	MapCell* cell = GGame::g_game->map.ToMap(cell_x, cell_z);
+	for (MapCellIterator it = cell->GetFirstIterator(); it.object != NULL;
+	     it.object = it.object->GetMapChild(*it.cell), it.MoveToMobileObsIfNeededAndPoss())
+	{
+		if ((it.object->GameThing::Flags & GAME_THING_FLAG_UNAVAILABLE) == 0)
+		{
+			CreatureBelief* belief = mind->AddBeliefAboutObject(this, it.object);
+			mind->VisionState.ThingToLookAt.ConsiderNewObjectToLookAt(it.object, this);
+			mind->VisionState.NumObjectsSeen++;
+			if (GetPlayer() != NULL && GetPlayer()->GetCitadel() != NULL &&
+			    it.object == GetPlayer()->GetCitadel()->heart.Get())
+				mind->CitadelHeartBelief = belief;
+		}
 	}
 }
 
@@ -179,151 +282,6 @@ int Creature::LookWhileGoingTowardsPoint(MapCoords* destination)
 {
 	LHPoint point = *mind->agenda.SubActionAgenda.GetPositionArgument();
 	return LookTowardsPos(&point, destination);
-}
-
-int Creature::LookDown(MapCoords* destination)
-{
-	*destination = Pos;
-	destination->altitude = 0;
-	return true;
-}
-
-int Creature::LookStoned(MapCoords* destination)
-{
-	GetCreature3D()->EyeState = LH3D_CREATURE_EYE_STATE_WIDE;
-	return LookAround(destination);
-}
-
-int Creature::LookJustWokenUp(MapCoords* destination)
-{
-	GetCreature3D()->EyeLidLevel = CREATURE_LOOK_JUST_WOKEN_EYE_LID_LEVEL;
-	GetCreature3D()->BlinkPeriod = LH3D_CREATURE_DEFAULT_BLINK_PERIOD / 2;
-	return LookAround(destination);
-}
-
-int Creature::LookAtPartner(MapCoords* destination)
-{
-	if (mind->agenda.SubActionAgenda.Partner != NULL)
-	{
-		destination->x = mind->agenda.SubActionAgenda.Partner->Pos.x;
-		destination->z = mind->agenda.SubActionAgenda.Partner->Pos.z;
-		destination->altitude = mind->agenda.SubActionAgenda.Partner->GetHeight();
-		return true;
-	}
-	return false;
-}
-
-int Creature::LookAtDependents(MapCoords* destination)
-{
-	if (ControlledVillagers.count > 0)
-	{
-		Villager* villager = ControlledVillagers.GetAtPosition(GAME_RAND(515, ControlledVillagers.count));
-		destination->x = villager->Pos.x;
-		destination->z = villager->Pos.z;
-		destination->altitude = villager->GetHeight();
-		return true;
-	}
-	return false;
-}
-
-int Creature::LookAtObjectFlutteringEyelids(MapCoords* destination)
-{
-	GetCreature3D()->BlinkPeriod = LH3D_CREATURE_DEFAULT_BLINK_PERIOD / 4;
-	return LookAtObjectArgument(destination);
-}
-
-int Creature::LookFrightened(MapCoords* destination)
-{
-	GetCreature3D()->EyeState = LH3D_CREATURE_EYE_STATE_FRIGHTENED;
-	return LookAround(destination);
-}
-
-void Creature::LookAtObjectsOnMapcell(long cell_x, long cell_z)
-{
-	if (mind->agenda.CurrentPlan.ObjectToActOn != NULL &&
-	    mind->agenda.CurrentPlan.ObjectToActOn->Pos.MapX() == cell_x &&
-	    mind->agenda.CurrentPlan.ObjectToActOn->Pos.MapZ() == cell_z)
-		mind->VisionState.LookedAtPosOfObjectToActOn = true;
-	if (mind->agenda.CurrentPlan.ObjectToUse != NULL && mind->agenda.CurrentPlan.ObjectToUse->Pos.MapX() == cell_x &&
-	    mind->agenda.CurrentPlan.ObjectToUse->Pos.MapZ() == cell_z)
-		mind->VisionState.LookedAtPosOfObjectToUse = true;
-	MapCell* cell = GGame::g_game->map.ToMap(cell_x, cell_z);
-	for (MapCellIterator it = cell->GetFirstIterator(); it.object != NULL;
-	     it.object = it.object->GetMapChild(*it.cell), it.MoveToMobileObsIfNeededAndPoss())
-	{
-		if ((it.object->GameThing::Flags & GAME_THING_FLAG_UNAVAILABLE) == 0)
-		{
-			CreatureBelief* belief = mind->AddBeliefAboutObject(this, it.object);
-			mind->VisionState.ThingToLookAt.ConsiderNewObjectToLookAt(it.object, this);
-			mind->VisionState.NumObjectsSeen++;
-			if (GetPlayer() != NULL && GetPlayer()->GetCitadel() != NULL &&
-			    it.object == GetPlayer()->GetCitadel()->heart.Get())
-				mind->CitadelHeartBelief = belief;
-		}
-	}
-}
-
-void CreatureVisionState::CalculatePosToLookAt(uint16_t cell_x, uint16_t cell_z, MapCoords* out)
-{
-	if (SpiralRing > 1)
-	{
-		uint32_t half = SpiralRing - 1;
-		uint32_t along = SpiralStep % (SpiralRing * 2 - 2);
-		switch (SpiralStep * 4 / (half * 8))
-		{
-		case 0:
-			out->CellX = cell_x + along - half;
-			out->CellZ = cell_z - half;
-			break;
-		case 1:
-			out->CellX = cell_x + half;
-			out->CellZ = cell_z + along - half;
-			break;
-		case 2:
-			out->CellX = cell_x + half - along;
-			out->CellZ = cell_z + half;
-			break;
-		case 3:
-			out->CellX = cell_x - half;
-			out->CellZ = cell_z + half - along;
-			break;
-		}
-	}
-	else
-	{
-		out->CellX = cell_x;
-		out->CellZ = cell_z;
-	}
-}
-
-void Creature::LookAtSquaresInSpiral(uint16_t cell_x, uint16_t cell_z, uint16_t range)
-{
-	if (mind->VisionState.SpiralSquaresLeft == 0)
-	{
-		mind->VisionState.SpiralSquaresLeft = range;
-		mind->VisionState.SpiralRing = 1;
-		mind->VisionState.SpiralStep = 0;
-		if (CreatureActionInfo::g_CreatureActionInfos[mind->agenda.CurrentPlan.creature_action].NeedsToSeeObjects)
-			mind->CheckIfIHaveSeenTheMostImportantObjects();
-		mind->VisionState.Reset();
-	}
-	MapCoords coords;
-	int       count = min(range / CREATURE_LOOK_MAX_SQUARES_PER_TURN, CREATURE_LOOK_MAX_SQUARES_PER_TURN);
-	for (int i = 0; i < count; i++)
-	{
-		mind->VisionState.CalculatePosToLookAt(cell_x, cell_z, &coords);
-		if (coords.InBounds() && CanSeePos(coords))
-			LookAtObjectsOnMapcell(coords.MapX(), coords.MapZ());
-		mind->VisionState.SpiralSquaresLeft--;
-		if (mind->VisionState.SpiralSquaresLeft == 0)
-			return;
-		mind->VisionState.SpiralStep++;
-		if (mind->VisionState.SpiralRing == 1 || mind->VisionState.SpiralStep >= mind->VisionState.SpiralRing * 8 - 8)
-		{
-			mind->VisionState.SpiralRing++;
-			mind->VisionState.SpiralStep = 0;
-		}
-	}
 }
 
 bool32_t Creature::LookTowardsPos(LHPoint* pos, MapCoords* destination)
@@ -408,13 +366,70 @@ bool32_t Creature::LookFromSideToSide(MapCoords* destination)
 		}
 	}
 	float    scawenAngle = physical->Creature3d->GetHeading() + mind->LookState.SideToSideAngle;
-	uint32_t angle = GUtils::ConvertScawenAngleToGameAngle(scawenAngle);
+	uint16_t angle = GUtils::ConvertScawenAngleToGameAngle(scawenAngle);
 	*destination = Pos;
 	float dx = GUtils::GetXByAngle(angle, mind->LookState.Pitch);
 	destination->SetMetersX(destination->MetersX() + dx);
 	float dz = GUtils::GetZByAngle(angle, mind->LookState.Pitch);
 	destination->SetMetersZ(destination->MetersZ() + dz);
 	return true;
+}
+
+int Creature::LookDown(MapCoords* destination)
+{
+	*destination = Pos;
+	destination->SetAltitude(0);
+	return true;
+}
+
+int Creature::LookStoned(MapCoords* destination)
+{
+	GetCreature3D()->EyeState = LH3D_CREATURE_EYE_STATE_WIDE;
+	return LookAround(destination);
+}
+
+int Creature::LookJustWokenUp(MapCoords* destination)
+{
+	GetCreature3D()->EyeLidLevel = CREATURE_LOOK_JUST_WOKEN_EYE_LID_LEVEL;
+	GetCreature3D()->BlinkPeriod = LH3D_CREATURE_DEFAULT_BLINK_PERIOD / 2;
+	return LookAround(destination);
+}
+
+int Creature::LookAtPartner(MapCoords* destination)
+{
+	if (mind->agenda.SubActionAgenda.Partner != NULL)
+	{
+		destination->SetWholeX(mind->agenda.SubActionAgenda.Partner->Pos.WholeX());
+		destination->SetWholeZ(mind->agenda.SubActionAgenda.Partner->Pos.WholeZ());
+		destination->SetAltitude(mind->agenda.SubActionAgenda.Partner->GetHeight());
+		return true;
+	}
+	return false;
+}
+
+int Creature::LookAtDependents(MapCoords* destination)
+{
+	if (ControlledVillagers.count > 0)
+	{
+		Villager* villager = ControlledVillagers.GetAtPosition(GAME_RAND(515, ControlledVillagers.count));
+		destination->SetWholeX(villager->Pos.WholeX());
+		destination->SetWholeZ(villager->Pos.WholeZ());
+		destination->SetAltitude(villager->GetHeight());
+		return true;
+	}
+	return false;
+}
+
+int Creature::LookAtObjectFlutteringEyelids(MapCoords* destination)
+{
+	GetCreature3D()->BlinkPeriod = LH3D_CREATURE_DEFAULT_BLINK_PERIOD / 4;
+	return LookAtObjectArgument(destination);
+}
+
+int Creature::LookFrightened(MapCoords* destination)
+{
+	GetCreature3D()->EyeState = LH3D_CREATURE_EYE_STATE_FRIGHTENED;
+	return LookAround(destination);
 }
 
 int Creature::LookWhileRunningAwayFromObject(MapCoords* destination)
@@ -493,28 +508,28 @@ int Creature::LookAtObjectArgumentTop(MapCoords* destination)
 	{
 		return false;
 	}
-	destination->x = belief->Pos.x;
-	destination->z = belief->Pos.z;
+	destination->SetWholeX(belief->GetPos().WholeX());
+	destination->SetWholeZ(belief->GetPos().WholeZ());
 	Creature* creature = dynamic_cast<Creature*>(object);
 	if (creature != NULL)
 	{
 		if (creature->IsInHandInteract())
 		{
-			destination->altitude = creature->GetHeight();
+			destination->SetAltitude(creature->GetHeight());
 			return true;
 		}
 		LH3DCreature* creature3d = creature->physical->Creature3d;
 		float         groundAltitude = destination->GetAltitude();
-		destination->altitude = creature3d->GetHeadPos()->y - groundAltitude;
+		destination->SetAltitude(creature3d->GetHeadPos()->y - groundAltitude);
 		return true;
 	}
 	if (object->Game3dObject != NULL)
 	{
 		float scale = object->GetScale();
-		destination->altitude = scale * object->Game3dObject->GetMesh()->BoundingBox.size.y * 2;
+		destination->SetAltitude(scale * object->Game3dObject->GetMesh()->BoundingBox.size.y * 2);
 		return true;
 	}
-	destination->altitude = 0;
+	destination->SetAltitude(0);
 	return true;
 }
 
@@ -525,8 +540,8 @@ int Creature::LookAtObjectArgumentBottom(MapCoords* destination)
 	{
 		return false;
 	}
-	destination->x = mind->agenda.CurrentPlan.ObjectToActOn->Pos.x;
-	destination->z = mind->agenda.CurrentPlan.ObjectToActOn->Pos.z;
+	destination->SetWholeX(mind->agenda.CurrentPlan.ObjectToActOn->GetPos().WholeX());
+	destination->SetWholeZ(mind->agenda.CurrentPlan.ObjectToActOn->GetPos().WholeZ());
 	return true;
 }
 
@@ -538,18 +553,18 @@ int Creature::LookAtObjectArgument(MapCoords* destination)
 		Object*         object = dynamic_cast<Object*>(belief->GetPointer());
 		if (object != physical->ObjectCarried)
 		{
-			float distance = GUtils::GetDistanceInMetres(&Pos, &belief->Pos);
-			if (!(physical->Creature3d->IsMoving() && distance < CREATURE_LOOK_MIN_DISTANCE_WHEN_MOVING))
+			float         distance = GUtils::GetDistanceInMetres(&Pos, &belief->Pos);
+			LH3DCreature* creature3d = physical->Creature3d;
+			if (!(creature3d->IsMoving() && distance < CREATURE_LOOK_MIN_DISTANCE_WHEN_MOVING))
 			{
-				destination->x = object != NULL ? object->Pos.x : belief->Pos.x;
-				destination->z = object != NULL ? object->Pos.z : belief->Pos.z;
+				destination->SetWholeX(object != NULL ? object->Pos.WholeX() : belief->GetPos().WholeX());
+				destination->SetWholeZ(object != NULL ? object->Pos.WholeZ() : belief->GetPos().WholeZ());
 				if (object != NULL)
 				{
-					float groundAltitude = object->Pos.altitude;
-					destination->altitude = object->GetHeight() + groundAltitude;
+					destination->SetAltitude(object->GetHeight() + object->Pos.Altitude());
 					return true;
 				}
-				destination->altitude = 0;
+				destination->SetAltitude(0);
 				return true;
 			}
 		}
@@ -600,7 +615,7 @@ int Creature::LookAtHand(MapCoords* destination)
 	{
 		LHPoint point = GetNearestHandInterfaceStatus()->ReportedHandPos;
 		GLandscape::ConvertLandscapePointToMapCoord(point, *destination);
-		destination->altitude = point.y - LH3DIsland::GetAltitude(point);
+		destination->SetAltitude(point.y - LH3DIsland::GetAltitude(point));
 		return true;
 	}
 	return false;
@@ -608,8 +623,8 @@ int Creature::LookAtHand(MapCoords* destination)
 
 int Creature::LookAtFeet(MapCoords* destination)
 {
-	float    heading = physical->Creature3d->Heading;
-	uint32_t angle = GUtils::ConvertScawenAngleToGameAngle(heading);
+	float    heading = physical->Creature3d->GetHeading();
+	uint16_t angle = GUtils::ConvertScawenAngleToGameAngle(heading);
 	destination->SetMetersX(Pos.MetersX() + GUtils::GetXByAngle(angle, CREATURE_LOOK_AT_FEET_DISTANCE));
 	destination->SetMetersZ(Pos.MetersZ() + GUtils::GetZByAngle(angle, CREATURE_LOOK_AT_FEET_DISTANCE));
 	return true;
@@ -621,10 +636,55 @@ int Creature::LookAtCamera(MapCoords* destination)
 	{
 		LHPoint point = GetNearestCameraInterfaceStatus()->CameraPos;
 		GLandscape::ConvertLandscapePointToMapCoord(point, *destination);
-		destination->altitude = point.y - LH3DIsland::GetAltitude(point);
+		destination->SetAltitude(point.y - LH3DIsland::GetAltitude(point));
 		return true;
 	}
 	return false;
+}
+
+float MobileStatic::GetHowMuchCreatureWantsToLookAtMe()
+{
+	return IsToy(NULL) ? 0.9f : 0.4f;
+}
+
+float Dove::GetHowMuchCreatureWantsToLookAtMe()
+{
+	return 0.9f;
+}
+
+float Animal::GetHowMuchCreatureWantsToLookAtMe()
+{
+	return 0.7f;
+}
+
+float Creature::GetHowMuchCreatureWantsToLookAtMe()
+{
+	return 0.85f;
+}
+
+float Villager::GetHowMuchCreatureWantsToLookAtMe()
+{
+	return 0.5f;
+}
+
+float Citadel::GetHowMuchCreatureWantsToLookAtMe()
+{
+	return 0.9f;
+}
+
+float Abode::GetHowMuchCreatureWantsToLookAtMe()
+{
+	return 0.4f;
+}
+
+float Tree::GetHowMuchCreatureWantsToLookAtMe()
+{
+	return 0.3f;
+}
+
+float Fixed::GetHowMuchCreatureWantsToLookAtMe()
+{
+	return 0.25f;
 }
 
 CreatureInterestingThingToLookAt::CreatureInterestingThingToLookAt()
@@ -641,7 +701,7 @@ MapCoords CreatureInterestingThingToLookAt::GetPosToLookAt()
 	{
 		MapCoords pos = Thing->Pos;
 		float     height = Thing->GetHeight();
-		pos.altitude = height;
+		pos.SetAltitude(height);
 		return pos;
 	}
 	return coords;
@@ -672,18 +732,88 @@ float CreatureInterestingThingToLookAt::CalculateOverallPriority(Creature* creat
 	{
 		float distance = CalculateDistance(creature);
 		float range = sqrt((double)creature->physical->GetVisionRange()) * MetresPerMapCell;
-		if (distance < 0)
-		{
-			distance = 0;
-		}
-		else if (distance > range)
-		{
-			distance = range;
-		}
+		CLAMP(distance, 0, range);
 		float nearness = distance < range * 0.5f ? 1.0f : 1.0f - distance / range;
 		return nearness * (creature->mind->InnatePersonality.InterestInThingToLookAt[Type] * Priority);
 	}
 	return 0.0f;
+}
+
+void CreatureInterestingThingToLookAt::ConsiderNewObjectToLookAt(GameThingWithPos* thing, Creature* creature)
+{
+	if (thing != creature && creature->CanSeePos(thing->Pos) &&
+	    creature->IsHeadingTowardsPos(thing->Pos, CREATURE_LOOK_HEADING_TOLERANCE))
+	{
+		float priority = thing->GetHowMuchCreatureWantsToLookAtMe();
+		float distance = GUtils::GetDistanceInMetres(thing->Pos, creature->Pos);
+		float range = sqrt((double)creature->physical->GetVisionRange()) * MetresPerMapCell;
+		float nearness = distance < range * 0.5f ? 1.0f : 1.0f - distance / range;
+		float weight = creature->mind->InnatePersonality.InterestInThingToLookAt[THING_TO_LOOK_AT_TYPE_OBJECT];
+		float seconds = (float)(TurnsLooked / GGameInfo::Info.NumGameTicksPerSecond());
+		CLAMP(seconds, 0, ThingToLookAtMaxSeconds);
+		float candidate = (1.0f - seconds / ThingToLookAtMaxSeconds) * weight * nearness * priority;
+		float current = CalculateOverallPriority(creature);
+		if (!Active || candidate > current)
+		{
+			Active = true;
+			Type = THING_TO_LOOK_AT_TYPE_OBJECT;
+			Thing = thing;
+			Priority = priority;
+			TurnsLooked = 0;
+		}
+	}
+}
+
+void CreatureInterestingThingToLookAt::ConsiderNewMountainsToLookAt(Creature* creature)
+{
+	MapCoords nearest;
+	if (creature->mind->ExplorationMap.FindNearest(REGION_TYPE_HILL, creature->Pos, &nearest,
+	                                               PREFERENCE_THAT_REGION_HAS_NOT_BEEN_VISITED_0, true))
+	{
+		float priority = ThingToLookAtMountainsPriority;
+		float distance = GUtils::GetDistanceInMetres(nearest, creature->Pos);
+		float range = sqrt((double)creature->physical->GetVisionRange()) * MetresPerMapCell;
+		float nearness = distance < range * 0.5f ? 1.0f : 1.0f - distance / range;
+		float weight = creature->mind->InnatePersonality.InterestInThingToLookAt[THING_TO_LOOK_AT_TYPE_MOUNTAIN];
+		float seconds = (float)(TurnsLooked / GGameInfo::Info.NumGameTicksPerSecond());
+		CLAMP(seconds, 0, ThingToLookAtMaxSeconds);
+		float candidate = (1.0f - seconds / ThingToLookAtMaxSeconds) * weight * nearness * priority;
+		float current = CalculateOverallPriority(creature);
+		if (!Active || candidate > current)
+		{
+			Active = true;
+			Type = THING_TO_LOOK_AT_TYPE_MOUNTAIN;
+			coords = nearest;
+			Priority = priority;
+			TurnsLooked = 0;
+		}
+	}
+}
+
+void CreatureInterestingThingToLookAt::ConsiderNewWaterToLookAt(Creature* creature)
+{
+	MapCoords nearest;
+	if (creature->mind->ExplorationMap.FindNearest(REGION_TYPE_WATER, creature->Pos, &nearest,
+	                                               PREFERENCE_THAT_REGION_HAS_NOT_BEEN_VISITED_0, true))
+	{
+		float priority = ThingToLookAtWaterPriority;
+		float distance = GUtils::GetDistanceInMetres(nearest, creature->Pos);
+		float range = sqrt((double)creature->physical->GetVisionRange()) * MetresPerMapCell;
+		float nearness = distance < range * 0.5f ? 1.0f : 1.0f - distance / range;
+		float weight = creature->mind->InnatePersonality.InterestInThingToLookAt[THING_TO_LOOK_AT_TYPE_SEA];
+		float seconds = (float)(TurnsLooked / GGameInfo::Info.NumGameTicksPerSecond());
+		CLAMP(seconds, 0, ThingToLookAtMaxSeconds);
+		float candidate = (1.0f - seconds / ThingToLookAtMaxSeconds) * weight * nearness * priority;
+		float current = CalculateOverallPriority(creature);
+		if (!Active || candidate > current)
+		{
+			Active = true;
+			Type = THING_TO_LOOK_AT_TYPE_SEA;
+			coords = nearest;
+			Priority = priority;
+			TurnsLooked = 0;
+		}
+	}
 }
 
 void CreatureInterestingThingToLookAt::Process(Creature* creature)
@@ -716,162 +846,4 @@ void CreatureInterestingThingToLookAt::Process(Creature* creature)
 		}
 		TurnsLooked++;
 	}
-}
-
-void CreatureInterestingThingToLookAt::ConsiderNewObjectToLookAt(GameThingWithPos* thing, Creature* creature)
-{
-	if (thing != creature && creature->CanSeePos(thing->Pos) &&
-	    creature->IsHeadingTowardsPos(thing->Pos, CREATURE_LOOK_HEADING_TOLERANCE))
-	{
-		float priority = thing->GetHowMuchCreatureWantsToLookAtMe();
-		float distance = GUtils::GetDistanceInMetres(thing->Pos, creature->Pos);
-		float range = sqrt((double)creature->physical->GetVisionRange()) * MetresPerMapCell;
-		float nearness = distance < range * 0.5f ? 1.0f : 1.0f - distance / range;
-		float weight = creature->mind->InnatePersonality.InterestInThingToLookAt[THING_TO_LOOK_AT_TYPE_OBJECT];
-		float seconds = (float)(TurnsLooked / GGameInfo::Info.NumGameTicksPerSecond());
-		if (seconds < 0)
-		{
-			seconds = 0;
-		}
-		else if (seconds > ThingToLookAtMaxSeconds)
-		{
-			seconds = ThingToLookAtMaxSeconds;
-		}
-		float candidate = (1.0f - seconds / ThingToLookAtMaxSeconds) * weight * nearness * priority;
-		float current = CalculateOverallPriority(creature);
-		if (!Active || candidate > current)
-		{
-			Active = true;
-			Type = THING_TO_LOOK_AT_TYPE_OBJECT;
-			Thing = thing;
-			Priority = priority;
-			TurnsLooked = 0;
-		}
-	}
-}
-
-void CreatureInterestingThingToLookAt::ConsiderNewMountainsToLookAt(Creature* creature)
-{
-	MapCoords nearest;
-	if (creature->mind->ExplorationMap.FindNearest(REGION_TYPE_HILL, creature->Pos, &nearest,
-	                                               PREFERENCE_THAT_REGION_HAS_NOT_BEEN_VISITED_0, true))
-	{
-		float priority = ThingToLookAtMountainsPriority;
-		float distance = GUtils::GetDistanceInMetres(nearest, creature->Pos);
-		float range = sqrt((double)creature->physical->GetVisionRange()) * MetresPerMapCell;
-		float nearness = distance < range * 0.5f ? 1.0f : 1.0f - distance / range;
-		float weight = creature->mind->InnatePersonality.InterestInThingToLookAt[THING_TO_LOOK_AT_TYPE_MOUNTAIN];
-		float seconds = (float)(TurnsLooked / GGameInfo::Info.NumGameTicksPerSecond());
-		if (seconds < 0)
-		{
-			seconds = 0;
-		}
-		else if (seconds > ThingToLookAtMaxSeconds)
-		{
-			seconds = ThingToLookAtMaxSeconds;
-		}
-		float candidate = (1.0f - seconds / ThingToLookAtMaxSeconds) * weight * nearness * priority;
-		float current = CalculateOverallPriority(creature);
-		if (!Active || candidate > current)
-		{
-			Active = true;
-			Type = THING_TO_LOOK_AT_TYPE_MOUNTAIN;
-			coords = nearest;
-			Priority = priority;
-			TurnsLooked = 0;
-		}
-	}
-}
-
-void CreatureInterestingThingToLookAt::ConsiderNewWaterToLookAt(Creature* creature)
-{
-	MapCoords nearest;
-	if (creature->mind->ExplorationMap.FindNearest(REGION_TYPE_WATER, creature->Pos, &nearest,
-	                                               PREFERENCE_THAT_REGION_HAS_NOT_BEEN_VISITED_0, true))
-	{
-		float priority = ThingToLookAtWaterPriority;
-		float distance = GUtils::GetDistanceInMetres(nearest, creature->Pos);
-		float range = sqrt((double)creature->physical->GetVisionRange()) * MetresPerMapCell;
-		float nearness = distance < range * 0.5f ? 1.0f : 1.0f - distance / range;
-		float weight = creature->mind->InnatePersonality.InterestInThingToLookAt[THING_TO_LOOK_AT_TYPE_SEA];
-		float seconds = (float)(TurnsLooked / GGameInfo::Info.NumGameTicksPerSecond());
-		if (seconds < 0)
-		{
-			seconds = 0;
-		}
-		else if (seconds > ThingToLookAtMaxSeconds)
-		{
-			seconds = ThingToLookAtMaxSeconds;
-		}
-		float candidate = (1.0f - seconds / ThingToLookAtMaxSeconds) * weight * nearness * priority;
-		float current = CalculateOverallPriority(creature);
-		if (!Active || candidate > current)
-		{
-			Active = true;
-			Type = THING_TO_LOOK_AT_TYPE_SEA;
-			coords = nearest;
-			Priority = priority;
-			TurnsLooked = 0;
-		}
-	}
-}
-
-void Creature::LookAtMostInterestingObject()
-{
-	LHPoint point;
-#ifdef VERSION_BW1WCI
-	if (ConfinedToObject && ConfinementObject != NULL)
-	{
-		LH3DCreature* creature3d = physical->Creature3d;
-		creature3d->SetLookPoint(((Creature*)ConfinementObject)->GetCreature3D()->GetHeadPos());
-		return;
-	}
-#endif
-	if (mind->LookState.ScriptFocus)
-	{
-		switch (mind->LookState.ScriptFocusType)
-		{
-		case CREATURE_LOOK_FOCUS_TYPE_OBJECT:
-			if (mind->LookState.ScriptFocusObject != NULL)
-			{
-				GLandscape::ConvertMapCoordToLandscapePoint(mind->LookState.ScriptFocusObject->Pos, point);
-				physical->Creature3d->SetLookPoint(&point);
-			}
-			break;
-		case CREATURE_LOOK_FOCUS_TYPE_POINT:
-			point = mind->LookState.ScriptFocusPoint;
-			physical->Creature3d->SetLookPoint(&point);
-			break;
-		}
-		return;
-	}
-	if (physical->Exhaustion > CREATURE_LOOK_EXHAUSTION_LEVEL &&
-	    !(GameThingWithPos::Flags & GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT) &&
-	    (mind->agenda.SubActionAgenda.TurnsInPart / CREATURE_LOOK_EXHAUSTION_TURNS & 1) == 1)
-	{
-		GLandscape::ConvertMapCoordToLandscapePoint(Pos, point);
-		physical->Creature3d->SetLookPoint(&point);
-	}
-	CreatureAgenda* agenda = &mind->agenda;
-	if (agenda->CurrentPlan.IsValid() && agenda->SubActionAgenda.IsValid())
-	{
-		MapCoords coords;
-		int (Creature::*look)(MapCoords* destination) =
-			mind->agenda.SubActionAgenda.SubActions[mind->agenda.SubActionAgenda.CurrentSubAction].LookFunction;
-		if (look != NULL && !mind->agenda.SubActionAgenda.WaitingForBodyAction)
-		{
-			int (Creature::*function)(MapCoords* destination) =
-				mind->agenda.SubActionAgenda.SubActions[mind->agenda.SubActionAgenda.CurrentSubAction].LookFunction;
-			if ((this->*function)(&coords))
-			{
-				GLandscape::ConvertMapCoordToLandscapePoint(coords, point);
-				physical->Creature3d->SetLookPoint(&point);
-				return;
-			}
-		}
-	}
-	MapCoords coords;
-	LookAround(&coords);
-	GLandscape::ConvertMapCoordToLandscapePoint(coords, point);
-	physical->Creature3d->SetLookPoint(&point);
 }

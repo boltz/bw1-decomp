@@ -5,8 +5,8 @@
 #include <chlasm/CreatureSpec.h> /* For enum CREATURE_ANIMATIONS */
 #include "Creature.h"
 
-#include "ColourConstants.h"    /* For White */
-#include "LandscapeConstants.h" /* For LandscapeExtent */
+#include "ColourConstants.h" /* For White */
+#include <Lionhead/LH3DLib/development/RPHolder.h>
 #include "ZeroPointConstants.h" /* For ZeroPoint */
 #include "GestureConstants.h"   /* For GS_HALF_SECTOR_ANGLE */
 #include "HalfLifeConstants.h"  /* For OneOverLogHalf */
@@ -45,11 +45,8 @@
 #include "ReactionInfo.h"
 #include "Town.h"
 #include "TownInfo.h"
-#include "CreatureForcedAction.h"
-#include "CreatureImpressiveSpells.h"
 #include "CreatureHelpInvalidation.h"
 #include "MusicMoodCallbacks.h"
-#include "CreatureLeashSettings.h"
 #include "GenerateCreatureHTML.h"
 #include "FrontEnd.h" /* For WCHAR2CHAR */
 #include "Game.h"
@@ -122,8 +119,103 @@
 #include "CreatureLessonChooser.h"
 #include <Lionhead/LH3DLib/development/LH3DJustFootPrint.h>
 #include "LandFeature.h"
+#include "CreatureFileName.h" /* For CreatureFileName */
 
-static Creature* CreatureBeingLogged;
+CreatureFileName Creature::FileName[CREATURE_TYPE_LAST] = {
+	{"bape", "Ape"},             //
+	{"bcow", "Cow"},             //
+	{"btiger", "Tiger"},         //
+	{"bleopard", "Leopard"},     //
+	{"bwolf", "Wolf"},           //
+	{"blion", "Lion"},           //
+	{"bhorse", "Horse"},         //
+	{"btort", "Tortoise"},       //
+	{"bzebra", "Zebra"},         //
+	{"bbear", "Bear"},           //
+	{"bpolarbear", "PolarBear"}, //
+	{"bsheep", "Sheep"},         //
+	{"bchimp", "Chimp"},         //
+	{"bgreek", "Ogre"},          //
+	{"bmandrill", "Mandrill"},   //
+	{"brhino", "Rhino"},         //
+	{"bgorilla", "Gorilla"},     //
+#ifdef VERSION_BW1WCI
+	{"bchicken", "Chicken"}, //
+	{"bcroc", "Crocodile"},  //
+#endif
+};
+
+const char Creature::CreatureBeliefTypeName[CREATURE_BELIEF_TYPE_LAST][64] = {
+	"Town",         //
+	"Forest",       //
+	"Citadel",      //
+	"Abode",        //
+	"CitadelPart",  //
+	"Tree",         //
+	"Villager",     //
+	"Animal",       //
+	"Creature",     //
+	"MagicLiving",  //
+	"Spell",        //
+	"Field",        //
+	"Rock",         //
+	"LumpOfPoo",    //
+	"Food",         //
+	"Feature",      //
+	"Pot",          //
+	"SpellIcon",    //
+	"SpellSeed",    //
+	"MobileObject", //
+	"Context",      //
+	"SmallObject",  //
+	"Flock",        //
+	"Totem",        //
+};
+
+// clang-format off
+const uint32_t Creature::DesireToSoundTable[NUM_CREATURE_DESIRES][3] = {
+	{SOUND_ACTION_ROAR_LONG, SOUND_ACTION_ROAR_MEDIUM, 0},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+	{SOUND_ACTION_ANGRY_SCREAM, SOUND_ACTION_TAUNT_GRUNT, 0},
+	{SOUND_ACTION_PLAYFUL_GRUNT, SOUND_ACTION_PLAYFUL_GRUNT, 0},
+	{SOUND_ACTION_GROWL_SHORT, SOUND_ACTION_GROWL_SHORT, SOUND_ACTION_BREATHE_IN},
+	{SOUND_ACTION_SCARED, SOUND_ACTION_SCARED, 0},
+	{SOUND_ACTION_SNIFF, SOUND_ACTION_SNIFF, SOUND_ACTION_BREATHE_IN},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+	{SOUND_ACTION_YAWN, SOUND_ACTION_YAWN, SOUND_ACTION_BREATHE_IN},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+	{SOUND_ACTION_PANT, SOUND_ACTION_PANT, SOUND_ACTION_BREATHE_IN},
+	{SOUND_ACTION_SCREAM, SOUND_ACTION_SCREAM, 0},
+	{SOUND_ACTION_HAPPY_GRUNT, SOUND_ACTION_REWARDED_MEDIUM, 0},
+	{SOUND_ACTION_PICK_ME_SCREAM, SOUND_ACTION_PICK_ME_SCREAM, 0},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+	{SOUND_ACTION_PANT, SOUND_ACTION_PANT, 0},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+	{SOUND_ACTION_SCREAM, SOUND_ACTION_SCREAM, 0},
+	{SOUND_ACTION_YAWN, SOUND_ACTION_YAWN, SOUND_ACTION_BREATHE_IN},
+	{SOUND_ACTION_ACKNOWLEDGE, SOUND_ACTION_GRUNT, 0},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+	{SOUND_ACTION_ACKNOWLEDGE, SOUND_ACTION_GRUNT, 0},
+	{SOUND_ACTION_GROWL_MEDIUM, SOUND_ACTION_GROWL_LONG, 0},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+	{SOUND_ACTION_PLAYFUL_GRUNT, SOUND_ACTION_PLAYFUL_GRUNT, 0},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+	{SOUND_ACTION_HAPPY_GRUNT, SOUND_ACTION_REWARDED_MEDIUM, 0},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+	{SOUND_ACTION_PICK_ME_SCREAM, SOUND_ACTION_PICK_ME_SCREAM, 0},
+	{SOUND_ACTION_GROWL_MEDIUM, SOUND_ACTION_GROWL_LONG, 0},
+	{SOUND_ACTION_SNIFF, SOUND_ACTION_SNIFF, SOUND_ACTION_BREATHE_IN},
+	{0, 0, SOUND_ACTION_BREATHE_IN},
+};
+// clang-format on
 
 CreatureInfo CreatureInfo::Infos[CREATURE_TYPE_LAST];
 
@@ -151,6 +243,15 @@ uint32_t Creature::MentalValueSystemCheckSum;
 uint32_t Creature::MentalDesiresCheckSum;
 uint32_t Creature::MentalBeliefsCheckSum;
 uint32_t Creature::MentalAgendaCheckSum;
+
+uint32_t Creature::ImpressiveSpellDoneWhen[NUM_CREATURE_IMPRESSIVE_SPELLS];
+#ifndef VERSION_BW1WCI
+bool32_t Creature::LeashOverridesScript;
+#endif
+bool32_t  Creature::CheatAgreeToAllRequests;
+Creature* Creature::CreatureBeingLogged;
+
+float CreatureMusicFeedback::RecentFeedback;
 
 static const float FightStaminaRecoveryRate = 0.0016666f;
 static const float HandOverCreatureDecay = 0.9f;
@@ -902,7 +1003,7 @@ Creature* Creature::CreateTyke(Creature* master, const MapCoords& coords, const 
 	tyke->ConfinedToObject = true;
 	tyke->ConfinementObject = master;
 	tyke->ConfinementPlayerNumber = master->GetPlayer()->player_number;
-	master->ConfinedCreatures.AddToEnd(tyke);
+	master->ConfinedCreatures.AddToLast(tyke);
 	tyke->MoveToDevelopmentPhase(DEVELOPMENT_PHASE_FULLY_MATURE, 0);
 	return tyke;
 }
@@ -1424,7 +1525,9 @@ void Creature::DestroyObjectInHand(Object* object)
 	if (object->IsVillager(NULL))
 	{
 		((Villager*)object)->VillagerDead(DEATH_REASON_NONE, GetPlayer(), object->GetLife(), false);
+#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 		GetPlayer()->AddToCondition(WC_CREATURE_KILL_VILLAGERS, 1);
+#endif
 	}
 	object->ToBeDeleted(false);
 }
@@ -1594,7 +1697,7 @@ void Creature::DisplayStatistics()
 	if (reaction.Get() != NULL)
 	{
 		GGlobal::Global.debug.SetMessage(CREATURE_DEBUG_CATEGORY, "Reaction: %s",
-		                                 ReactionFunction::Functions[GetReaction()->type].Name);
+		                                 Living::ReactionFunctionArray[GetReaction()->type].Name);
 	}
 	Town* town = Pos.GetNearestTown(CREATURE_DEBUG_NEAREST_TOWN_DISTANCE);
 	if (town != NULL)
@@ -1871,7 +1974,7 @@ void Creature::UpdateLocation()
 	MapCoords coords;
 	LHPoint   pos = physical->Creature3d->GetPos();
 	GLandscape::ConvertLandscapePointToMapCoord(pos, coords);
-	coords.altitude = pos.y - LH3DIsland::GetAltitude(pos);
+	coords.SetAltitude(pos.y - LH3DIsland::GetAltitude(pos));
 	if (coords.InBounds() && InCreatureHand == NULL)
 	{
 		MoveMapObject(coords);
@@ -1910,9 +2013,9 @@ bool32_t Creature::CanSeeAnObject(Object* object)
 
 bool32_t Creature::CanSeePos(const MapCoords& pos)
 {
-	uint32_t lookAngle = GUtils::ConvertScawenAngleToGameAngle(physical->Creature3d->GetLookDirection());
-	long     angle = GUtils::GetAngleFromXZ(Pos, pos);
-	uint32_t diff = abs((uint16_t)lookAngle - (uint16_t)angle);
+	uint16_t lookAngle = GUtils::ConvertScawenAngleToGameAngle(physical->Creature3d->GetLookDirection());
+	uint16_t angle = GUtils::GetAngleFromXZ(Pos, pos);
+	uint32_t diff = abs(lookAngle - angle);
 	if (diff > GAME_ANGLE_FULL_TURN / 2)
 	{
 		diff = GAME_ANGLE_FULL_TURN - diff;
@@ -1991,7 +2094,7 @@ bool32_t Creature::IsHandOverCreature()
 	for (GInterfaceStatus* status = GetPlayer()->GetNextInterfaceStatus(NULL); status != NULL;
 	     status = GetPlayer()->GetNextInterfaceStatus(status))
 	{
-		if (status->GetInterface()->interface_collide.GetObjectA() == this)
+		if (status->GetInterface()->GetHandRenderCollide().GetObjectA() == this)
 		{
 			return true;
 		}
@@ -2065,7 +2168,7 @@ float Creature::CalculateEnergyUnitsFromFoodValue(unsigned long food_value)
 
 void Creature::GetMovementDirection(LHPoint* direction)
 {
-	uint32_t angle = GUtils::ConvertScawenAngleToGameAngle(physical->Creature3d->GetHeading());
+	uint16_t angle = GUtils::ConvertScawenAngleToGameAngle(physical->Creature3d->GetHeading());
 	direction->x = GUtils::GetXByAngleMetersDistance(angle, CREATURE_MOVEMENT_DIRECTION_DISTANCE);
 	direction->y = 0.0f;
 	direction->z = GUtils::GetXByAngleMetersDistance(angle, CREATURE_MOVEMENT_DIRECTION_DISTANCE);
@@ -2857,8 +2960,8 @@ void Creature::ReactToPhysicsImpact(PhysicsObject* physics_object, bool transfer
 	if (damage > CREATURE_MIN_PHYSICS_IMPACT_DAMAGE)
 	{
 		GLandscape::ConvertLandscapePointToMapCoord(hitter->Physics.Matrix.GetPos(), values.coords);
-		values.coords.altitude =
-			hitter->Physics.Matrix.GetPos().y - LH3DIsland::GetAltitude(hitter->Physics.Matrix.GetPos());
+		values.coords.SetAltitude(hitter->Physics.Matrix.GetPos().y -
+		                          LH3DIsland::GetAltitude(hitter->Physics.Matrix.GetPos()));
 		ReactingToPhysicsImpact = true;
 		ApplyEffect(values, 0);
 		ReactingToPhysicsImpact = false;
@@ -3360,7 +3463,7 @@ void Creature::CheatMakeMeFight()
 		nearest->CheatLearnEverything();
 		CreatureBelief* belief = mind->AddBeliefAboutObject(this, nearest);
 		nearest->mind->AddBeliefAboutObject(nearest, this);
-		CreatureForcedAction::InProgress = true;
+		CheatAgreeToAllRequests = true;
 		ForceActivityAndForceAction(CREATURE_DESIRE_ANGER, belief, CREATURE_FIGHT, belief, NULL, true, true);
 		mind->agenda.CommandState.Commanded = true;
 	}
@@ -3625,7 +3728,7 @@ void Creature::TakeSnapshot(float priority, CREATURE_ACTION action)
 	                                                        HELP_TEXT_CREATURE_CURRENT_DESIRE_01));
 	CreatureRoom::TakeScreenShot(index, SnapshotName);
 	SnapshotData* snapshot = NEW(4459) SnapshotData(priority, physical->GetAge(), action);
-	Snapshots.AddToEnd(snapshot);
+	Snapshots.AddToLast(snapshot);
 }
 
 void Creature::RemoveSnapshot(SnapshotData* snapshot)
@@ -4362,7 +4465,7 @@ GInterfaceStatus* Creature::GetNearestCameraInterfaceStatus()
 	for (GInterfaceStatus* status = GetPlayer()->GetNextInterfaceStatus(NULL); status != NULL;
 	     status = GetPlayer()->GetNextInterfaceStatus(status))
 	{
-		float distance = pos.GetDistance(status->CameraPos);
+		float distance = pos.GetRange(status->CameraPos);
 		if (nearest == NULL || distance < nearestDistance)
 		{
 			nearestDistance = distance;
@@ -4385,7 +4488,7 @@ GInterfaceStatus* Creature::GetNearestHandInterfaceStatus()
 	for (GInterfaceStatus* status = GetPlayer()->GetNextInterfaceStatus(NULL); status != NULL;
 	     status = GetPlayer()->GetNextInterfaceStatus(status))
 	{
-		float distance = pos.GetDistance(status->ReportedHandPos);
+		float distance = pos.GetRange(status->ReportedHandPos);
 		if (nearest == NULL || distance < nearestDistance)
 		{
 			nearestDistance = distance;
@@ -4403,15 +4506,13 @@ void Creature::SetSpeedInMetres(float speed_in_metres, bool32_t scale_speed)
 void Creature::OnClearMap()
 {
 	CreatureHelpInvalidation::LastTurn = 0;
-	CreatureForcedAction::InProgress = false;
-	CreatureLeashSettings::LeashOverridesScript = false;
+	CheatAgreeToAllRequests = false;
+#ifndef VERSION_BW1WCI
+	LeashOverridesScript = false;
+#endif
 	for (uint32_t i = 0; i < NUM_CREATURE_IMPRESSIVE_SPELLS; i++)
 	{
-#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
-		CreatureImpressiveSpells::DoneWhen[i] = 0;
-#else
 		ImpressiveSpellDoneWhen[i] = 0;
-#endif
 	}
 }
 

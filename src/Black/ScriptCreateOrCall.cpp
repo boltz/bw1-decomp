@@ -421,7 +421,7 @@ GameThingWithPos* GScript::CreateScriptThing(const LHPoint& pos, SCRIPT_OBJECT_T
 		break;
 	case SCRIPT_OBJECT_TYPE_WEATHER_THING:
 		thing = WeatherThing::Create(coords, &GWeatherInfo::GetInfo()[subtype], WEATHER_SCRIPT_INNER_RADIUS,
-		                             WEATHER_SCRIPT_OUTER_RADIUS, WEATHER_SCRIPT_HEIGHT);
+		                             WEATHER_SCRIPT_OUTER_RADIUS, WEATHER_SCRIPT_TIME);
 		break;
 	case SCRIPT_OBJECT_TYPE_STORE: {
 		Pot* pot = MagicResource::Create(MapCoords(coords), NULL, (RESOURCE_TYPE)subtype, 1, NULL);
@@ -674,8 +674,8 @@ void GScript::PopulateContainer()
 	GLandscape::ConvertMapCoordToLandscapePoint(container->Pos, centre);
 	for (uint32_t i = 0; i < count; i++)
 	{
-		float   offsetX = (GAME_FLOAT_RAND(FILELINE(579, 672), spread + spread)) - spread;
-		float   offsetY = (GAME_FLOAT_RAND(FILELINE(580, 673), spread + spread)) - spread;
+		float   offsetX = GAME_FLOAT_RAND(FILELINE(579, 672), spread + spread) - spread;
+		float   offsetY = GAME_FLOAT_RAND(FILELINE(580, 673), spread + spread) - spread;
 		LHPoint pos;
 		pos = centre;
 		pos.x += offsetX;
@@ -881,7 +881,7 @@ void GScript::CallInNotNear()
 
 void GScript::GetObjectHandOver()
 {
-	GameThingWithPos* thing = GGame::g_game->MyInterface()->interface_collide.object;
+	GameThingWithPos* thing = GGame::g_game->MyInterface()->GetHandRenderCollide().GetObjectA();
 	SCRIPT_ASSERT(!GGame::g_game->IsMultiplayerGame(), "This is not multiplayer friendly yet!");
 	if (thing != NULL)
 	{

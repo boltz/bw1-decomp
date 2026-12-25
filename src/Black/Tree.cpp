@@ -1,5 +1,6 @@
-#include "GameTimeConstants.h"
 #include "Tree.h"
+#include "TreeInfo.h"
+#include "GameTimeConstants.h"
 
 #include "ColourConstants.h"      /* For White */
 #include <chlasm/HelpTextEnums.h> /* For HELP_TEXT_* */
@@ -31,12 +32,13 @@
 #include "Town.h"
 #include "Setup.h"
 #include "SoundTag.h"
+#include "SpellWater.h"
+#include "WinCondition.h"
 #include "Alignment.h"
 #include "Audio.h"
 #include "Global.h"
 #include "Landscape.h"
 #include "WorshipTotem.h"
-#include "TreeInfo.h"
 #include "Villager.h"
 
 #include <Lionhead/LH3DLib/development/LH3DIsland.h> /* For LH3DIsland */
@@ -53,6 +55,11 @@
 #include <stdio.h>   /* For sprintf */
 #include <string.h>  /* For strlen */
 #include <windows.h> /* For max, min */
+
+#if defined(VERSION_BW1W100) || defined(VERSION_BW1W110) || defined(VERSION_BW1WCI)
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) - ((line) < 1179 ? 0 : 1))
+#endif
 
 #define TREE_WIND_ANGLE             0.0
 #define TREE_SWAY_SPEED_CHANGE_TIME 2000
@@ -77,17 +84,25 @@
 
 GTreeInfo GTreeInfo::Infos[TREE_INFO_LAST];
 
-static int   SwayTimer;
+// BW1W120 00da3a8c BW1M119 01a6ad2c
 static float SwayPhase[TREE_NUM_ANGLES];
+// BW1W120 00da3a4c BW1M119 01a6acec
 static float SwaySpeed[TREE_NUM_ANGLES];
-float        SwayX[TREE_NUM_ANGLES];
-float        SwayZ[TREE_NUM_ANGLES];
-static int   Brightness = -1;
-static float ForestSearchRadius = 25.0f;
+// BW1W120 00da5798 BW1M119 null
+static uint32_t UnusedStatic = 0;
+// BW1W120 00da579c BW1M119 01a6ace8
+static int SwayTimer = 0;
+// BW1W120 00da3a0c BW1M119 01a6aca8
+float SwayX[TREE_NUM_ANGLES];
+// BW1W120 00da39cc BW1M119 01a6ac68
+float SwayZ[TREE_NUM_ANGLES];
+// BW1W120 00c22fa0 BW1M119 01736d6c
+static int Brightness = -1;
+// BW1W120 00da39c8 BW1M119 016d4680
 static float FireAlpha;
 
+// BW1W120 0099a114 BW1M119 01613190
 static const float FlyingObjectBendAngle = PI_F * 0.15f;
-static const float FireAlphaCold = 230.0f;
 
 GBaseInfo* GTreeInfo::GetBaseInfo(uint32_t& num_infos)
 {
@@ -166,12 +181,7 @@ void Tree::CallVirtualFunctionsForCreation(const MapCoords& coords)
 	Game3dObject->SetDynamicLighting(false);
 	Game3dObject->SetShadowOnTextureChroma(true);
 	Game3dObject->SetCastDynamicShadow(false);
-	float         scale = GetScale();
-	float         yAngle = GetYAngle();
-	Game3DObject* object = Game3dObject;
-	LHPoint       point;
-	GLandscape::ConvertMapCoordToLandscapePoint(coords, point);
-	object->LH3DObject::SetPosition(point, yAngle, scale);
+	SetPositionOnMap(Game3dObject, coords, GetYAngle(), GetScale());
 	Game3dObject->SetPaper(true);
 	AngleIndex = (int)(GetYAngle() * (TREE_NUM_ANGLES / TWO_PI) + 0.5f);
 	Game3dObject->importance = -0.1f;
@@ -228,8 +238,8 @@ void Tree::PreDraw()
 	LHPoint sun = LH3DTech::GetSun();
 	LHPoint light = camTarget - sun;
 	LHPoint view(LH3DTech::GetTargetVector()->x, 0.0f, LH3DTech::GetTargetVector()->z);
-	light.Normalise();
-	view.Normalise();
+	light.Normalize();
+	view.Normalize();
 	float dot = light * view;
 	Brightness = (int)(dot < 0.0f ? 200.0f : dot * 55.0f + 200.0f);
 }
@@ -278,8 +288,7 @@ void Tree::Draw()
 			{
 				LHPoint direction = Game3dObject->matrix.GetPos();
 				direction -= flyingPos;
-				direction *= InverseSquareRoot(direction.x * direction.x + direction.y * direction.y +
-				                               direction.z * direction.z);
+				direction *= InverseSquareRoot(direction.GetSquareNorm());
 				LHPoint  down(0.0f, -1.0f, 0.0f);
 				float    angle = LH3DMath::GetYAngle(&down, &direction) + HALF_PI_F;
 				float    bend = 1.0f - (TREE_BEND_MIN + distance * (radius - TREE_BEND_MIN) / radius) / radius;
@@ -552,22 +561,23 @@ Object* Tree::EndPhysics(PhysicsObject* physics_object, bool insert_back_into_ma
 			bool32_t  nearBuilding = false;
 			Forest*   nearestForest = NULL;
 			float     nearestDistance = 99999.0f;
-			Pos.altitude = 0.0f;
-			LHPoint       point = Game3dObject->matrix.GetPos();
-			LH3DMapCoords cell(point.x, point.z);
-			point.y = LH3DIsland::GetAltitude(cell);
+			Pos.SetAltitude(0.0f);
+			LHPoint point = Game3dObject->matrix.GetPos();
+			point.y = LH3DIsland::GetAltitude(point);
 			SmokyStuff::Create(&point, 1, 1.0f, 0xffffffff);
 			GInterfaceStatus* status = GetInterfaceStatusWhoLastDroppedMe();
 			if (status != NULL)
 			{
 				status->GetInterface()->StartImmersion(IMMERSION_EFFECT_TYPE_PLANT_OBJECT, IMM_EFFECT_DONT_CHANGE);
 			}
-			int  count = 1000;
-			long spiralX = 1;
-			long spiralZ = 1;
+			// BW1W120 00c22fa4 BW1M119 016d467c
+			static float forestSearchRadius = 25.0f;
+			int          count = 1000;
+			long         spiralX = 1;
+			long         spiralZ = 1;
 			for (; count != 0;)
 			{
-				if (GUtils::GetDistanceInMetres(Pos, searchPos) > ForestSearchRadius + 10.0f)
+				if (GUtils::GetDistanceInMetres(Pos, searchPos) > forestSearchRadius + 10.0f)
 				{
 					break;
 				}
@@ -575,7 +585,7 @@ Object* Tree::EndPhysics(PhysicsObject* physics_object, bool insert_back_into_ma
 				     object = object->GetMapChild(searchPos))
 				{
 					float distance = object->Pos.GetDistance(Pos) - object->Get2DRadius();
-					if (distance < ForestSearchRadius && (object->GetTown() != NULL || object->IsCitadelPart()))
+					if (distance < forestSearchRadius && (object->GetTown() != NULL || object->IsCitadelPart()))
 					{
 						nearBuilding = true;
 						if (object->GetTown() != NULL)
@@ -683,15 +693,19 @@ void Tree::SpecialDrawOnFire(bool selectable)
 		heat = (int)((GetTemperature() - GetCombustionTemperature()) * 255.0f /
 		             (maxTemperature - GetCombustionTemperature()));
 	}
-	uint32_t brightness = 50;
+	// BW1W120 0099a118 BW1M119 inlined
+	static const int minBrightness = 50;
+	// BW1W120 0099a11c BW1M119 0161317c
+	static const float coldAlpha = 230.0f;
+	uint32_t           brightness = minBrightness;
 	if (GetLife() > 0.9f)
 	{
-		brightness = (uint32_t)max(50.0f, 255.0f - (1.0f - GetLife()) * 2550.0f);
+		brightness = (uint32_t)max(minBrightness, 255.0f - (1.0f - GetLife()) * 2550.0f);
 	}
 	brightness = min(brightness, (uint32_t)Brightness);
 	unsigned long color = Game3dObject->color;
 	Game3dObject->color = LH3D_SCALE_COLOR(color, brightness);
-	FireAlpha = (255.0f - FireAlphaCold) * heat * (1.0f / 255.0f) + FireAlphaCold;
+	FireAlpha = (255.0f - coldAlpha) * heat * (1.0f / 255.0f) + coldAlpha;
 	FireAlpha = min(FireAlpha, 254.0f);
 	LH3DRender::g_b_active_g_alpha_ref = true;
 	LH3DRender::g_alpha_ref = (unsigned long)FireAlpha;
@@ -738,41 +752,43 @@ uint32_t Tree::ApplyThisToObject(GInterfaceStatus* status, Object* object, Gestu
 	WorshipTotem* totem = dynamic_cast<WorshipTotem*>(object);
 	if (totem != NULL)
 	{
-		if (!(Flags & GAME_THING_WITH_POS_FLAG_INDESTRUCTIBLE))
+		if (Flags & GAME_THING_WITH_POS_FLAG_INDESTRUCTIBLE)
 		{
-			float        sacrifice = GetSacrificeValue();
-			WorshipSite* site = totem->Site.Get();
-			sacrifice *= GetLife();
-			site->ChantStore += sacrifice;
-			site->TotalSacrificeValue += sacrifice;
-			GoolooGooloo(this);
-			ToBeDeleted(false);
-			if (status != NULL)
-			{
-				LHPoint              pos = status->GetHandPos();
-				LH_SamplePlayOptions options;
-				options.Bank = GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME];
-				options.SampleNumber = LH_SAMPLE_G_SACRIFICE_01;
-				options.AttachedObject = this;
-				options.Positional = true;
-				options.XPos = pos.x;
-				options.YPos = pos.y;
-				options.ZPos = pos.z;
-				options.Follow = false;
-				GGlobal::Global.audio->PlaySoundEffect(&options);
-			}
-			if (status == GGame::g_game->MyInterfaceStatus())
-			{
-				ValueSpinner* spinner = NEW(976) ValueSpinner;
-				char          text[12];
-				sprintf(text, "%3.0f", sacrifice);
-				LH3DColor colour(255, 0, 0);
-				LHPoint   pos = GGame::g_game->MyInterface()->GetHandRenderCollidePos().GetLHPoint();
-				spinner->Init(pos, CHAR2WCHAR(text), colour);
-			}
-			return GAME_RETURNS_RESOURCE_TAKEN;
+			return GAME_RETURNS_NONE;
 		}
-		return GAME_RETURNS_NONE;
+		float        sacrifice = GetSacrificeValue();
+		WorshipSite* site = totem->Site.Get();
+		sacrifice *= GetLife();
+		site->ChantStore += sacrifice;
+		site->TotalSacrificeValue += sacrifice;
+		GoolooGooloo(this);
+		ToBeDeleted(false);
+		if (status != NULL)
+		{
+			LHPoint              pos = status->GetHandPos();
+			LH_SamplePlayOptions options;
+			options.Bank = GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME];
+			options.SampleNumber = LH_SAMPLE_G_SACRIFICE_01;
+			options.AttachedObject = this;
+			options.Positional = true;
+			options.XPos = pos.x;
+			options.YPos = pos.y;
+			options.ZPos = pos.z;
+			options.Follow = false;
+			GGlobal::Global.audio->PlaySoundEffect(&options);
+		}
+		if (status == GGame::g_game->MyInterfaceStatus())
+		{
+			ValueSpinner* spinner = NEW(976) ValueSpinner;
+			char          text[16];
+			sprintf(text, "%3.0f", sacrifice);
+			{
+				LH3DColor color(255, 0, 0);
+				LHPoint*  point = &GGame::g_game->MyInterface()->GetHandRenderCollidePos().GetLHPoint();
+				spinner->Init(*point, CHAR2WCHAR(text), color);
+			}
+		}
+		return GAME_RETURNS_RESOURCE_TAKEN;
 	}
 	if (object != NULL && object->IsResourceStore(RESOURCE_TYPE_WOOD) &&
 	    object->DeleteObjectAndTakeResource(this, status))
@@ -910,9 +926,11 @@ float Tree::Grow(float amount, bool instant, bool raise_target)
 			float         currentScale = GetScale();
 			float         yAngle = GetYAngle();
 			Game3DObject* object = Game3dObject;
-			LHPoint       point;
-			GLandscape::ConvertMapCoordToLandscapePoint(Pos, point);
-			object->LH3DObject::SetPosition(point, yAngle, currentScale);
+			{
+				LHPoint point;
+				GLandscape::ConvertMapCoordToLandscapePoint(Pos, point);
+				object->LH3DObject::SetPosition(point, yAngle, currentScale);
+			}
 		}
 	}
 	return GetScale() - scale;
@@ -985,4 +1003,56 @@ bool32_t Tree::Load(GameOSFile& file)
 		return true;
 	}
 	return false;
+}
+
+float Tree::ApplyWaterSpell(SpellWater* spell)
+{
+	Object::ApplyWaterSpell(spell);
+	bool raise_target = spell->magic_type == MAGIC_TYPE_WATER_PU_ONE;
+	bool growing = IsGrowing() == true;
+	if (growing || raise_target)
+	{
+		float amount = GetInfo()->WaterSpellAcceleratorMultiplier * GetInfo()->GrowthAmount;
+		if (!growing)
+		{
+			float modifier = GUtils::GetDistanceModifier(GetScale(), 3.0f);
+			amount = modifier * (amount * 0.5f);
+		}
+		if (Grow(amount, true, raise_target) != 0.0f)
+		{
+			LH_SamplePlayOptions options;
+			LHPoint              point;
+			GLandscape::ConvertMapCoordToLandscapePoint(GetPos(), point);
+			options.Bank = GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME];
+			options.SampleNumber = LH_SAMPLE_G_TREEGROW_01 + GetTickCount() % 9;
+			options.AttachedObject = this;
+			options.Positional = true;
+			options.XPos = point.x;
+			options.YPos = point.y;
+			options.ZPos = point.z;
+			options.Follow = false;
+			GGlobal::Global.audio->PlaySoundEffect(&options);
+		}
+	}
+	if (!growing)
+	{
+		if (GetForest() != NULL && !raise_target &&
+		    GGame::g_game->data.GetGameTurn() - GetForest()->LastTreeCreatedTurn >
+		        TREE_WATER_SPELL_TREE_CREATION_TURN_GAP)
+		{
+			Tree* tree = GetForest()->TryToCreateTreeAt(this);
+			if (tree != NULL && spell != NULL)
+			{
+				GPlayer* player = spell->GetPlayer();
+				if (player != NULL)
+				{
+#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
+					player->AddToCondition(WC_GROW_TREES, 1);
+#endif
+					player->alignment->Update(player, tree, true);
+				}
+			}
+		}
+	}
+	return 1.0f;
 }

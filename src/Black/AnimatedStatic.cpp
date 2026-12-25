@@ -5,15 +5,15 @@
 #ifdef VERSION_BW1WCI
 // BW1WCI 00cc9cb0 BW1MCI119 null
 LH3DObject* BalistaUnused;
-// BW1WCI 00cc9cac BW1MCI119 null
+// BW1WCI 00cc9cac BW1MCI119 01a9a2d0
 LH3DObject* BalistaTower;
-// BW1WCI 00cc9ca8 BW1MCI119 null
+// BW1WCI 00cc9ca8 BW1MCI119 01a9a2d4
 LH3DObject* BalistaPivot;
-// BW1WCI 00cc9ca4 BW1MCI119 null
+// BW1WCI 00cc9ca4 BW1MCI119 01a9a2d8
 LH3DObject* Balista;
 #endif
 
-#include "LandscapeConstants.h" /* For LandscapeExtent */
+#include <Lionhead/LH3DLib/development/RPHolder.h>
 #include "Feature.h"
 #include "Game.h"               /* For class GGame */
 #include "Object.h"             /* For class Object */
@@ -27,7 +27,6 @@ LH3DObject* Balista;
 #include <Lionhead/LH3DLib/development/LH3DTech.h>        /* For LH3DTech::g_game_time_inc */
 #include <Lionhead/LH3DLib/development/PhysOb.h>          /* For struct PhysOb */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>                  /* For NEW */
-#include <Lionhead/LH3DLib/development/RPHolder.h>        /* For RPHolder::AddObject */
 
 #include <stdio.h>  /* For sprintf */
 #include <string.h> /* For strlen */

@@ -75,7 +75,7 @@ public:
 
 	// Override methods
 
-	// BW1W120 0072eae0 BW1M119 011587b0
+	// BW1W120 0072ebd0 BW1M119 011587b0
 	virtual ~FireEffect();
 	// BW1W120 0072ebe0 BW1M119 01158400
 	virtual void ToBeDeleted(bool32_t delete_now);
@@ -108,7 +108,7 @@ public:
 	// BW1W120 00730330 BW1M119 01155e20
 	void Draw();
 	// BW1W120 00730a60 BW1M119 011547b0
-	void StartedMoving(int param_1);
+	void StartedMoving(bool32_t in_magic_hand);
 	// BW1W120 00730360 BW1M119 01155d80
 	bool32_t IsOnFire();
 	// BW1W120 0072eeb0 BW1M119 01158050

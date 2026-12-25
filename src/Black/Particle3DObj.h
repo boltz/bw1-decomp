@@ -4,6 +4,7 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t */
 
+#include "DrawingObject.h"
 #include "PSysRenderParticle.h" /* For struct RenderParticle */
 
 // Forward Declares
@@ -18,7 +19,7 @@ class PSysShadow;
 #define PARTICLE_3D_OBJ_HIGHEST_POINT        1000000.0f
 #define PARTICLE_3D_OBJ_LOWEST_POINT_CORNERS 6
 
-class Particle3DObj : public RenderParticle
+class Particle3DObj : public RenderParticle, public DrawingObject
 {
 public:
 	ParticleCreator* Creator;
@@ -36,7 +37,7 @@ public:
 
 	// Override methods
 
-	// BW1W120 006c7a60 BW1M119 01485a60
+	// BW1W120 006c7a80 BW1M119 01485a60
 	virtual ~Particle3DObj();
 	// BW1W120 006c7a50 BW1M119 0142c520
 	virtual char* GetDebugText();

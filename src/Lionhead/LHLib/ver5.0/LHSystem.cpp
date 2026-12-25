@@ -44,19 +44,22 @@ struct MemProfileEntry
 	DWORD       Memory;
 };
 
-// BW1W120 007db410 BW1M119 null
-void ParseCommandLineToArgv(int* argc, char*** argv);
-// BW1W120 007db4d0 BW1M119 null
-DWORD QueryProcessWorkingSet();
-// BW1W120 007db5a0 BW1M119 null
-void MemProfile_BeginEntry(const char* name);
-// BW1W120 007db5d0 BW1M119 null
-void MemProfile_EndEntry();
+// BW1W120 007db410 BW1M119 01160890 (LHCombined Release)
+void getargs(int* argc, char*** argv);
+// BW1W120 007db4d0 BW1M119 01160750 (LHCombined Release)
+DWORD LHGetCurrentMemoryUsage();
+// BW1W120 007db5a0 BW1M119 011606d0 (LHCombined Release)
+void LHSnapshotMemoryUsage(char* name);
+// BW1W120 007db5d0 BW1M119 01160640 (LHCombined Release)
+void LHEndMemorySnap();
 // BW1W120 007db640 BW1M119 null
 uint16_t IntArcTan2_2048(long x, long y);
 
+// BW1W120 00c30f6c BW1M119 011c2a64 (LHCombined Release)
 static uint32_t gMemProfileCount = 1;
+// BW1W120 00c30f70 BW1M119 011c2a78 (LHCombined Release)
 static bool32_t gFirstMemoryQuery = true;
+// BW1W120 00c30f74 BW1M119 null
 static uint16_t gIntArcTanTable[INT_ARC_TAN_TABLE_SIZE + 1] = {
 	0,   1,   2,   3,   5,   6,   7,   8,   10,  11,  12,  13,  15,  16,  17,  19,  20,  21,  22,  24,  25,  26,
 	27,  29,  30,  31,  32,  34,  35,  36,  38,  39,  40,  41,  43,  44,  45,  46,  48,  49,  50,  51,  53,  54,
@@ -72,15 +75,22 @@ static uint16_t gIntArcTanTable[INT_ARC_TAN_TABLE_SIZE + 1] = {
 	246, 247, 248, 248, 249, 250, 250, 251, 252, 252, 253, 254, 254, 255, 256,
 };
 
-static HANDLE          gProcess = NULL;
-static FARPROC         gGetProcessMemoryInfo = NULL;
-static HMODULE         gPsapi = NULL;
-static int             gProcessId = 0;
-static MemProfileEntry gMemProfile[MAX_MEM_PROFILE_ENTRIES] = {0};
-static char            gCommandLine[MAX_PATH] = {0};
-static char*           gArgv[MAX_COMMAND_LINE_ARGS] = {0};
+// BW1W120 00e84578 BW1M119 011c2a7c (LHCombined Release)
+static HANDLE gProcess = NULL;
+// BW1W120 00e8457c BW1M119 011c2a68 (LHCombined Release)
+static FARPROC gGetProcessMemoryInfo = NULL;
+// BW1W120 00e84580 BW1M119 011c2a6c (LHCombined Release)
+static HMODULE gPsapi = NULL;
+// BW1W120 00e84584 BW1M119 011c2a70 (LHCombined Release)
+static int gProcessId = 0;
+// BW1W120 00e84588 BW1M119 0138805c (LHCombined Release)
+static MemProfileEntry LHMemSnapshots[MAX_MEM_PROFILE_ENTRIES] = {0};
+// BW1W120 00e84ee8 BW1M119 013889bc (LHCombined Release)
+static char gCommandLine[MAX_PATH] = {0};
+// BW1W120 00e84fec BW1M119 01388dbc (LHCombined Release)
+static char* gArgv[MAX_COMMAND_LINE_ARGS] = {0};
 
-void ParseCommandLineToArgv(int* argc, char*** argv)
+void getargs(int* argc, char*** argv)
 {
 	*argv = gArgv;
 	strncpy(gCommandLine, GetCommandLineA(), sizeof(gCommandLine) - 1);
@@ -126,7 +136,7 @@ void ParseCommandLineToArgv(int* argc, char*** argv)
 	}
 }
 
-DWORD QueryProcessWorkingSet()
+DWORD LHGetCurrentMemoryUsage()
 {
 	PROCESS_MEMORY_COUNTERS  counters;
 	DWORD                    countersSize;
@@ -160,23 +170,23 @@ DWORD QueryProcessWorkingSet()
 
 	if (gFirstMemoryQuery)
 	{
-		gMemProfile[0].Memory = counters.WorkingSetSize;
-		gMemProfile[0].Name = "Code Image";
+		LHMemSnapshots[0].Memory = counters.WorkingSetSize;
+		LHMemSnapshots[0].Name = "Code Image";
 		gFirstMemoryQuery = false;
 	}
 	return counters.WorkingSetSize;
 }
 
-void MemProfile_BeginEntry(const char* name)
+void LHSnapshotMemoryUsage(char* name)
 {
-	gMemProfile[gMemProfileCount].Name = name;
-	gMemProfile[gMemProfileCount].Memory = QueryProcessWorkingSet();
+	LHMemSnapshots[gMemProfileCount].Name = name;
+	LHMemSnapshots[gMemProfileCount].Memory = LHGetCurrentMemoryUsage();
 }
 
-void MemProfile_EndEntry()
+void LHEndMemorySnap()
 {
-	MemProfileEntry* entry = &gMemProfile[gMemProfileCount];
-	entry->Memory = QueryProcessWorkingSet() - entry->Memory;
+	MemProfileEntry* entry = &LHMemSnapshots[gMemProfileCount];
+	entry->Memory = LHGetCurrentMemoryUsage() - entry->Memory;
 	if (++gMemProfileCount >= MAX_MEM_PROFILE_ENTRIES - 1)
 		gMemProfileCount--;
 }
@@ -315,7 +325,7 @@ void* operator new(size_t size, const char* file_name, uint32_t line)
 	return calloc(size, 1);
 }
 
-void FreeMemory(void* block)
+void operator delete(void* block, const char* file_name, uint32_t line)
 {
 	free(block);
 }

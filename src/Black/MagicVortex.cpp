@@ -52,6 +52,11 @@
 
 #include <math.h> /* For cos, sin */
 
+#ifdef VERSION_BW1WCI
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) + ((line) < 733 ? 0 : 1))
+#endif
+
 const float FadeTime = 5.0f;
 const float VortexRadius = 58.0f;
 const float HeightProfileCentre = 30.0f;
@@ -447,6 +452,7 @@ LandscapeVortexOut::LandscapeVortexOut(const MapCoords& coords, float radius)
 	SetToZero();
 	FlockCoords.Set(coords);
 	VortexSaver = NEW(458) VortexSave("vortex.txt", true);
+	GSetup::LastObject = NULL;
 }
 
 void LandscapeVortexOut::SetToZero()
@@ -540,6 +546,10 @@ void LandscapeVortexOut::ProcessContentsOfVortex()
 	{
 		FadeStartTurn = GGame::g_game->data.GameTurn;
 	}
+	if (GSetup::LastObject != NULL && !GSetup::LastObject->IsAvailable())
+	{
+		GSetup::LastObject = NULL;
+	}
 	if (GGame::g_game->data.GameTurn % VORTEX_CREATE_TURNS != 0)
 	{
 		return;
@@ -612,10 +622,10 @@ void LandscapeVortexOut::DoPostObjectCreateThings(Object* object, float angle)
 				town->RemoveVillager(villager);
 			}
 			TownToJoin->AddVillagerToTown(villager);
-		}
-		if (FlockToJoin != NULL)
-		{
-			villager->SetVillagerDisciple(NULL, VILLAGER_DISCIPLE_FROM_VORTEX, 0);
+			if (FlockToJoin != NULL)
+			{
+				villager->SetVillagerDisciple(NULL, VILLAGER_DISCIPLE_FROM_VORTEX, 0);
+			}
 		}
 		if (FlockToJoin != NULL)
 		{
@@ -667,8 +677,7 @@ void LandscapeVortex::ThrowOutObject(Object* object, GPlayer* player, float angl
 	float   height = object->GetHeight() * 0.5f;
 	float   speed = (GAME_FLOAT_RAND(713, 5.0f) + 8.0f) * strength;
 	LHPoint velocity((float)sin(angle) * speed, 0.0f, -((float)cos(angle) * speed));
-	float   up = (GAME_FLOAT_RAND(716, 5.0f) + 10.0f) * strength;
-	velocity.y = up;
+	velocity.y = (GAME_FLOAT_RAND(716, 5.0f) + 10.0f) * strength;
 	LHPoint spin = velocity ^ LHPoint(0.0f, 1.0f, 0.0f);
 	spin *= 1.0f / height;
 	object->InitialisePhysics(velocity, spin, this, true, NULL);
@@ -921,7 +930,11 @@ bool32_t VortexObjectInfo::Load(GameOSFile& file)
 		file.ReadSafe(Thing);
 		file.ReadIt(FromPhysics);
 		file.ReadIt(Indestructible);
+#ifdef VERSION_BW1WCI
+		file.ReadPtr((GameThing**)Vortex);
+#else
 		file.WritePtr(Vortex);
+#endif
 		return true;
 	}
 	return false;
@@ -1087,7 +1100,15 @@ void LandscapeVortex::ProcessVortex()
 				for (int cellZ = z - half; cellZ <= z + half; cellZ++)
 				{
 					LandCell* cell = LH3DIsland::GetCell(cellX, cellZ);
-					uint8_t   height = cell != NULL ? cell->altitude : 0;
+					uint8_t   height;
+					if (cell != NULL)
+					{
+						height = cell->altitude;
+					}
+					else
+					{
+						height = 0;
+					}
 					OriginalHeights[index++] = height;
 					AverageHeight += height;
 				}
@@ -1251,7 +1272,7 @@ void LandscapeVortex::PreLandscapeDraw(bool process)
 		PSysProcessInfo info;
 		info.Strength = fraction;
 		LHPoint origin = Centre;
-		origin.y = LH3DIsland::GetAltitude(LH3DMapCoords(origin.x, origin.z));
+		origin.y = LH3DIsland::GetAltitude(origin);
 		origin.y -= GJUtils::Linterp(LoweredParticleHeight, RaisedParticleHeight, GetFractionHeight());
 		PreLandscapeParticle->SetOrigin(origin);
 		PreLandscapeParticle->Process(info, LH3DTech::GetGameTimeInc());
@@ -1294,7 +1315,7 @@ void LandscapeVortex::CallVirtualFunctionsForCreation(const MapCoords& coords)
 		if (preLandscape != PARTICLE_TYPE_NONE)
 		{
 			LHPoint position = Centre;
-			position.y = LH3DIsland::GetAltitude(LH3DMapCoords(position.x, position.z));
+			position.y = LH3DIsland::GetAltitude(position);
 			PreLandscapeParticle = PSysInterface::Create(NULL, preLandscape, position, LHPoint(0.0f, 0.0f, 0.0f), 1.0f,
 			                                             PSysInterface::NET_GAME_TYPE_LOCAL);
 		}

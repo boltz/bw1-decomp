@@ -4,6 +4,7 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t */
 
+#include "DrawingObject.h"
 #include "ChainJoint.h"  /* For class ChainJoint */
 #include "GJBaseUtils.h" /* For class GJArray */
 #include "PSysBase.h"    /* For struct PSysBase */
@@ -27,7 +28,7 @@ class GameThing;
 class Persistent;
 struct UVCoord;
 
-class Chain : public PSysBase
+class Chain : public PSysBase, public DrawingObject
 {
 public:
 	Persistent*         Creator;
@@ -47,7 +48,7 @@ public:
 
 	// Override methods
 
-	// BW1W120 006c8810 BW1M119 01483af0
+	// BW1W120 006c8900 BW1M119 01483af0
 	virtual ~Chain();
 	// BW1W120 006c8800 BW1M119 0142bb00
 	virtual char* GetDebugText();

@@ -85,7 +85,7 @@ public:
 	float    DehydrationHelpThreshold[2];
 	float    EmpathySourceIncrease; /* 0x338 */
 	float    field_0x33c[0x2];
-	uint32_t field_0x344;
+	uint32_t TownTotemMesh;
 	float    MaxAlignmentChangePerGameTurn;
 	float    field_0x34c;
 	float    InnateNiceness; /* 0x350 */
@@ -111,8 +111,6 @@ public:
 
 	// Override methods
 
-	// BW1W120 00472c80 BW1M119 011d9dd0
-	virtual ~CreatureInfo();
 	// BW1W120 00472c10 BW1M119 011e9f90
 	virtual GBaseInfo* GetBaseInfo(uint32_t& param_1);
 

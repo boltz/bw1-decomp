@@ -1,4 +1,5 @@
 #include "MapCellConstants.h"
+#include "CreatureAttitudeConstants.h"
 #include "GameTimeConstants.h"
 #include "ReactionFunction.h"
 #include "Living.h"
@@ -21,6 +22,7 @@
 #include "MobileWallHugInfo.h"
 #include "Rand.h"
 #include "Reaction.h"
+#include "ReactionDoneWhen.h" /* For struct ReactionDoneWhen */
 #include "ReactionInfo.h"
 #include "Spell.h"
 #include "Town.h"
@@ -38,7 +40,10 @@
 #define LIVING_TRAVELLING_TOWARDS_MIN_DOT            0.8f
 #define LIVING_FLEE_SIDEWAYS_RAND_RANGE              8.0f
 
-void Living::AddReaction(Reaction* reaction, VILLAGER_STATES state)
+// BW1W120 00d30898 BW1M119 null
+static int UnusedStatic[2] = {0};
+
+void Living::AddReaction(Reaction* reaction, uint8_t state)
 {
 	if (this->reaction.Get() == NULL)
 	{
@@ -159,7 +164,7 @@ void Living::ProcessReaction()
 	{
 		int   elapsed = GGame::g_game->data.GameTurn - GetGameTurnReactionStarted(reaction->GetFunctionIndex());
 		float distance = GUtils::GetDistanceInMetres(Pos, ReactionObject->Pos);
-		if (elapsed > (int)(this->*ReactionFunction::Functions[reaction->type].NumGameTurnsToReactFunction)(
+		if (elapsed > (int)(this->*Living::ReactionFunctionArray[reaction->type].NumGameTurnsToReactFunction)(
 						  ReactionObject.Get(), reaction->GetFunctionIndex(), distance))
 		{
 			StopReactingAndSetState();
@@ -260,7 +265,7 @@ uint8_t Living::FleeFromPredatorPriority(Reaction* reaction, Reaction* current_r
 	if (predator != NULL && predator->IsAnimal())
 	{
 		Animal* animal = (Animal*)predator;
-		if (animal->speed <= ((const GMobileWallHugInfo*)animal->info)->FastSpeedThreshold)
+		if (animal->GetSpeed() <= animal->GetInfo()->FastSpeedThreshold)
 		{
 			return 0;
 		}
@@ -577,10 +582,10 @@ bool32_t Living::IsObjectTravellingTowardsMe(GameThingWithPos* object)
 	GLandscape::ConvertMapCoordToLandscapePoint(Pos, myPos);
 	GLandscape::ConvertMapCoordToLandscapePoint(object->Pos, objectPos);
 	LHPoint away = myPos - objectPos;
-	away.Normalise();
+	away.Normalize();
 	LHPoint direction;
 	object->GetMovementDirection(&direction);
-	direction.Normalise();
+	direction.Normalize();
 	if (direction * away < LIVING_TRAVELLING_TOWARDS_MIN_DOT)
 	{
 		return false;
@@ -625,12 +630,12 @@ void Living::GetFleeingPositionFromMovingObject(MapCoords* pos, GameThingWithPos
 		if (side.z * away.z + side.x * away.x >= 0.0f)
 		{
 			pos->SetMetersX(pos->MetersX() + offset.x);
-			pos->SetMetersZ(pos->MetersZ() + offset.z);
+			pos->SetMetersZ((double)pos->MetersZ() + offset.z);
 		}
 		else
 		{
-			pos->SetMetersX(pos->MetersX() - offset.x);
-			pos->SetMetersZ(pos->MetersZ() - offset.z);
+			pos->SetMetersX(pos->MetersX() + (-offset.x));
+			pos->SetMetersZ((double)pos->MetersZ() + (-offset.z));
 		}
 		return;
 	}
@@ -678,12 +683,14 @@ bool32_t Living::FollowingObjectReaction()
 		long dz = GUtils::GetZByAngleHugeDistance(
 			angle, GUtils::MetersToWholeZ(distance - GetReaction()->GetInfo()->MaxDistanceToRunAwayFromObject));
 		MapCoords destination = Pos;
-		destination.x += dx;
-		destination.z += dz;
+		destination.AddToWholeX(dx);
+		destination.AddToWholeZ(dz);
 		SetupMoveToWithHug(destination, VILLAGER_STATE_FOLLOWING_OBJECT_REACTION);
-		return true;
 	}
-	LookAtObject(ReactionObject.Get(), LIVING_LOOK_AT_SPEED_NORMAL);
+	else
+	{
+		LookAtObject(ReactionObject.Get(), LIVING_LOOK_AT_SPEED_NORMAL);
+	}
 	return true;
 }
 
