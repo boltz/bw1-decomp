@@ -405,7 +405,7 @@ LHMultiplayer/lib/libcmt/strftime.obj:
 
 LHMultiplayer/lib/libcmt/gmtime.obj:
 	.text       start:0x1002CCB9 end:0x1002CDC3 align:1
-	.bss        start:0x1006A798 end:0x1006A7C0
+	.bss        start:0x1006A798 end:0x1006A7BC
 
 LHMultiplayer/lib/libcmt/wcslen.obj:
 	.text       start:0x1002CDC3 end:0x1002CDE0 align:1
@@ -433,7 +433,7 @@ LHMultiplayer/lib/libcmt/tzset.obj:
 	.text       start:0x1002D63B end:0x1002DC13 align:1
 	.rdata      start:0x10051640 end:0x10051648
 	.data       start:0x100641B8 end:0x100641D4
-	.bss        start:0x1006A7C0 end:0x1006A87C
+	.bss        start:0x1006A7C0 end:0x1006A87C align:8
 
 LHMultiplayer/lib/libcmt/putenv.obj:
 	.text       start:0x1002DC13 end:0x1002DCC8 align:1

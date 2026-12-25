@@ -4400,7 +4400,6 @@ _piPingerPinged = .data:0x1006DD4C; // type:object size:0x4 scope:local
 _piPingerSetData = .data:0x1006DD50; // type:object size:0x4 scope:local
 _piInitialized = .data:0x1006DD54; // type:object size:0x4 scope:local
 _start_tics = .data:0x1006DD58; // type:object size:0x8 scope:local
-data_0x1006dd5c = .data:0x1006DD5C; // type:object size:0x24 scope:local stripped
 _?nextoken@?1??strtok@@9@9 = .data:0x1006DD60; // type:object size:0x4 scope:local
 _ret = .data:0x1006DD68; // type:object size:0x18 scope:local
 ___mbcodepage = .data:0x1006DD80; // type:object size:0x10 scope:global
