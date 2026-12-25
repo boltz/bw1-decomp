@@ -2020,7 +2020,10 @@ def generate_build_ninja(
                         outputs=output,
                         rule="incremental",
                         inputs=built_obj_path,
-                        implicit=["tools/incremental.py", "tools/decomp_binary.py", directory / "symbols.txt", directory / "splits.txt"],
+                        implicit=[
+                            "tools/incremental.py", "tools/decomp_binary.py", "tools/port_version.py",
+                            directory / "symbols.txt", directory / "splits.txt",
+                        ],
                         variables={"directory": serialize_path(directory), "unit": obj_name, "slot": str(slot)},
                     )
                     built_obj_path = output

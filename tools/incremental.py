@@ -1,11 +1,11 @@
 """Lay out VC6 incremental contributions for a subsequent lld-link PE link."""
 
-import re
 import struct
 import sys
 from pathlib import Path
 
 from decomp_binary import Coff
+from port_version import parse_splits, parse_symbols
 
 
 def write_object(sections, definitions):
@@ -38,22 +38,23 @@ def write_object(sections, definitions):
 
 
 def layout(obj, directory, unit, deleting_destructor_slot):
-    splits = (directory / "splits.txt").read_text().split(unit + ":", 1)[1].split("\n\n")[0]
-    ranges = {key: (int(lo, 16), int(hi, 16)) for key, lo, hi in
-              re.findall(r"(\S+)\s+start:(0x\w+) end:(0x\w+)", splits)}
-    addresses = {}
+    _, units = parse_splits(directory / "splits.txt")
+    owner, = (item for item in units if item["name"] == unit)
+    ranges = {name: (lo, hi) for name, lo, hi, _ in owner["secs"]}
+    addresses = {s["name"]: s["addr"] for s in parse_symbols(directory / "symbols.txt") if "name" in s}
     thunks = {}
-    for line in (directory / "symbols.txt").read_text().splitlines():
-        match = re.match(r"(\S+) = \S+:(0x\w+);", line)
-        if match:
-            name, address = match.groups()
-            addresses[name] = int(address, 16)
-            if name.startswith("@ILT+"):
-                _, target = name.split("_", 1)
-                thunks.setdefault(target, []).append(name)
+    for name in addresses:
+        if name.startswith("@ILT+"):
+            _, target = name.split("_", 1)
+            thunks.setdefault(target, []).append(name)
+
+    def symbol_name(sym):
+        if sym.name == "_THIS_FILE":
+            return sym.name + "$" + Path(unit).stem
+        return sym.name
 
     def reference(sym):
-        if sym.storage == 105:
+        if sym.storage == 105 and sym.name.startswith("??_E"):
             fallback, = struct.unpack_from("<I", sym.aux[0])
             target = obj.symbols[fallback].name
             entry = f"@ILT+{deleting_destructor_slot}_{target}"
@@ -63,7 +64,7 @@ def layout(obj, directory, unit, deleting_destructor_slot):
         if sym.name in thunks:
             entry, = thunks[sym.name]
             return entry
-        return sym.name
+        return symbol_name(sym)
 
     groups = {key: [] for key in ranges}
     for sec in obj.sections:
@@ -73,12 +74,10 @@ def layout(obj, directory, unit, deleting_destructor_slot):
         members = [s for s in obj.symbols.values() if s.section == sec.index
                    and s.storage in (2, 3, 6) and s.name != sec.name]
         anchor = next(s for s in members if s.value == 0)
-        key = anchor.name
-        if key == "_THIS_FILE":
-            key += "$" + Path(unit).stem
+        key = symbol_name(anchor)
         start = addresses[key]
         if not lo <= start < hi:
-            if not sec.flags & 0x1000:
+            if not (sec.flags & 0x1000 and key.startswith(("??1", "??_C", "__unwindfunclet$??1", "__ehfuncinfo$??1"))):
                 raise ValueError(f"{key} is outside {unit}")
             continue
         groups[sec.name].append((start, sec, members))
@@ -94,17 +93,23 @@ def layout(obj, directory, unit, deleting_destructor_slot):
             end = contributions[i + 1][0] if i + 1 < len(contributions) else hi
             code = bool(sec.flags & 0x20)
             data = obj.bytes(sec.index, 0, sec.size)
-            reserve = end - start - len(data)
             divisor = 4 if code else 10 if name == ".xdata$x" else 5
-            if not len(data) // divisor <= reserve < len(data) // divisor + 16:
-                raise ValueError(f"{unit} outgrew its {name} allocation")
-            index = len(sections) + 1
+            alignment = min(end & -end, 16)
+            limit = start + sec.size + sec.size // divisor
+            aligned = (limit + alignment - 1) & -alignment
+            if aligned != end:
+                raise ValueError(f"{unit} {name} ends at {aligned:#x}, expected {end:#x}")
+            reserve = aligned - start - sec.size
+            merge = name == ".rdata" and i > 0
+            index = len(sections) if merge else len(sections) + 1
+            offset = start - lo if merge else 0
             for sym in members:
-                definitions[key if sym == anchor else sym.name] = (sym.value, index, sym.type, 2 if sym.storage == 2 else 3)
+                storage = 2 if sym.storage == 2 else 3
+                definitions[symbol_name(sym)] = (offset + sym.value, index, sym.type, storage)
             if reserve:
                 number, segment = (0, "text") if code else (2, "data") if name == ".data" else (1, "rdata")
                 label = f"gap_{number:02}_{start + len(data):08X}_{segment}"
-                definitions[label] = (len(data), index, 0x20 if code else 0, 3)
+                definitions[label] = (offset + len(data), index, 0x20 if code else 0, 3)
                 data += (b"\xcc" if code else b"\0") * reserve
             relocations = []
             for r in sec.relocations:
@@ -113,8 +118,16 @@ def layout(obj, directory, unit, deleting_destructor_slot):
                     if r.type != 6 or data[r.offset:r.offset + 4] != bytes(4):
                         raise ValueError("Expected FS:[0] for the exception chain")
                     continue
-                relocations.append((r.offset, reference(sym), r.type))
-            sections.append((name, sec.flags & ~0x1000, data, relocations))
+                relocations.append((offset + r.offset, reference(sym), r.type))
+            if merge:
+                _, flags, previous, fixups = sections.pop()
+                if offset != len(previous):
+                    raise ValueError(f"Discontinuous {name} in {unit}")
+                data = previous + data
+                relocations = fixups + relocations
+            else:
+                flags = sec.flags & ~0x1000
+            sections.append((name, flags, data, relocations))
     return write_object(sections, definitions)
 
 
