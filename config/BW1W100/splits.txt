@@ -5131,7 +5131,7 @@ lib/dinput/dilib1.obj:
 	.text       start:0x007E8800 end:0x007E8870 align:16
 	.rdata      start:0x008DA538 end:0x008DA550 align:8
 
-text_tail/strlen.obj:
+text_tail/strlen.c:
 	.text$y     start:0x007EA1B5 end:0x007EA1CD align:1
 
 lib/libcmt/wcsdup.obj:
