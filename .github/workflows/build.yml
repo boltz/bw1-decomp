@@ -60,6 +60,26 @@ jobs:
       run: |
         python configure.py --version ${{ matrix.version }}
         ninja all_source build/${{ matrix.version }}/ok
+    - name: Check controller placement
+      if: failure() && matrix.version == 'BW1WCI'
+      run: |
+        grep -Ei 'Joypad.obj|Joypad.o:|LandAlignement.o:|KeyBuffer.o:|g_joypad|Scale@Joypad|Clouds@CloudInSky|CameraModeJoyPad@@@8' build/BW1WCI/runblack-linked.map | head -100
+        python - <<'PY'
+        from pathlib import Path
+        import itertools,struct
+        a,b=[Path(p).read_bytes() for p in ("orig/BW1WCI/CreatureIsle-decrypted.exe","build/BW1WCI/runblack.exe")]
+        offsets=[i for i,(x,y) in enumerate(zip(a,b)) if x!=y]
+        print("sizes and differences",len(a),len(b),len(offsets))
+        for k,g in itertools.groupby(offsets,key=lambda i:i>>20):
+            t=list(g)
+            print("region",hex(t[0]),hex(t[-1]),len(t),[hex(x) for x in t[:10]])
+        from collections import Counter
+        print("deltas",Counter(b[i]-a[i] for i in offsets).most_common(15))
+        for p in (0x5f77b0,0x5f7810,0x5f7840,0x5f8b30,0x5f8da0,0x5f91e0,0x9828b8,0xa369b0,0xc63f20,0xc63f78,0xc63fac):
+            i=p-0x400000
+            print("placement",hex(p),hex(b.find(a[i:i+20])+0x400000))
+        PY
+
 
     # Merge queue entries skip the progress report: it dominates the run time,
     # and the pull request and the post-merge push to main produce one anyway.
