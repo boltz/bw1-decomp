@@ -218,6 +218,9 @@ block_relocations:
 # Characters of a resource string, not an address.
   - source: 0x00EE45A0
 add_relocations:
+  - source: 0x00B4CFAC
+    type: x86_abs32
+    target: '?AlwaysAvailable@UniverseRoom@@SAHXZ'
 # Game code calls strnicmp by its old name (OLDNAMES maps it onto _strnicmp): libcmt's strnicmp comes in
 # only through its own members, 209th of its first pass.
   - source: 0x0040414C
