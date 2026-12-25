@@ -218,9 +218,6 @@ block_relocations:
 # Characters of a resource string, not an address.
   - source: 0x00EE45A0
 add_relocations:
-  - source: 0x00B4CFAC
-    type: x86_abs32
-    target: '?AlwaysAvailable@UniverseRoom@@SAHXZ'
 # Game code calls strnicmp by its old name (OLDNAMES maps it onto _strnicmp): libcmt's strnicmp comes in
 # only through its own members, 209th of its first pass.
   - source: 0x0040414C
@@ -5140,6 +5137,9 @@ add_relocations:
   - source: 0x008EF71C
     type: x86_abs32
     target: 'fn_007E9EC0'
+  - source: 0x00B4CFAC
+    type: x86_abs32
+    target: '?AlwaysAvailable@UniverseRoom@@SAHXZ'
 # adj_fdiv.obj: references the object relocates but dtk leaves unrelocated.
   - source: 0x00B5261E
     type: x86_abs32
@@ -5522,6 +5522,13 @@ modules:
   name: LHMultiplayer
   symbols: config/BW1W100/LHMultiplayer/symbols.txt
   splits: config/BW1W100/LHMultiplayer/splits.txt
+  add_relocations:
+    - source: 0x100506E8
+      type: x86_abs32
+      target: '??_ELHTCPServerListener@@UAEPAXI@Z'
+    - source: 0x10050714
+      type: x86_abs32
+      target: '??_ELHServerListener@@UAEPAXI@Z'
 
 - object: LHDialogLib.dll
   hash: 64a22b88a51adc4bc119777642263e419ea8d09e
