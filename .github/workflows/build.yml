@@ -58,26 +58,8 @@ jobs:
     # verbatim.
     - name: Build
       run: |
-        python configure.py --map --version ${{ matrix.version }}
+        python configure.py --version ${{ matrix.version }}
         ninja all_source build/${{ matrix.version }}/ok
-    - name: Locate 1.00 differences
-      if: always() && matrix.version == 'BW1W100'
-      run: |
-        grep -Ei 'dilib1|DIMouse|libcimt:|strlen_tail|GUID_[XYZ]Axis' build/BW1W100/runblack-linked.map | head -50
-        python - <<'PY'
-        from pathlib import Path
-        import itertools
-        a,b=[Path(p).read_bytes() for p in ("orig/BW1W100/runblack-decrypted.exe","build/BW1W100/runblack.exe")]
-        offsets=[i for i,(x,y) in enumerate(zip(a,b)) if x!=y]
-        print("sizes and differences",len(a),len(b),len(offsets))
-        for k,g in itertools.groupby(offsets,key=lambda i:i>>20):
-            t=list(g)
-            print("region",hex(t[0]),hex(t[-1]),len(t),[hex(x) for x in t[:15]])
-        for p in (0x7e8800,0x7ea1b5,0x8da514,0x8da538,0xb5df34):
-            i=p-0x400000
-            print("placement",hex(p),hex(b.find(a[i:i+20])+0x400000))
-        PY
-
 
     # Merge queue entries skip the progress report: it dominates the run time,
     # and the pull request and the post-merge push to main produce one anyway.
