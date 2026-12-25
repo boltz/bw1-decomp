@@ -355,10 +355,10 @@ LHAudio/lib/libcmt64/isctype.obj:
 	.text       start:0x100181BA end:0x1001822F align:1
 
 LHAudio/lib/libcmt64/ctype.obj:
-	.data       start:0x1002D654 end:0x1002D860
+	.data       start:0x1002D654 end:0x1002D85E
 
 LHAudio/lib/libcmt64/nlsdata1.obj:
-	.data       start:0x1002D860 end:0x1002D870
+	.data       start:0x1002D860 end:0x1002D870 align:4
 
 LHAudio/lib/libcmt64/_file.obj:
 	.text       start:0x1001822F end:0x1001838F align:1
@@ -480,11 +480,11 @@ LHAudio/lib/libcmt64/tolower.obj:
 	.text       start:0x1001AA34 end:0x1001AB6E align:1
 
 LHAudio/lib/libcmt64/days.obj:
-	.data       start:0x1002DEE4 end:0x1002DF50
+	.data       start:0x1002DEE4 end:0x1002DF4C
 
 LHAudio/lib/libcmt64/intrncvt.obj:
 	.text       start:0x1001AB6E end:0x1001AF5A align:1
-	.data       start:0x1002DF50 end:0x1002DF80
+	.data       start:0x1002DF50 end:0x1002DF80 align:8
 
 LHAudio/lib/libcmt64/_fptostr.obj:
 	.text       start:0x1001AF5A end:0x1001AFD1 align:1
@@ -644,7 +644,7 @@ LHAudio/lib/libcmt64/strftime.obj:
 
 LHAudio/lib/libcmt64/lconv.obj:
 	.data       start:0x1002E2B8 end:0x1002E2F4
-	.bss        start:0x10042CB4 end:0x10042CB8
+	.bss        start:0x10042CB4 end:0x10042CB5
 
 LHAudio/lib/libcmt64/fpexcept.obj:
 	.text       start:0x1001E6C6 end:0x1001EBB8 align:1
@@ -672,7 +672,7 @@ LHAudio/lib/libcmt64/setmode.obj:
 	.text       start:0x1001EF9A end:0x1001EFFB align:1
 
 LHAudio/lib/libcmt64/w_str.obj:
-	.bss        start:0x10042CB8 end:0x10042CBC
+	.bss        start:0x10042CB8 end:0x10042CBC align:4
 
 LHAudio/lib/libcmt64/txtmode.obj:
 	.bss        start:0x10042CBC end:0x10042CC0
