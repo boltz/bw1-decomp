@@ -5507,6 +5507,26 @@ modules:
       type: x86_abs32
       target: _pow2_2
       addend: -0x40
+    - source: 0x10020900
+      type: x86_abs32
+      target: __days
+      addend: -0x4
+    - source: 0x10026959
+      type: x86_abs32
+      target: __lpdays
+      addend: -0x4
+    - source: 0x10026964
+      type: x86_abs32
+      target: __days
+      addend: -0x4
+    - source: 0x100269DA
+      type: x86_abs32
+      target: __lpdays
+      addend: -0x4
+    - source: 0x100269E3
+      type: x86_abs32
+      target: __days
+      addend: -0x4
 
 - object: lhlogr.dll
   hash: 30a92037f5b0df604e5fa63aedb4633a6fcdb226
