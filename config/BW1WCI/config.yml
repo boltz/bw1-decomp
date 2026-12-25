@@ -4238,6 +4238,27 @@ modules:
   splits: config/BW1WCI/LHAudio/splits.txt
   generate_exports: true
   generate_imports: true
+  add_relocations:
+    - source: 0x1001568C
+      type: x86_abs32
+      target: __days
+      addend: -0x4
+    - source: 0x1001A7B3
+      type: x86_abs32
+      target: __lpdays
+      addend: -0x4
+    - source: 0x1001A7BE
+      type: x86_abs32
+      target: __days
+      addend: -0x4
+    - source: 0x1001A834
+      type: x86_abs32
+      target: __lpdays
+      addend: -0x4
+    - source: 0x1001A83D
+      type: x86_abs32
+      target: __days
+      addend: -0x4
 
 - object: LHLogR.dll
   hash: 34419383df8eafc4c4a755cb84da38e64b598f80
