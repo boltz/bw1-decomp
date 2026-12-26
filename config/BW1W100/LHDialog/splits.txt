@@ -18,16 +18,16 @@ Sections:
 
 Lionhead/LHDialogLib/version_1.0/LHCameraParamsDialog.cpp:
 	.text       start:0x100013D0 end:0x10001900
-	.rdata      start:0x10019020 end:0x100191F0
-	.data       start:0x1001B630 end:0x1001B690
+	.rdata      start:0x10019020 end:0x100191C0
+	.data       start:0x1001B630 end:0x1001B68C
 
 Lionhead/LHDialogLib/version_1.0/LHDialogLib.cpp:
 	.text       start:0x10001900 end:0x10003B40
 	.text$x     start:0x10006FA0 end:0x100074A0
-	.rdata      start:0x100191F0 end:0x100192E8
+	.rdata      start:0x100191C0 end:0x100192E8
 	.xdata$x    start:0x10019D48 end:0x1001A340
 	.CRT$XCU    start:0x1001B208 end:0x1001B21C
-	.data       start:0x1001B690 end:0x1001B6DC
+	.data       start:0x1001B68C end:0x1001B6DC
 	.bss        start:0x1001BA58 end:0x1001BCF8
 
 Lionhead/LHDialogLib/version_1.0/LHEditDialog.cpp:
