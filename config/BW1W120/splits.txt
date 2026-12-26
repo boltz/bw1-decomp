@@ -207,12 +207,12 @@ Black/AudioMusicThing.cpp:
 	.rdata      start:0x008C4A10 end:0x008C4B10
 	.rdata$r    start:0x009A7C78 end:0x009A7CC4
 	.CRT$XCU    start:0x009C6140 end:0x009C6144 align:4
-	.data       start:0x009CB3A0 end:0x009CB3F8
+	.data       start:0x009CB3A0 end:0x009CB3F5
 
 Black/AudioSFX.cpp:
 	.text       start:0x00429C90 end:0x0042A650
 	.CRT$XCU    start:0x009C6144 end:0x009C614C align:4
-	.data       start:0x009CB3F8 end:0x009CB55C
+	.data       start:0x009CB3F8 end:0x009CB55C align:4
 	.bss        start:0x00C56168 end:0x00C5616C
 
 Black/audiotag.cpp:
@@ -1268,7 +1268,7 @@ Black/GameArea.cpp:
 	.rdata      start:0x008DF8B4 end:0x008DF8D4
 	.rdata$r    start:0x009AD380 end:0x009AD3CC
 	.CRT$XCU    start:0x009C6950 end:0x009C6958 align:4
-	.data       start:0x00BEC930 end:0x00BEC948
+	.data       start:0x00BEC930 end:0x00BEC947
 	.bss        start:0x00D019E8 end:0x00D019F8
 
 Black/GameInfo.cpp:
@@ -1276,7 +1276,7 @@ Black/GameInfo.cpp:
 	.rdata      start:0x008DF8D4 end:0x008DF948
 	.rdata$r    start:0x009AD3D0 end:0x009AD41C
 	.CRT$XCU    start:0x009C6958 end:0x009C6964 align:4
-	.data       start:0x00BEC948 end:0x00BEC980
+	.data       start:0x00BEC948 end:0x00BEC980 align:4
 	.bss        start:0x00D019F8 end:0x00D01A58
 
 Black/GameOSFile.cpp:
@@ -2802,9 +2802,9 @@ Black/ScriptCreateOrCall.cpp:
 Black/ScriptCreature.cpp:
 	.text       start:0x006F3680 end:0x006F6140
 	.rdata      start:0x009421B8 end:0x009421F4
-	.rdata$r    start:0x009B8E58 end:0x009B8EA8
+	.rdata$r    start:0x009B8E58 end:0x009B8EA4
 	.CRT$XCU    start:0x009C7620 end:0x009C7630 align:4
-	.data       start:0x00C0CDE0 end:0x00C0D108
+	.data       start:0x00C0CDE0 end:0x00C0D103
 	.bss        start:0x00D95E48 end:0x00D96034
 
 Black/ScriptCreatureCurse.cpp:
@@ -2821,9 +2821,9 @@ Black/ScriptDebug.cpp:
 Black/ScriptDLL.cpp:
 	.text       start:0x006F6300 end:0x006F6CB0
 	.rdata      start:0x009421FC end:0x00942208
-	.rdata$r    start:0x009B8EA8 end:0x009B8F0C
+	.rdata$r    start:0x009B8EA8 end:0x009B8F0C align:8
 	.CRT$XCU    start:0x009C7644 end:0x009C7648 align:4
-	.data       start:0x00C0D108 end:0x00C0D366
+	.data       start:0x00C0D108 end:0x00C0D366 align:8
 	.bss        start:0x00D96050 end:0x00D96054
 
 Black/ScriptFind.cpp:
