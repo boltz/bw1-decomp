@@ -1645,13 +1645,13 @@ Black/IpSpecialDialog.cpp:
 	.rdata      start:0x00868FE4 end:0x00869014
 	.rdata$r    start:0x008E51C0 end:0x008E520C
 	.CRT$XCU    start:0x008F68FC end:0x008F6904 align:4
-	.data       start:0x00B1F8E0 end:0x00B1F92C
+	.data       start:0x00B1F8E0 end:0x00B1F929
 	.bss        start:0x00C39990 end:0x00C39AE8
 
 Black/JCGameBlock.cpp:
 	.text       start:0x0059D970 end:0x0059DD60
 	.CRT$XCU    start:0x008F6904 end:0x008F6908 align:4
-	.data       start:0x00B1F92C end:0x00B1F94C
+	.data       start:0x00B1F92C end:0x00B1F94C align:4
 	.bss        start:0x00C39AE8 end:0x00C3AB08
 
 Black/JCMisc.cpp:
@@ -1781,9 +1781,9 @@ Black/LoadingScreen.cpp:
 
 Black/Lobbybox.cpp:
 	.text       start:0x005B34D0 end:0x005B69D0
-	.rdata      start:0x00869448 end:0x00869478
+	.rdata      start:0x00869448 end:0x00869474
 	.CRT$XCU    start:0x008F69C8 end:0x008F69D0 align:4
-	.data       start:0x00B20868 end:0x00B208F8
+	.data       start:0x00B20868 end:0x00B208F2
 	.bss        start:0x00C529F4 end:0x00C52A00
 
 Black/LocalBase.cpp:
@@ -1791,9 +1791,9 @@ Black/LocalBase.cpp:
 
 Black/logo.cpp:
 	.text       start:0x005B6A20 end:0x005B8120
-	.rdata      start:0x00869478 end:0x008694DC
+	.rdata      start:0x00869478 end:0x008694DC align:8
 	.CRT$XCU    start:0x008F69D0 end:0x008F69E4 align:4
-	.data       start:0x00B208F8 end:0x00B209E4
+	.data       start:0x00B208F8 end:0x00B209E4 align:8
 	.bss        start:0x00C52A00 end:0x00C58BE0
 
 Black/MagicCreatureSpellInfo.cpp:
@@ -3264,13 +3264,13 @@ Black/VortexSave.cpp:
 	.text       start:0x006FD4F0 end:0x006FDD20
 	.rdata      start:0x008D24E8 end:0x008D25E8
 	.rdata$r    start:0x008ED018 end:0x008ED064
-	.data       start:0x00B4754C end:0x00B47570
+	.data       start:0x00B4754C end:0x00B4756E
 
 Black/WayPoint.cpp:
 	.text       start:0x006FDD20 end:0x006FDF50
 	.rdata      start:0x008D25E8 end:0x008D2AEC
 	.rdata$r    start:0x008ED068 end:0x008ED0BC
-	.data       start:0x00B47570 end:0x00B475BC
+	.data       start:0x00B47570 end:0x00B475BC align:8
 
 Black/Weather.cpp:
 	.text       start:0x006FDF50 end:0x00700C60

@@ -1689,13 +1689,13 @@ Black/IpSpecialDialog.cpp:
 	.rdata      start:0x0091B19C end:0x0091B1CC
 	.rdata$r    start:0x009A1638 end:0x009A1684
 	.CRT$XCU    start:0x009B6944 end:0x009B694C align:4
-	.data       start:0x00BE1EA8 end:0x00BE1EF4
+	.data       start:0x00BE1EA8 end:0x00BE1EF1
 	.bss        start:0x00D07698 end:0x00D077F0
 
 Black/JCGameBlock.cpp:
 	.text       start:0x005D8E90 end:0x005D9280
 	.CRT$XCU    start:0x009B694C end:0x009B6950 align:4
-	.data       start:0x00BE1EF4 end:0x00BE1F14
+	.data       start:0x00BE1EF4 end:0x00BE1F14 align:4
 	.bss        start:0x00D077F0 end:0x00D08810
 
 Black/JCMisc.cpp:
@@ -1831,7 +1831,7 @@ Black/Lobbybox.cpp:
 	.text       start:0x005EFF00 end:0x005F34B0
 	.rdata      start:0x0091B61C end:0x0091B648
 	.CRT$XCU    start:0x009B6A10 end:0x009B6A18 align:4
-	.data       start:0x00BE3018 end:0x00BE30A8
+	.data       start:0x00BE3018 end:0x00BE30A2
 	.bss        start:0x00D20904 end:0x00D20910
 
 Black/LocalBase.cpp:
@@ -1841,7 +1841,7 @@ Black/logo.cpp:
 	.text       start:0x005F35B0 end:0x005F5400
 	.rdata      start:0x0091B648 end:0x0091B6D8
 	.CRT$XCU    start:0x009B6A18 end:0x009B6A2C align:4
-	.data       start:0x00BE30A8 end:0x00BE3194
+	.data       start:0x00BE30A8 end:0x00BE3194 align:8
 	.bss        start:0x00D20910 end:0x00D26AF0
 
 Black/MagicCreatureSpellInfo.cpp:
@@ -3345,11 +3345,11 @@ Black/VortexSave.cpp:
 	.text       start:0x007633B0 end:0x00763BE0
 	.rdata      start:0x0098B320 end:0x0098B420
 	.rdata$r    start:0x009A9C50 end:0x009A9C9C
-	.data       start:0x00C1371C end:0x00C13740
+	.data       start:0x00C1371C end:0x00C1373E
 
 Black/Wallhug.cpp:
 	.text       start:0x00763BE0 end:0x007645A0
-	.data       start:0x00C13740 end:0x00C13759
+	.data       start:0x00C13740 end:0x00C13759 align:4
 
 Black/WayPoint.cpp:
 	.text       start:0x007645A0 end:0x00764800
