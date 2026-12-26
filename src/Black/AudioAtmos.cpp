@@ -9,21 +9,36 @@
 #include <Lionhead/LHAudio/ver7.0/LH_AudioBank.h>
 #include <Lionhead/LHAudio/ver7.0/LH_AudioSystem.h>
 
+#define ATMOS_BANK_DIR          "audio/sfx/atmos/"
+#define ATMOS_OCEAN_BANK_PATH   ATMOS_BANK_DIR "ocean.sad"
+#define ATMOS_LAKE_BANK_PATH    ATMOS_BANK_DIR "lake.sad"
+#define ATMOS_SHORE_BANK_PATH   ATMOS_BANK_DIR "shore.sad"
+#define ATMOS_JUNGLE_BANK_PATH  ATMOS_BANK_DIR "jungle.sad"
+#define ATMOS_ARCTIC_BANK_PATH  ATMOS_BANK_DIR "arctic.sad"
+#define ATMOS_DESERT_BANK_PATH  ATMOS_BANK_DIR "desert.sad"
+#define ATMOS_COUNTRY_BANK_PATH ATMOS_BANK_DIR "country.sad"
+#define ATMOS_SWAMP_BANK_PATH   ATMOS_BANK_DIR "swamp.sad"
+#define ATMOS_STREAM_BANK_PATH  ATMOS_BANK_DIR "stream.sad"
+#define ATMOS_HIGH_BANK_PATH    ATMOS_BANK_DIR "high.sad"
+#define ATMOS_NIGHT_BANK_PATH   ATMOS_BANK_DIR "night.sad"
+#define ATMOS_RAIN_BANK_PATH    ATMOS_BANK_DIR "rain.sad"
+#define ATMOS_WIND_BANK_PATH    ATMOS_BANK_DIR "wind.sad"
+
 AtmosTypeInfo AtmosTypeInfo::Types[NUM_ATMOS_TYPES] = {
-	{"ATMOS_TYPE_NONE", NULL, false},                                    //
-	{"ATMOS_TYPE_SEA", "audio/sfx/atmos/ocean.sad", false},              //
-	{"ATMOS_TYPE_STILL_FRESH_WATER", "audio/sfx/atmos/lake.sad", false}, //
-	{"ATMOS_TYPE_COASTAL", "audio/sfx/atmos/shore.sad", false},          //
-	{"ATMOS_TYPE_JUNGLE", "audio/sfx/atmos/jungle.sad", true},           //
-	{"ATMOS_TYPE_ARCTIC", "audio/sfx/atmos/arctic.sad", false},          //
-	{"ATMOS_TYPE_DESERT", "audio/sfx/atmos/desert.sad", true},           //
-	{"ATMOS_TYPE_COUNTRYSIDE", "audio/sfx/atmos/country.sad", true},     //
-	{"ATMOS_TYPE_SWAMP", "audio/sfx/atmos/swamp.sad", true},             //
-	{"ATMOS_TYPE_RUNNING_WATER", "audio/sfx/atmos/stream.sad", false},   //
-	{"ATMOS_TYPE_STRATOSPHERE", "audio/sfx/atmos/high.sad", false},      //
-	{"ATMOS_TYPE_NIGHT", "audio/sfx/atmos/night.sad", true},             //
-	{"ATMOS_TYPE_RAIN", "audio/sfx/atmos/rain.sad", false},              //
-	{"ATMOS_TYPE_WIND", "audio/sfx/atmos/wind.sad", false},              //
+	{"ATMOS_TYPE_NONE", NULL, false},                              //
+	{"ATMOS_TYPE_SEA", ATMOS_OCEAN_BANK_PATH, false},              //
+	{"ATMOS_TYPE_STILL_FRESH_WATER", ATMOS_LAKE_BANK_PATH, false}, //
+	{"ATMOS_TYPE_COASTAL", ATMOS_SHORE_BANK_PATH, false},          //
+	{"ATMOS_TYPE_JUNGLE", ATMOS_JUNGLE_BANK_PATH, true},           //
+	{"ATMOS_TYPE_ARCTIC", ATMOS_ARCTIC_BANK_PATH, false},          //
+	{"ATMOS_TYPE_DESERT", ATMOS_DESERT_BANK_PATH, true},           //
+	{"ATMOS_TYPE_COUNTRYSIDE", ATMOS_COUNTRY_BANK_PATH, true},     //
+	{"ATMOS_TYPE_SWAMP", ATMOS_SWAMP_BANK_PATH, true},             //
+	{"ATMOS_TYPE_RUNNING_WATER", ATMOS_STREAM_BANK_PATH, false},   //
+	{"ATMOS_TYPE_STRATOSPHERE", ATMOS_HIGH_BANK_PATH, false},      //
+	{"ATMOS_TYPE_NIGHT", ATMOS_NIGHT_BANK_PATH, true},             //
+	{"ATMOS_TYPE_RAIN", ATMOS_RAIN_BANK_PATH, false},              //
+	{"ATMOS_TYPE_WIND", ATMOS_WIND_BANK_PATH, false},              //
 };
 
 void GAudio::InitAtmos()
