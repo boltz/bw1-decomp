@@ -832,7 +832,7 @@ Black/CreatureSelect.cpp:
 	.text       start:0x004D6E20 end:0x004D6E70
 	.rdata      start:0x008103F8 end:0x00810404
 	.CRT$XCU    start:0x008F641C end:0x008F6424 align:4
-	.data       start:0x00B0EAD4 end:0x00B0EADC
+	.data       start:0x00B0EAD4 end:0x00B0EADB
 	.bss        start:0x00BCEE38 end:0x00BCEE44
 
 Black/CreatureShowLesson.cpp:
@@ -851,7 +851,7 @@ Black/CreatureSpell.cpp:
 	.text       start:0x004D6F40 end:0x004D8320
 	.rdata      start:0x0081041C end:0x00810440
 	.CRT$XCU    start:0x008F6434 end:0x008F643C align:4
-	.data       start:0x00B0EADC end:0x00B0EAF4
+	.data       start:0x00B0EADC end:0x00B0EAF4 align:4
 	.bss        start:0x00BCEE54 end:0x00BCEE60
 
 Black/CreatureSubAction.cpp:
@@ -2645,7 +2645,7 @@ Black/ScriptCreateOrCall.cpp:
 	.text       start:0x0068B190 end:0x0068DAD0
 	.rdata      start:0x0087931C end:0x00879338
 	.CRT$XCU    start:0x008F6FB0 end:0x008F6FB8 align:4
-	.data       start:0x00B2FB98 end:0x00B30250
+	.data       start:0x00B2FB98 end:0x00B3024B
 	.bss        start:0x00CB6BDC end:0x00CB6BE8
 
 Black/ScriptCreature.cpp:
@@ -2653,7 +2653,7 @@ Black/ScriptCreature.cpp:
 	.rdata      start:0x00879338 end:0x00879374
 	.rdata$r    start:0x008EBF90 end:0x008EBFDC align:8
 	.CRT$XCU    start:0x008F6FB8 end:0x008F6FC4 align:4
-	.data       start:0x00B30250 end:0x00B30578
+	.data       start:0x00B30250 end:0x00B30578 align:8
 	.bss        start:0x00CB6BE8 end:0x00CB6DD4
 
 Black/ScriptDebug.cpp:

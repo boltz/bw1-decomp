@@ -1096,14 +1096,14 @@ Black/Effect.cpp:
 
 Black/ExtraFeatures.cpp:
 	.text       start:0x00523640 end:0x00523890
-	.data       start:0x00BD8BD0 end:0x00BD9148
+	.data       start:0x00BD8BD0 end:0x00BD9146
 
 Black/fallingspell.cpp:
 	.text       start:0x00523890 end:0x00524E70
 	.rdata      start:0x008C8BB4 end:0x008C8BFC
 	.rdata$r    start:0x0099BEC0 end:0x0099BF14
 	.CRT$XCU    start:0x009B6584 end:0x009B658C align:4
-	.data       start:0x00BD9148 end:0x00BD91C0
+	.data       start:0x00BD9148 end:0x00BD91C0 align:8
 	.bss        start:0x00CB8570 end:0x00CB8578
 
 Black/Feature.cpp:
@@ -2710,7 +2710,7 @@ Black/ScriptCreateOrCall.cpp:
 	.text       start:0x006E5DA0 end:0x006E86E0
 	.rdata      start:0x00932118 end:0x00932130
 	.CRT$XCU    start:0x009B6FF8 end:0x009B7000 align:4
-	.data       start:0x00BFB860 end:0x00BFBF18
+	.data       start:0x00BFB860 end:0x00BFBF13
 	.bss        start:0x00D84B0C end:0x00D84B18
 
 Black/ScriptCreature.cpp:
@@ -2718,7 +2718,7 @@ Black/ScriptCreature.cpp:
 	.rdata      start:0x00932130 end:0x0093216C
 	.rdata$r    start:0x009A8B78 end:0x009A8BC4
 	.CRT$XCU    start:0x009B7000 end:0x009B700C align:4
-	.data       start:0x00BFBF18 end:0x00BFC240
+	.data       start:0x00BFBF18 end:0x00BFC240 align:8
 	.bss        start:0x00D84B18 end:0x00D84D04
 
 Black/ScriptCreatureCurse.cpp:
