@@ -53,13 +53,13 @@ void CLHCameraParamsDialog::InitParam(int index, char* name, int value)
 
 	label->SetWindowText(name);
 	label->Invalidate();
-	slider->SetRange(0, 100);
-	slider->SetPageSize(1);
-	slider->SetLineSize(1);
+	slider->SetRange(CAMERA_SLIDER_MINIMUM, CAMERA_SLIDER_MAXIMUM);
+	slider->SetPageSize(CAMERA_SLIDER_PAGE_STEP);
+	slider->SetLineSize(CAMERA_SLIDER_LINE_STEP);
 
 	RECT rect;
 	slider->GetWindowRect(&rect);
-	slider->SetWindowPos(NULL, 0, 0, rect.right - rect.left, 20, SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+	slider->SetWindowPos(NULL, 0, 0, rect.right - rect.left, CAMERA_SLIDER_HEIGHT_PIXELS, CAMERA_SLIDER_POSITION_FLAGS);
 	slider->SetPos(value);
 }
 

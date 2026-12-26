@@ -3,6 +3,13 @@
 
 #include "resource.h"
 
+#define CAMERA_SLIDER_MINIMUM        0
+#define CAMERA_SLIDER_MAXIMUM        100
+#define CAMERA_SLIDER_PAGE_STEP      1
+#define CAMERA_SLIDER_LINE_STEP      1
+#define CAMERA_SLIDER_HEIGHT_PIXELS  20
+#define CAMERA_SLIDER_POSITION_FLAGS (SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOOWNERZORDER)
+
 class CLHCameraParamsDialog : public CDialog
 {
 public:
