@@ -7,6 +7,10 @@
 #include "LHSystemSpecDialog.h"
 #include "LHSystemSpecSummaryDialog.h"
 
+#define BW_SETUP_KEY "Software\\Lionhead Studios Ltd\\BWSetup"
+
+static char* RegistryKey = BW_SETUP_KEY;
+
 #ifdef _DEBUG
 #define new DEBUG_NEW
 #undef THIS_FILE
@@ -21,7 +25,7 @@ enum DIALOG_TYPE
 };
 
 // BW1W120 1001bbb0
-static int DialogType;
+static DIALOG_TYPE DialogType;
 // BW1W120 1001bac8
 static CLHProgressDialog ProgressDialog;
 // BW1W120 1001ba58
@@ -42,7 +46,7 @@ UINT DialogThreadProc(LPVOID param)
 	return 1;
 }
 
-int LHEditBox(const char* caption, const char* prompt, const char* text, int max_length, char* result)
+bool32_t LHEditBox(const char* caption, const char* prompt, const char* text, int max_length, char* result)
 {
 	AFX_MANAGE_STATE(AfxGetStaticModuleState());
 	CLHEditDialog dialog;
@@ -54,13 +58,13 @@ int LHEditBox(const char* caption, const char* prompt, const char* text, int max
 	if (dialog.DoModal() == IDOK)
 	{
 		strcpy(result, dialog.EditText);
-		return TRUE;
+		return true;
 	}
-	return FALSE;
+	return false;
 }
 
-int LHEditBox(const char* caption, unsigned long x, unsigned long y, unsigned long width, unsigned long height,
-              const char* text, int max_length, char* result)
+bool32_t LHEditBox(const char* caption, unsigned long x, unsigned long y, unsigned long width, unsigned long height,
+                   const char* text, int max_length, char* result)
 {
 	AFX_MANAGE_STATE(AfxGetStaticModuleState());
 	CRect                rect(x, y, x + width, y + height);
@@ -72,54 +76,54 @@ int LHEditBox(const char* caption, unsigned long x, unsigned long y, unsigned lo
 	dialog.SetMaxLength(max_length);
 	dialog.DoModal();
 	strcpy(result, dialog.EditText);
-	return TRUE;
+	return true;
 }
 
-int LHProgressBox(const char* title, const char* prompt)
+bool32_t LHProgressBox(const char* title, const char* prompt)
 {
 	AFX_MANAGE_STATE(AfxGetStaticModuleState());
 
 	if (ProgressDialog.GetSafeHwnd())
 	{
-		return FALSE;
+		return false;
 	}
 	ProgressDialog.SetTitle(title);
 	ProgressDialog.SetPrompt(prompt);
 	DialogType = DIALOG_TYPE_PROGRESS;
 	AfxBeginThread(DialogThreadProc, NULL);
-	return TRUE;
+	return true;
 }
 
-int LHProgressBoxPosition(int position)
+bool32_t LHProgressBoxPosition(int position)
 {
 	AFX_MANAGE_STATE(AfxGetStaticModuleState());
 
 	if (!ProgressDialog.GetSafeHwnd())
 	{
-		return FALSE;
+		return false;
 	}
 	ProgressDialog.SetPosition(position);
-	return TRUE;
+	return true;
 }
 
-int LHProgressBoxPrompt(const char* prompt)
+bool32_t LHProgressBoxPrompt(const char* prompt)
 {
 	AFX_MANAGE_STATE(AfxGetStaticModuleState());
 
 	if (!ProgressDialog.GetSafeHwnd())
 	{
-		return FALSE;
+		return false;
 	}
 	ProgressDialog.SetPromptText(prompt);
-	return TRUE;
+	return true;
 }
 
-int LHProgressBoxDestroy()
+bool32_t LHProgressBoxDestroy()
 {
 	AFX_MANAGE_STATE(AfxGetStaticModuleState());
 
 	ProgressDialog.EndDialog(0);
-	return TRUE;
+	return true;
 }
 
 int LHSystemSpecBox(char* os, char* processor, char* memory, char* video, char* sound, char* name, char* test_reference,
@@ -207,52 +211,52 @@ int LHCameraParamsGetValue(int index)
 	return CameraParamsDialog.GetValue(index);
 }
 
-int LHCameraParamsSavePressed()
+bool32_t LHCameraParamsSavePressed()
 {
 	AFX_MANAGE_STATE(AfxGetStaticModuleState());
 
 	if (!CameraParamsDialog.GetSafeHwnd())
 	{
-		return FALSE;
+		return false;
 	}
 	if (CameraParamsDialog.SavePressed)
 	{
-		CameraParamsDialog.SavePressed = FALSE;
-		return TRUE;
+		CameraParamsDialog.SavePressed = false;
+		return true;
 	}
-	return FALSE;
+	return false;
 }
 
-int LHCameraParamsLoadPressed()
+bool32_t LHCameraParamsLoadPressed()
 {
 	AFX_MANAGE_STATE(AfxGetStaticModuleState());
 
 	if (!CameraParamsDialog.GetSafeHwnd())
 	{
-		return FALSE;
+		return false;
 	}
 	if (CameraParamsDialog.LoadPressed)
 	{
-		CameraParamsDialog.LoadPressed = FALSE;
-		return TRUE;
+		CameraParamsDialog.LoadPressed = false;
+		return true;
 	}
-	return FALSE;
+	return false;
 }
 
-int LHCameraParamsResetPressed()
+bool32_t LHCameraParamsResetPressed()
 {
 	AFX_MANAGE_STATE(AfxGetStaticModuleState());
 
 	if (!CameraParamsDialog.GetSafeHwnd())
 	{
-		return FALSE;
+		return false;
 	}
 	if (CameraParamsDialog.ResetPressed)
 	{
-		CameraParamsDialog.ResetPressed = FALSE;
-		return TRUE;
+		CameraParamsDialog.ResetPressed = false;
+		return true;
 	}
-	return FALSE;
+	return false;
 }
 
 void LHCameraParamsStop()

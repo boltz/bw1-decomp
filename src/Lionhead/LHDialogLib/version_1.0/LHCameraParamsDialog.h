@@ -1,7 +1,16 @@
 #ifndef BW1_DECOMP_LH_CAMERA_PARAMS_DIALOG_INCLUDED_H
 #define BW1_DECOMP_LH_CAMERA_PARAMS_DIALOG_INCLUDED_H
 
+#include <re_common.h>
+
 #include "resource.h"
+
+#define CAMERA_SLIDER_MINIMUM        0
+#define CAMERA_SLIDER_MAXIMUM        100
+#define CAMERA_SLIDER_PAGE_STEP      1
+#define CAMERA_SLIDER_LINE_STEP      1
+#define CAMERA_SLIDER_HEIGHT_PIXELS  20
+#define CAMERA_SLIDER_POSITION_FLAGS (SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOOWNERZORDER)
 
 class CLHCameraParamsDialog : public CDialog
 {
@@ -19,9 +28,9 @@ public:
 		IDD = IDD_CAMERA_PARAMS_DIALOG
 	};
 
-	BOOL SavePressed;
-	BOOL LoadPressed;
-	BOOL ResetPressed;
+	bool32_t SavePressed;
+	bool32_t LoadPressed;
+	bool32_t ResetPressed;
 
 protected:
 	// BW1W120 10001520
