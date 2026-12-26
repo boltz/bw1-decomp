@@ -11,6 +11,15 @@
 static char THIS_FILE[] = __FILE__;
 #endif
 
+static const int SliderMinimum = 0;
+static const int SliderMaximum = 100;
+
+static const int SliderPageStep = 1;
+static const int SliderLineStep = 1;
+
+static const int  SliderHeightPixels = 20;
+static const UINT SliderPositionFlags = SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOOWNERZORDER;
+
 // CLHCameraParamsDialog dialog
 
 CLHCameraParamsDialog::CLHCameraParamsDialog(CWnd* parent /*=NULL*/) : CDialog(CLHCameraParamsDialog::IDD, parent)
@@ -53,13 +62,13 @@ void CLHCameraParamsDialog::InitParam(int index, char* name, int value)
 
 	label->SetWindowText(name);
 	label->Invalidate();
-	slider->SetRange(0, 100);
-	slider->SetPageSize(1);
-	slider->SetLineSize(1);
+	slider->SetRange(SliderMinimum, SliderMaximum);
+	slider->SetPageSize(SliderPageStep);
+	slider->SetLineSize(SliderLineStep);
 
 	RECT rect;
 	slider->GetWindowRect(&rect);
-	slider->SetWindowPos(NULL, 0, 0, rect.right - rect.left, 20, SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+	slider->SetWindowPos(NULL, 0, 0, rect.right - rect.left, SliderHeightPixels, SliderPositionFlags);
 	slider->SetPos(value);
 }
 
