@@ -207,52 +207,52 @@ int LHCameraParamsGetValue(int index)
 	return CameraParamsDialog.GetValue(index);
 }
 
-int LHCameraParamsSavePressed()
+bool32_t LHCameraParamsSavePressed()
 {
 	AFX_MANAGE_STATE(AfxGetStaticModuleState());
 
 	if (!CameraParamsDialog.GetSafeHwnd())
 	{
-		return FALSE;
+		return false;
 	}
 	if (CameraParamsDialog.SavePressed)
 	{
-		CameraParamsDialog.SavePressed = FALSE;
-		return TRUE;
+		CameraParamsDialog.SavePressed = false;
+		return true;
 	}
-	return FALSE;
+	return false;
 }
 
-int LHCameraParamsLoadPressed()
+bool32_t LHCameraParamsLoadPressed()
 {
 	AFX_MANAGE_STATE(AfxGetStaticModuleState());
 
 	if (!CameraParamsDialog.GetSafeHwnd())
 	{
-		return FALSE;
+		return false;
 	}
 	if (CameraParamsDialog.LoadPressed)
 	{
-		CameraParamsDialog.LoadPressed = FALSE;
-		return TRUE;
+		CameraParamsDialog.LoadPressed = false;
+		return true;
 	}
-	return FALSE;
+	return false;
 }
 
-int LHCameraParamsResetPressed()
+bool32_t LHCameraParamsResetPressed()
 {
 	AFX_MANAGE_STATE(AfxGetStaticModuleState());
 
 	if (!CameraParamsDialog.GetSafeHwnd())
 	{
-		return FALSE;
+		return false;
 	}
 	if (CameraParamsDialog.ResetPressed)
 	{
-		CameraParamsDialog.ResetPressed = FALSE;
-		return TRUE;
+		CameraParamsDialog.ResetPressed = false;
+		return true;
 	}
-	return FALSE;
+	return false;
 }
 
 void LHCameraParamsStop()
