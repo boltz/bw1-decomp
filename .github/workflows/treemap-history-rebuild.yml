@@ -55,6 +55,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           test "$(git rev-parse HEAD)" = "$TARGET_SHA"
           cp -a /orig .
           if [[ "$PROFILE" != BW1W120 && ! -e "orig/$PROFILE" ]]; then
