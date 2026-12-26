@@ -1,0 +1,83 @@
+name: Historical treemap reports
+
+on:
+  push:
+    branches:
+      - research/treemap-history-rebuild-20261225
+    paths:
+      - .github/workflows/treemap-history-rebuild.yml
+      - .github/history-rebuild/targets.json
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  plan:
+    if: github.repository == 'boltz/bw1-decomp'
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.targets.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Load pinned targets
+        id: targets
+        run: |
+          jq -e 'length > 0 and all(.[]; (.sha | test("^[0-9a-f]{40}$")) and (.profile | test("^BW1(E142|E120|W120)$")))' .github/history-rebuild/targets.json
+          printf 'matrix=%s\n' "$(jq -c . .github/history-rebuild/targets.json)" >> "$GITHUB_OUTPUT"
+
+  report:
+    name: Report ${{ matrix.target.profile }} at ${{ matrix.target.sha }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        target: ${{ fromJSON(needs.plan.outputs.targets) }}
+    container:
+      image: ${{ vars.BW1_BUILD_IMAGE }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    env:
+      TARGET_SHA: ${{ matrix.target.sha }}
+      PROFILE: ${{ matrix.target.profile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.target.sha }}
+          persist-credentials: false
+      - name: Verify revision and pre-existing inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET_SHA"
+          cp -a /orig .
+          if [[ "$PROFILE" != BW1W120 && ! -e "orig/$PROFILE" ]]; then
+            ln -s BW1W120 "orig/$PROFILE"
+          fi
+          awk '$2 ~ /^orig\// {print; found=1} END {if (!found) exit 1}' "config/$PROFILE/build.sha1" | sha1sum -c -
+      - name: Build and generate the historical report
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(--version "$PROFILE")
+          if grep -q -- --static-libs-dir configure.py; then
+            args+=(--static-libs-dir orig/libs)
+          fi
+          python configure.py "${args[@]}"
+          ninja all_source "build/$PROFILE/ok"
+          ninja progress "build/$PROFILE/report.json"
+          test -s "build/$PROFILE/report.json"
+          printf '%s\n' "$TARGET_SHA" > "build/$PROFILE/commit.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: history-${{ matrix.target.sha }}-${{ matrix.target.profile }}
+          path: |
+            build/${{ matrix.target.profile }}/report.json
+            build/${{ matrix.target.profile }}/commit.txt
+          if-no-files-found: error
