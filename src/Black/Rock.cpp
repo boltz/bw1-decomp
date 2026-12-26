@@ -145,7 +145,7 @@ uint32_t Rock::InterfaceTap(GInterfaceStatus* status)
 	options.Bank = GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME];
 	static unsigned long rockTap = 0;
 	options.SampleNumber = LH_SAMPLE_G_ROCKTAP_01 + rockTap;
-	if (++rockTap == 4)
+	if (++rockTap == LH_SAMPLE_G_ROCKTAP_04 - LH_SAMPLE_G_ROCKTAP_01 + 1)
 	{
 		rockTap = 0;
 	}
@@ -160,7 +160,7 @@ uint32_t Rock::InterfaceTap(GInterfaceStatus* status)
 	{
 		status->GetPlayer()->MakeCreatureEmpathiseWithPlayer(CREATURE_DESIRE_TO_PLAY, 0.5f, Pos);
 	}
-	return 1;
+	return true;
 }
 
 void Rock::SplitInTwo()

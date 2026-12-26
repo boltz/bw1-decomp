@@ -36,6 +36,8 @@
 #include "FrontEnd.h"              /* For WCHAR2CHAR */
 #include "alexmfc.h"
 
+#define LOBBY_THUMBNAIL_PATH ".\\Online Maps\\Thumbs\\%s.thm"
+
 // BW1W120 00d31af4 BW1M119 01bb2e24
 LobbyBox* LobbyBox::Instance = NULL;
 
@@ -348,7 +350,7 @@ void __stdcall LobbyBox::ControlCallback(int message, SetupBox* box, SetupContro
 			if (setupgamedata::Current.UseCustomMap)
 			{
 				ServerLandscapeMap map(NULL);
-				sprintf(path, ".\\Online Maps\\Thumbs\\%s.thm", setupgamedata::Current.CustomMap.FileName);
+				sprintf(path, LOBBY_THUMBNAIL_PATH, setupgamedata::Current.CustomMap.FileName);
 				if (!map.LoadThumbnail(path))
 				{
 					box->MessageBoxA(HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_42),

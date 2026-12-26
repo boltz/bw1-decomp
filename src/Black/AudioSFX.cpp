@@ -15,29 +15,46 @@
 #include "Script.h"
 #include "SoundTag.h"
 
+#define GAME_BANK_DIR                   "audio/sfx/game/"
+#define DIALOGUE_BANK_DIR               "audio/dialogue/"
+#define SFX_IN_GAME_BANK_PATH           GAME_BANK_DIR "ingame.sad"
+#define SFX_EDITOR_BANK_PATH            GAME_BANK_DIR "editor.sad"
+#define SFX_SPELLS_BANK_PATH            GAME_BANK_DIR "spells.sad"
+#define SFX_CREATURE_BANK_PATH          "audio/sfx/creature/creature.sad"
+#define SFX_SCRIPT_BANK_PATH            "audio/sfx/script/scriptsfx.sad"
+#define SFX_HELP_SPRITES_BANK_PATH      DIALOGUE_BANK_DIR "HelpSprites.sad"
+#define SFX_VILLAGERS_BANK_PATH         DIALOGUE_BANK_DIR "Villagers.sad"
+#define SFX_VILLAGERS_BANTER_BANK_PATH  DIALOGUE_BANK_DIR "VillagersBanter.sad"
+#define SFX_SPELL_DIALOGUE_BANK_PATH    DIALOGUE_BANK_DIR "SpellDialogue.sad"
+#define SFX_GUIDANCE_BANK_PATH          DIALOGUE_BANK_DIR "Guidance.sad"
+#define SFX_GLOVE_DIALOGUE_BANK_PATH    DIALOGUE_BANK_DIR "GloveDialogue.sad"
+#define SFX_CI_VILLAGERS_BANK_PATH      DIALOGUE_BANK_DIR "CI_Villagers.sad"
+#define SFX_CI_HELP_SPRITES_BANK_PATH   DIALOGUE_BANK_DIR "CI_HelpSprites.sad"
+#define SFX_CI_SPELL_DIALOGUE_BANK_PATH DIALOGUE_BANK_DIR "CI_SpellDialogue.sad"
+
 #define FIRST_THUNDER_SAMPLE 2
 #define NUM_THUNDER_SAMPLES  11
 #define THUNDER_DELAY        1
 
 static char* SFXBankFileNames[AUDIO_SFX_BANK_TYPE_LAST] = {
-	NULL,                                 //
-	"audio/sfx/game/ingame.sad",          //
-	"audio/sfx/game/editor.sad",          //
-	"audio/sfx/game/spells.sad",          //
-	"audio/sfx/creature/creature.sad",    //
-	"audio/sfx/script/scriptsfx.sad",     //
-	"audio/dialogue/HelpSprites.sad",     //
-	"audio/dialogue/Villagers.sad",       //
-	"audio/dialogue/VillagersBanter.sad", //
-	"audio/dialogue/SpellDialogue.sad",   //
-	"audio/dialogue/Guidance.sad",        //
+	NULL,                           //
+	SFX_IN_GAME_BANK_PATH,          //
+	SFX_EDITOR_BANK_PATH,           //
+	SFX_SPELLS_BANK_PATH,           //
+	SFX_CREATURE_BANK_PATH,         //
+	SFX_SCRIPT_BANK_PATH,           //
+	SFX_HELP_SPRITES_BANK_PATH,     //
+	SFX_VILLAGERS_BANK_PATH,        //
+	SFX_VILLAGERS_BANTER_BANK_PATH, //
+	SFX_SPELL_DIALOGUE_BANK_PATH,   //
+	SFX_GUIDANCE_BANK_PATH,         //
 #ifdef VERSION_BW1W130
-	"audio/dialogue/GloveDialogue.sad", //
+	SFX_GLOVE_DIALOGUE_BANK_PATH, //
 #endif
 #ifdef VERSION_BW1WCI
-	"audio/dialogue/CI_Villagers.sad",     //
-	"audio/dialogue/CI_HelpSprites.sad",   //
-	"audio/dialogue/CI_SpellDialogue.sad", //
+	SFX_CI_VILLAGERS_BANK_PATH,      //
+	SFX_CI_HELP_SPRITES_BANK_PATH,   //
+	SFX_CI_SPELL_DIALOGUE_BANK_PATH, //
 #endif
 };
 
