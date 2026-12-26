@@ -204,12 +204,12 @@ Black/AudioMusicThing.cpp:
 	.text       start:0x00428B40 end:0x00429620
 	.rdata      start:0x008B4A10 end:0x008B4B10
 	.rdata$r    start:0x00997B78 end:0x00997BC4
-	.data       start:0x009BAB20 end:0x009BAB78
+	.data       start:0x009BAB20 end:0x009BAB75
 
 Black/AudioSFX.cpp:
 	.text       start:0x00429620 end:0x00429FB0
 	.CRT$XCU    start:0x009B60E8 end:0x009B60EC align:4
-	.data       start:0x009BAB78 end:0x009BACDC
+	.data       start:0x009BAB78 end:0x009BACDC align:4
 	.bss        start:0x00C44FA8 end:0x00C44FAC
 
 Black/audiotag.cpp:
@@ -1233,7 +1233,7 @@ Black/GameArea.cpp:
 	.rdata      start:0x008CF87C end:0x008CF89C
 	.rdata$r    start:0x0099D230 end:0x0099D27C
 	.CRT$XCU    start:0x009B6670 end:0x009B6674 align:4
-	.data       start:0x00BDBDF0 end:0x00BDBE08
+	.data       start:0x00BDBDF0 end:0x00BDBE07
 	.bss        start:0x00CF0818 end:0x00CF0828
 
 Black/GameInfo.cpp:
@@ -1241,7 +1241,7 @@ Black/GameInfo.cpp:
 	.rdata      start:0x008CF89C end:0x008CF910
 	.rdata$r    start:0x0099D280 end:0x0099D2CC
 	.CRT$XCU    start:0x009B6674 end:0x009B667C align:4
-	.data       start:0x00BDBE08 end:0x00BDBE40
+	.data       start:0x00BDBE08 end:0x00BDBE40 align:4
 	.bss        start:0x00CF0828 end:0x00CF0888
 
 Black/GameOSFile.cpp:
@@ -2718,7 +2718,7 @@ Black/ScriptCreature.cpp:
 	.rdata      start:0x00932130 end:0x0093216C
 	.rdata$r    start:0x009A8B78 end:0x009A8BC4
 	.CRT$XCU    start:0x009B7000 end:0x009B700C align:4
-	.data       start:0x00BFBF18 end:0x00BFC240
+	.data       start:0x00BFBF18 end:0x00BFC23B
 	.bss        start:0x00D84B18 end:0x00D84D04
 
 Black/ScriptCreatureCurse.cpp:
@@ -2737,7 +2737,7 @@ Black/ScriptDLL.cpp:
 	.rdata      start:0x00932174 end:0x00932180
 	.rdata$r    start:0x009A8BC8 end:0x009A8C2C
 	.CRT$XCU    start:0x009B7018 end:0x009B701C align:4
-	.data       start:0x00BFC240 end:0x00BFC49E
+	.data       start:0x00BFC240 end:0x00BFC49E align:8
 	.bss        start:0x00D84D20 end:0x00D84D24
 
 Black/ScriptFind.cpp:
