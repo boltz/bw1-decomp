@@ -1,6 +1,8 @@
 #ifndef BW1_DECOMP_LH_CAMERA_PARAMS_DIALOG_INCLUDED_H
 #define BW1_DECOMP_LH_CAMERA_PARAMS_DIALOG_INCLUDED_H
 
+#include <re_common.h>
+
 #include "resource.h"
 
 #define CAMERA_SLIDER_MINIMUM        0
@@ -26,9 +28,9 @@ public:
 		IDD = IDD_CAMERA_PARAMS_DIALOG
 	};
 
-	BOOL SavePressed;
-	BOOL LoadPressed;
-	BOOL ResetPressed;
+	bool32_t SavePressed;
+	bool32_t LoadPressed;
+	bool32_t ResetPressed;
 
 protected:
 	// BW1W120 10001520

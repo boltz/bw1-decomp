@@ -1,6 +1,8 @@
 #ifndef BW1_DECOMP_LH_DIALOG_LIB_INCLUDED_H
 #define BW1_DECOMP_LH_DIALOG_LIB_INCLUDED_H
 
+#include <re_common.h>
+
 #ifdef LH_DIALOG_EXPORTS
 #ifndef __AFXWIN_H__
 #error include 'stdafx.h' before including this file for PCH
@@ -53,11 +55,11 @@ LHDIALOG_API void LHCameraParamsInit(int index, char* name, int value);
 // BW1W120 10003400 BW1M119 01130f50 (LHCombined Release)
 LHDIALOG_API int LHCameraParamsGetValue(int index);
 // BW1W120 100034e0 BW1M119 01130f10 (LHCombined Release)
-LHDIALOG_API int LHCameraParamsSavePressed();
+LHDIALOG_API bool32_t LHCameraParamsSavePressed();
 // BW1W120 100035e0 BW1M119 01130ed0 (LHCombined Release)
-LHDIALOG_API int LHCameraParamsLoadPressed();
+LHDIALOG_API bool32_t LHCameraParamsLoadPressed();
 // BW1W120 100036e0 BW1M119 01130e90 (LHCombined Release)
-LHDIALOG_API int LHCameraParamsResetPressed();
+LHDIALOG_API bool32_t LHCameraParamsResetPressed();
 // BW1W120 100037e0 BW1M119 01130e60 (LHCombined Release)
 LHDIALOG_API void LHCameraParamsStop();
 
