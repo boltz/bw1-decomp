@@ -200,26 +200,26 @@ Black/AudioAtmos.cpp:
 	.text       start:0x00428EF0 end:0x00429180
 	.rdata      start:0x008C4A00 end:0x008C4A10
 	.CRT$XCU    start:0x009C613C end:0x009C6140 align:4
-	.data       start:0x009CB048 end:0x009CB3A0
+	.data       start:0x009CB048 end:0x009CB39D
 
 Black/AudioMusicThing.cpp:
 	.text       start:0x00429180 end:0x00429C90
 	.rdata      start:0x008C4A10 end:0x008C4B10
 	.rdata$r    start:0x009A7C78 end:0x009A7CC4
 	.CRT$XCU    start:0x009C6140 end:0x009C6144 align:4
-	.data       start:0x009CB3A0 end:0x009CB3F8
+	.data       start:0x009CB3A0 end:0x009CB3F8 align:8
 
 Black/AudioSFX.cpp:
 	.text       start:0x00429C90 end:0x0042A650
 	.CRT$XCU    start:0x009C6144 end:0x009C614C align:4
-	.data       start:0x009CB3F8 end:0x009CB55C
+	.data       start:0x009CB3F8 end:0x009CB55A
 	.bss        start:0x00C56168 end:0x00C5616C
 
 Black/audiotag.cpp:
 	.text       start:0x0042A650 end:0x0042B2F0
 	.rdata      start:0x008C4B10 end:0x008C4B14
 	.CRT$XCU    start:0x009C614C end:0x009C6150 align:4
-	.data       start:0x009CB55C end:0x009CB628
+	.data       start:0x009CB55C end:0x009CB628 align:4
 	.bss        start:0x00C5616C end:0x00C58378
 
 Black/Balance.cpp:
@@ -543,14 +543,14 @@ Black/CreatureDecideAction.cpp:
 	.text       start:0x004C4350 end:0x004C4920
 	.rdata      start:0x008CF33C end:0x008CF350
 	.CRT$XCU    start:0x009C63B4 end:0x009C63C0 align:4
-	.data       start:0x009D9744 end:0x009D976C
+	.data       start:0x009D9744 end:0x009D976B
 	.bss        start:0x00C82118 end:0x00C82640
 
 Black/CreatureAnimInfo.cpp:
 	.text       start:0x004C4920 end:0x004C4C10
 	.rdata      start:0x008CF350 end:0x008CF35C
 	.CRT$XCU    start:0x009C63C0 end:0x009C63CC align:4
-	.data       start:0x009D976C end:0x009D9770
+	.data       start:0x009D976C end:0x009D9770 align:4
 	.bss        start:0x00C82640 end:0x00C82648
 
 Black/CreatureAttitudeToCreature.cpp:
@@ -622,7 +622,7 @@ Black/CreatureLeash.cpp:
 	.text       start:0x004CE2D0 end:0x004CF1A0
 	.rdata      start:0x008CF7C8 end:0x008CF7E0
 	.CRT$XCU    start:0x009C6444 end:0x009C6450 align:4
-	.data       start:0x009DD560 end:0x009DD658
+	.data       start:0x009DD560 end:0x009DD654
 	.bss        start:0x00C8291C end:0x00C82924
 
 Black/CreatureLessonChooser.cpp:
@@ -630,7 +630,7 @@ Black/CreatureLessonChooser.cpp:
 	.rdata      start:0x008CF7E0 end:0x008CF85C
 	.rdata$r    start:0x009AA1D0 end:0x009AA270
 	.CRT$XCU    start:0x009C6450 end:0x009C645C align:4
-	.data       start:0x009DD658 end:0x009DD7E8
+	.data       start:0x009DD658 end:0x009DD7E8 align:8
 	.bss        start:0x00C82924 end:0x00C82F38
 
 Black/CreatureLook.cpp:
@@ -660,14 +660,14 @@ Black/CreatureMentalAgenda.cpp:
 	.rdata      start:0x008CF940 end:0x008CF98C
 	.rdata$r    start:0x009AA400 end:0x009AA49C
 	.CRT$XCU    start:0x009C6480 end:0x009C648C align:4
-	.data       start:0x009DD8C0 end:0x009DD914
+	.data       start:0x009DD8C0 end:0x009DD911
 	.bss        start:0x00C82F68 end:0x00C82F70
 
 Black/CreatureMentalAttribute.cpp:
 	.text       start:0x004D3870 end:0x004D4220
 	.rdata      start:0x008CF98C end:0x008CF99C
 	.CRT$XCU    start:0x009C648C end:0x009C6498 align:4
-	.data       start:0x009DD914 end:0x00BDEA6D
+	.data       start:0x009DD914 end:0x00BDEA6D align:4
 	.bss        start:0x00C82F70 end:0x00C831B8
 
 Black/CreatureMentalAttributeTest.cpp:
