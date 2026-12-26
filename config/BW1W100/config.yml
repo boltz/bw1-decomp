@@ -5330,6 +5330,45 @@ add_relocations:
   - source: 0x00B5271A
     type: x86_abs32
     target: 'label63'
+  - source: 0x008061D4
+    type: x86_abs32
+    target: '?LeaveMainRoom@BWLan@@UAEXXZ'
+  - source: 0x008061E8
+    type: x86_abs32
+    target: '?InitialiseLobbyState@BWLan@@UAE_NXZ'
+  - source: 0x008061F0
+    type: x86_abs32
+    target: '?StartGame@BWLan@@UAEXXZ'
+  - source: 0x008061FC
+    type: x86_abs32
+    target: '?KickPlayerFromChannel@BWLan@@UAEXPAUMPFEPlayerDetails@@@Z'
+  - source: 0x00806200
+    type: x86_abs32
+    target: '?BanPlayerInChannel@BWLan@@UAEXPAUMPFEPlayerDetails@@@Z'
+  - source: 0x0080E7EC
+    type: x86_abs32
+    target: '?Serialise@Base@@UAEXAAVArchive@@@Z'
+  - source: 0x0080E7FC
+    type: x86_abs32
+    target: '?Get3DSoundPos@Base@@UAEHPAULHPoint@@@Z'
+  - source: 0x0080E800
+    type: x86_abs32
+    target: '?CleanUpForSerialisation@Base@@UAEXXZ'
+  - source: 0x0080E804
+    type: x86_abs32
+    target: '?Dump@Base@@UAEXXZ'
+  - source: 0x0080E80C
+    type: x86_abs32
+    target: '?Serialise@Base@@UAEXAAVArchive@@@Z'
+  - source: 0x0080E81C
+    type: x86_abs32
+    target: '?Get3DSoundPos@Base@@UAEHPAULHPoint@@@Z'
+  - source: 0x0080E820
+    type: x86_abs32
+    target: '?CleanUpForSerialisation@Base@@UAEXXZ'
+  - source: 0x0080E824
+    type: x86_abs32
+    target: '?Dump@Base@@UAEXXZ'
 
 
 dead_strip: true
