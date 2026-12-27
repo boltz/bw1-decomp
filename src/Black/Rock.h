@@ -9,6 +9,11 @@
 
 #include "MobileStatic.h" /* For struct MobileStatic */
 
+#define ROCK_IMPACT_DAMAGE_THRESHOLD   4.0f
+#define ROCK_IMPACT_LIFE_LOSS_PER_UNIT 0.005f
+#define ROCK_SPLIT_LIFE_THRESHOLD      0.01f
+#define ROCK_MIN_IMPACT_HEIGHT         0.7f
+
 // Forward Declares
 
 class Base;
@@ -54,7 +59,7 @@ public:
 	// BW1W120 006e77b0 BW1M119 011454f0
 	virtual bool32_t Save(GameOSFile& file);
 	// BW1W120 006e79f0 BW1M119 01145160
-	virtual void PhysicsEditorCreate(int type);
+	virtual void PhysicsEditorCreate(bool32_t keep_altitude);
 	// BW1W120 006e7a60 BW1M119 01145120
 	virtual uint32_t GetOverwriteTapToolTip();
 	// BW1W120 006e7a70 BW1M119 011450c0

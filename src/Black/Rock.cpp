@@ -239,17 +239,14 @@ bool32_t Rock::Load(GameOSFile& file)
 
 void Rock::ReactToPhysicsImpact(PhysicsObject* physics_object, bool transferred_damage)
 {
-	const float damageThreshold = 4.0f;
-	const float lifeLossPerUnit = 0.005f;
-	const float splitLifeThreshold = 0.01f;
-	const float minImpactHeight = 0.7f;
-	float       damage = physics_object->ImpactDamage / (physics_object->Physics.Mass * OBJECT_GRAVITY);
-	Object*     hitter = physics_object->GetGameObjectWhoHitMe();
-	if (damage > damageThreshold && GetHeight() > minImpactHeight && (hitter == NULL || !hitter->IsRock()))
+	float   damage = physics_object->ImpactDamage / (physics_object->Physics.Mass * OBJECT_GRAVITY);
+	Object* hitter = physics_object->GetGameObjectWhoHitMe();
+	if (damage > ROCK_IMPACT_DAMAGE_THRESHOLD && GetHeight() > ROCK_MIN_IMPACT_HEIGHT &&
+	    (hitter == NULL || !hitter->IsRock()))
 	{
-		float reduction = (damage - damageThreshold) * lifeLossPerUnit;
+		float reduction = (damage - ROCK_IMPACT_DAMAGE_THRESHOLD) * ROCK_IMPACT_LIFE_LOSS_PER_UNIT;
 		SetLife(GetLife() - reduction);
-		if (GetLife() < splitLifeThreshold)
+		if (GetLife() < ROCK_SPLIT_LIFE_THRESHOLD)
 		{
 			SplitInTwo();
 		}
@@ -261,7 +258,7 @@ SCRIPT_OBJECT_TYPE Rock::GetScriptObjectType()
 	return SCRIPT_OBJECT_TYPE_ROCK;
 }
 
-void Rock::PhysicsEditorCreate(int keep_altitude)
+void Rock::PhysicsEditorCreate(bool32_t keep_altitude)
 {
 	LHPoint        zero(0.0f, 0.0f, 0.0f);
 	PhysicsObject* physicsObject = InitialisePhysics(zero, zero, NULL, true, NULL).Physics;
