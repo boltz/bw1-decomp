@@ -198,13 +198,13 @@ Black/AudioAnalyse.cpp:
 Black/AudioAtmos.cpp:
 	.text       start:0x004288E0 end:0x00428B40
 	.rdata      start:0x008B4A00 end:0x008B4A10
-	.data       start:0x009BA7C8 end:0x009BAB20
+	.data       start:0x009BA7C8 end:0x009BAB1D
 
 Black/AudioMusicThing.cpp:
 	.text       start:0x00428B40 end:0x00429620
 	.rdata      start:0x008B4A10 end:0x008B4B10
 	.rdata$r    start:0x00997B78 end:0x00997BC4
-	.data       start:0x009BAB20 end:0x009BAB78
+	.data       start:0x009BAB20 end:0x009BAB78 align:8
 
 Black/AudioSFX.cpp:
 	.text       start:0x00429620 end:0x00429FB0
@@ -524,14 +524,14 @@ Black/CreatureDecideAction.cpp:
 	.text       start:0x004C32F0 end:0x004C3890
 	.rdata      start:0x008BF32C end:0x008BF340
 	.CRT$XCU    start:0x009B62A0 end:0x009B62A8 align:4
-	.data       start:0x009C8D44 end:0x009C8D6C
+	.data       start:0x009C8D44 end:0x009C8D6B
 	.bss        start:0x00C70F50 end:0x00C71478
 
 Black/CreatureAnimInfo.cpp:
 	.text       start:0x004C3890 end:0x004C3B50
 	.rdata      start:0x008BF340 end:0x008BF34C
 	.CRT$XCU    start:0x009B62A8 end:0x009B62B0 align:4
-	.data       start:0x009C8D6C end:0x009C8D70
+	.data       start:0x009C8D6C end:0x009C8D70 align:4
 	.bss        start:0x00C71478 end:0x00C71480
 
 Black/CreatureAttitudeToCreature.cpp:
@@ -1240,7 +1240,7 @@ Black/GameArea.cpp:
 	.rdata      start:0x008CF87C end:0x008CF89C
 	.rdata$r    start:0x0099D230 end:0x0099D27C
 	.CRT$XCU    start:0x009B6670 end:0x009B6674 align:4
-	.data       start:0x00BDBDF0 end:0x00BDBE08
+	.data       start:0x00BDBDF0 end:0x00BDBE07
 	.bss        start:0x00CF0818 end:0x00CF0828
 
 Black/GameInfo.cpp:
@@ -1248,7 +1248,7 @@ Black/GameInfo.cpp:
 	.rdata      start:0x008CF89C end:0x008CF910
 	.rdata$r    start:0x0099D280 end:0x0099D2CC
 	.CRT$XCU    start:0x009B6674 end:0x009B667C align:4
-	.data       start:0x00BDBE08 end:0x00BDBE40
+	.data       start:0x00BDBE08 end:0x00BDBE40 align:4
 	.bss        start:0x00CF0828 end:0x00CF0888
 
 Black/GameOSFile.cpp:
