@@ -208,13 +208,13 @@ Black/AudioMusicThing.cpp:
 Black/AudioSFX.cpp:
 	.text       start:0x00423C10 end:0x00424500
 	.CRT$XCU    start:0x008F60AC end:0x008F60B0 align:4
-	.data       start:0x008FA148 end:0x008FA2AC
+	.data       start:0x008FA148 end:0x008FA2AA
 	.bss        start:0x00B77A28 end:0x00B77A2C
 
 Black/audiotag.cpp:
 	.text       start:0x00424500 end:0x004250F0
 	.rdata      start:0x00803C90 end:0x00803C94
-	.data       start:0x008FA2AC end:0x008FA370
+	.data       start:0x008FA2AC end:0x008FA370 align:4
 	.bss        start:0x00B77A2C end:0x00B79C38
 
 Black/Balance.cpp:
