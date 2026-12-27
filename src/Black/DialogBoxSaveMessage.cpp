@@ -23,10 +23,10 @@ DialogBoxSaveMessage::DialogBoxSaveMessage()
 
 DialogBoxSaveMessage::~DialogBoxSaveMessage() {}
 
-void DialogBoxSaveMessage::Init(uint32_t background_style, uint32_t tall_background,
+void DialogBoxSaveMessage::Init(uint32_t width, uint32_t height,
                                 void(__stdcall* callback)(int, SetupBox*, SetupControl*, int, int))
 {
-	DialogBoxBase::Init(background_style, tall_background, callback);
+	DialogBoxBase::Init(width, height, callback);
 	Message = NEW(33) SetupStaticText(
 		DIALOG_BOX_SAVE_MESSAGE_CONTROL_ID_MESSAGE, 175, 200, 450, 50,
 		HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_ROOM_CITADEL_SAVEGAME_ROOM_SAVEMESSAGE),
@@ -35,7 +35,7 @@ void DialogBoxSaveMessage::Init(uint32_t background_style, uint32_t tall_backgro
 	                               HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_REQUESTER_BOXES_04), 0);
 	CancelButton = NEW(35) SetupButton(DIALOG_BOX_SAVE_MESSAGE_CONTROL_ID_CANCEL, 450, 350, 100, 50,
 	                                   HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_REQUESTER_BOXES_03), 0);
-	NameEdit = NEW(39) SetupEdit(DIALOG_BOX_SAVE_MESSAGE_CONTROL_ID_NAME, 175, 275, 450, 50, L" ", 1);
+	NameEdit = NEW(39) SetupEdit(DIALOG_BOX_SAVE_MESSAGE_CONTROL_ID_NAME, 175, 275, 450, 50, L" ", true);
 	NameEdit->MaxLength = DIALOG_BOX_SAVE_MESSAGE_MAX_NAME_LENGTH;
 }
 
@@ -70,7 +70,8 @@ void DialogBoxSaveMessage::InitControls()
 	setup_box->SetFocusControl(NameEdit);
 }
 
-void __stdcall DialogBoxSaveMessage::ControlCallback(int event, SetupBox* box, SetupControl* control, int x, int y)
+void __stdcall DialogBoxSaveMessage::ControlCallback(int event, SetupBox* box, SetupControl* control, int character,
+                                                     int y)
 {
 	switch (event)
 	{
@@ -85,7 +86,7 @@ void __stdcall DialogBoxSaveMessage::ControlCallback(int event, SetupBox* box, S
 		GGame::g_game->dialog_box_save_message->EnteringMapTitle = false;
 		return;
 	case SETUP_MESSAGE_CHAR:
-		if (x == VK_RETURN)
+		if (character == VK_RETURN)
 		{
 			if (y != 0)
 				return;
@@ -97,7 +98,7 @@ void __stdcall DialogBoxSaveMessage::ControlCallback(int event, SetupBox* box, S
 			}
 			control = saveMessage->OKButton;
 		}
-		else if (x == VK_ESCAPE)
+		else if (character == VK_ESCAPE)
 		{
 			if (y != 0)
 				return;
@@ -116,17 +117,17 @@ void __stdcall DialogBoxSaveMessage::ControlCallback(int event, SetupBox* box, S
 	switch (control->id)
 	{
 	case DIALOG_BOX_SAVE_MESSAGE_CONTROL_ID_OK: {
-		SetupControl* name = box->FindControl(DIALOG_BOX_SAVE_MESSAGE_CONTROL_ID_NAME);
+		SetupControl* nameControl = box->FindControl(DIALOG_BOX_SAVE_MESSAGE_CONTROL_ID_NAME);
 		if (GGame::g_game->dialog_box_save_message->EnteringMapTitle)
 		{
 			DialogBoxBase::Hide();
-			ServerLandscapeMap::SaveServerThumbnail(WCHAR2CHAR(name->label));
+			ServerLandscapeMap::SaveServerThumbnail(WCHAR2CHAR(nameControl->label));
 		}
 		else
 		{
 			DialogBoxBase::Hide();
 			wchar_t saveName[0x40];
-			wcsncpy(saveName, name->label, ARRAY_SIZE(saveName));
+			wcsncpy(saveName, nameControl->label, ARRAY_SIZE(saveName));
 			wcscpy(SaveGameRoom::SaveGameName, saveName);
 			SaveGameRoom::SaveGame();
 		}
