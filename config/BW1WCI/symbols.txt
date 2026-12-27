@@ -9682,6 +9682,7 @@ _$E_0056BF70 = .text:0x0056BF70; // type:function size:0x20 scope:local
 ?InteractsWithPhysicsObjects@Rock@@UAE_NXZ = .text:0x00575AE0; // type:function size:0x10 scope:global comdat
 ?GetSaveType@Rock@@UAEIXZ = .text:0x00575AF0; // type:function size:0x10 scope:global comdat
 ?GetDebugText@Rock@@UAEPADXZ = .text:0x00575B00; // type:function size:0x10 scope:global comdat
+??_ERock@@UAEPAXI@Z = .text:0x00575B10; // type:label scope:global alias
 ??_GRock@@UAEPAXI@Z = .text:0x00575B10; // type:function size:0x30 scope:global comdat
 ?GetPlayer@GStreetLight@@UAEPAVGPlayer@@XZ = .text:0x00575B40; // type:function size:0x10 scope:global comdat
 ?GetText@GStreetLight@@UAEPBDXZ = .text:0x00575B50; // type:function size:0x10 scope:global comdat

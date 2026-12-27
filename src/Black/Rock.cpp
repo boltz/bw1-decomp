@@ -88,15 +88,15 @@ RESOURCE_TYPE Rock::GetResourceType()
 
 uint32_t Rock::RemoveResource(RESOURCE_TYPE type, uint32_t amount, GInterfaceStatus* status, bool* poisoned)
 {
-	uint32_t held = GetResource(type);
-	if (held <= amount)
+	uint32_t availableWood = GetResource(type);
+	if (availableWood <= amount)
 	{
 		ToBeDeleted(false);
-		return held;
+		return availableWood;
 	}
-	float scale = ((float)(held - amount)) / GetInfo()->WoodValue;
-	Pos.SetAltitude(Pos.Altitude() * scale / GetScale());
-	SetScale(scale);
+	float remainingScale = ((float)(availableWood - amount)) / GetInfo()->WoodValue;
+	Pos.SetAltitude(Pos.Altitude() * remainingScale / GetScale());
+	SetScale(remainingScale);
 	return amount;
 }
 
@@ -107,12 +107,12 @@ uint32_t Rock::AddResource(RESOURCE_TYPE type, uint32_t amount, GInterfaceStatus
 	{
 		return 0;
 	}
-	int                      before = GetDefaultResource();
+	int                      woodBefore = GetDefaultResource();
 	const GMobileStaticInfo* rockInfo = (const GMobileStaticInfo*)info;
-	float                    scale = (float)(before + amount) / rockInfo->WoodValue;
-	scale = min(scale, rockInfo->MaxScale);
-	SetScale(scale);
-	return GetDefaultResource() - before;
+	float                    newScale = (float)(woodBefore + amount) / rockInfo->WoodValue;
+	newScale = min(newScale, rockInfo->MaxScale);
+	SetScale(newScale);
+	return GetDefaultResource() - woodBefore;
 }
 
 void Rock::ActualMoveMapObject(const MapCoords& coords)
@@ -145,7 +145,7 @@ uint32_t Rock::InterfaceTap(GInterfaceStatus* status)
 	options.Bank = GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME];
 	static unsigned long rockTap = 0;
 	options.SampleNumber = LH_SAMPLE_G_ROCKTAP_01 + rockTap;
-	if (++rockTap == 4)
+	if (++rockTap == LH_SAMPLE_G_ROCKTAP_04 - LH_SAMPLE_G_ROCKTAP_01 + 1)
 	{
 		rockTap = 0;
 	}
@@ -160,7 +160,7 @@ uint32_t Rock::InterfaceTap(GInterfaceStatus* status)
 	{
 		status->GetPlayer()->MakeCreatureEmpathiseWithPlayer(CREATURE_DESIRE_TO_PLAY, 0.5f, Pos);
 	}
-	return 1;
+	return true;
 }
 
 void Rock::SplitInTwo()
@@ -239,13 +239,17 @@ bool32_t Rock::Load(GameOSFile& file)
 
 void Rock::ReactToPhysicsImpact(PhysicsObject* physics_object, bool transferred_damage)
 {
-	float   damage = physics_object->ImpactDamage / (physics_object->Physics.Mass * 9.81f);
-	Object* hitter = physics_object->GetGameObjectWhoHitMe();
-	if (damage > 4.0f && GetHeight() > 0.7f && (hitter == NULL || !hitter->IsRock()))
+	const float damageThreshold = 4.0f;
+	const float lifeLossPerUnit = 0.005f;
+	const float splitLifeThreshold = 0.01f;
+	const float minImpactHeight = 0.7f;
+	float       damage = physics_object->ImpactDamage / (physics_object->Physics.Mass * OBJECT_GRAVITY);
+	Object*     hitter = physics_object->GetGameObjectWhoHitMe();
+	if (damage > damageThreshold && GetHeight() > minImpactHeight && (hitter == NULL || !hitter->IsRock()))
 	{
-		float reduction = (damage - 4.0f) * 0.005f;
+		float reduction = (damage - damageThreshold) * lifeLossPerUnit;
 		SetLife(GetLife() - reduction);
-		if (GetLife() < 0.01f)
+		if (GetLife() < splitLifeThreshold)
 		{
 			SplitInTwo();
 		}
@@ -257,13 +261,13 @@ SCRIPT_OBJECT_TYPE Rock::GetScriptObjectType()
 	return SCRIPT_OBJECT_TYPE_ROCK;
 }
 
-void Rock::PhysicsEditorCreate(int type)
+void Rock::PhysicsEditorCreate(int keep_altitude)
 {
 	LHPoint        zero(0.0f, 0.0f, 0.0f);
 	PhysicsObject* physicsObject = InitialisePhysics(zero, zero, NULL, true, NULL).Physics;
 	if (physicsObject != NULL)
 	{
-		if (!type)
+		if (!keep_altitude)
 		{
 			physicsObject->Physics.AdjustToGroundLevel(false, true);
 		}
