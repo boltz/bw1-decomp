@@ -373,8 +373,7 @@ LH_SampleInfo* GAudio::SamplePlayAnimEffect(void* object, float distance, long* 
                                             int animation_action, LH_AudioBank* bank, bool32_t follow,
                                             float min_distance, float max_distance)
 {
-	const int playAction = 0;
-	if (animation_action != playAction)
+	if (animation_action)
 	{
 		return AudioSystem->LHSamplePlayAnimEffect(object, distance, animation_attributes, animation_action, follow,
 		                                           bank, 0.0f, 0.0f);
@@ -383,13 +382,12 @@ LH_SampleInfo* GAudio::SamplePlayAnimEffect(void* object, float distance, long* 
 	INTERFACE_ACTION_STATE state = GGame::g_game->MyInterface()->ActionState;
 	if (sample)
 	{
-		uint16_t play_condition = (uint16_t)AudioSystem->LHSampleGetUserParam(bank, sample);
-		if (GGame::g_game->help_system->IsInScriptWideScreen() &&
-		    play_condition == SFX_PLAY_CONDITION_NOT_IN_WIDESCREEN)
+		uint16_t playCondition = (uint16_t)AudioSystem->LHSampleGetUserParam(bank, sample);
+		if (GGame::g_game->help_system->IsInScriptWideScreen() && playCondition == SFX_PLAY_CONDITION_NOT_IN_WIDESCREEN)
 		{
 			return NULL;
 		}
-		if (IsInsideCitadel() && play_condition != SFX_PLAY_CONDITION_IN_CITADEL)
+		if (IsInsideCitadel() && playCondition != SFX_PLAY_CONDITION_IN_CITADEL)
 		{
 			return NULL;
 		}
@@ -400,7 +398,7 @@ LH_SampleInfo* GAudio::SamplePlayAnimEffect(void* object, float distance, long* 
 		}
 		if ((state == INTERFACE_ACTION_STATE_FIGHTING || state == INTERFACE_ACTION_STATE_FIGHT_APPLY ||
 		     state == INTERFACE_ACTION_STATE_FIGHT_SELECT) &&
-		    play_condition == SFX_PLAY_CONDITION_NOT_IN_FIGHT)
+		    playCondition == SFX_PLAY_CONDITION_NOT_IN_FIGHT)
 		{
 			return NULL;
 		}
