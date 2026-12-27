@@ -2803,7 +2803,7 @@ Black/ScriptCreateOrCall.cpp:
 	.text       start:0x006F0D10 end:0x006F3680
 	.rdata      start:0x009421A0 end:0x009421B8
 	.CRT$XCU    start:0x009C7614 end:0x009C7620 align:4
-	.data       start:0x00C0C728 end:0x00C0CDE0
+	.data       start:0x00C0C728 end:0x00C0CDDF
 	.bss        start:0x00D95E3C end:0x00D95E48
 
 Black/ScriptCreature.cpp:
@@ -2811,7 +2811,7 @@ Black/ScriptCreature.cpp:
 	.rdata      start:0x009421B8 end:0x009421F4
 	.rdata$r    start:0x009B8E58 end:0x009B8EA8
 	.CRT$XCU    start:0x009C7620 end:0x009C7630 align:4
-	.data       start:0x00C0CDE0 end:0x00C0D108
+	.data       start:0x00C0CDE0 end:0x00C0D108 align:8
 	.bss        start:0x00D95E48 end:0x00D96034
 
 Black/ScriptCreatureCurse.cpp:
@@ -3450,12 +3450,12 @@ Black/VortexSave.cpp:
 	.rdata      start:0x0099B3A8 end:0x0099B4A8
 	.rdata$r    start:0x009B9F30 end:0x009B9F7C
 	.CRT$XCU    start:0x009C7A70 end:0x009C7A74 align:4
-	.data       start:0x00C246C4 end:0x00C246EC
+	.data       start:0x00C246C4 end:0x00C246EA
 
 Black/Wallhug.cpp:
 	.text       start:0x007700B0 end:0x00770AA0
 	.CRT$XCU    start:0x009C7A74 end:0x009C7A78 align:4
-	.data       start:0x00C246EC end:0x00C24708
+	.data       start:0x00C246EC end:0x00C24708 align:4
 
 Black/Waterfall.cpp:
 	.text       start:0x00770AA0 end:0x00770AD0
