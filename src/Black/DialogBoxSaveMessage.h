@@ -27,7 +27,7 @@ public:
 	bool             EnteringMapTitle;
 
 	// BW1W120 005159d0 BW1M119 012b9670
-	virtual void Init(uint32_t background_style, uint32_t tall_background,
+	virtual void Init(uint32_t width, uint32_t height,
 	                  void(__stdcall* callback)(int, SetupBox*, SetupControl*, int, int));
 	// BW1W120 00515b80 BW1M119 012b9610
 	virtual void Destroy();

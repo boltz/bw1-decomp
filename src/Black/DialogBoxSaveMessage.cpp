@@ -23,10 +23,10 @@ DialogBoxSaveMessage::DialogBoxSaveMessage()
 
 DialogBoxSaveMessage::~DialogBoxSaveMessage() {}
 
-void DialogBoxSaveMessage::Init(uint32_t background_style, uint32_t tall_background,
+void DialogBoxSaveMessage::Init(uint32_t width, uint32_t height,
                                 void(__stdcall* callback)(int, SetupBox*, SetupControl*, int, int))
 {
-	DialogBoxBase::Init(background_style, tall_background, callback);
+	DialogBoxBase::Init(width, height, callback);
 	Message = NEW(33) SetupStaticText(
 		DIALOG_BOX_SAVE_MESSAGE_CONTROL_ID_MESSAGE, 175, 200, 450, 50,
 		HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_ROOM_CITADEL_SAVEGAME_ROOM_SAVEMESSAGE),
@@ -35,7 +35,7 @@ void DialogBoxSaveMessage::Init(uint32_t background_style, uint32_t tall_backgro
 	                               HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_REQUESTER_BOXES_04), 0);
 	CancelButton = NEW(35) SetupButton(DIALOG_BOX_SAVE_MESSAGE_CONTROL_ID_CANCEL, 450, 350, 100, 50,
 	                                   HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_REQUESTER_BOXES_03), 0);
-	NameEdit = NEW(39) SetupEdit(DIALOG_BOX_SAVE_MESSAGE_CONTROL_ID_NAME, 175, 275, 450, 50, L" ", 1);
+	NameEdit = NEW(39) SetupEdit(DIALOG_BOX_SAVE_MESSAGE_CONTROL_ID_NAME, 175, 275, 450, 50, L" ", true);
 	NameEdit->MaxLength = DIALOG_BOX_SAVE_MESSAGE_MAX_NAME_LENGTH;
 }
 
