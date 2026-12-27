@@ -15,29 +15,45 @@
 #include "Script.h"
 #include "SoundTag.h"
 
+#define GAME_BANK_DIR                   "audio/sfx/game/"
+#define DIALOGUE_BANK_DIR               "audio/dialogue/"
+#define SFX_IN_GAME_BANK_PATH           GAME_BANK_DIR "ingame.sad"
+#define SFX_EDITOR_BANK_PATH            GAME_BANK_DIR "editor.sad"
+#define SFX_SPELLS_BANK_PATH            GAME_BANK_DIR "spells.sad"
+#define SFX_CREATURE_BANK_PATH          "audio/sfx/creature/creature.sad"
+#define SFX_SCRIPT_BANK_PATH            "audio/sfx/script/scriptsfx.sad"
+#define SFX_HELP_SPRITES_BANK_PATH      DIALOGUE_BANK_DIR "HelpSprites.sad"
+#define SFX_VILLAGERS_BANK_PATH         DIALOGUE_BANK_DIR "Villagers.sad"
+#define SFX_VILLAGERS_BANTER_BANK_PATH  DIALOGUE_BANK_DIR "VillagersBanter.sad"
+#define SFX_SPELL_DIALOGUE_BANK_PATH    DIALOGUE_BANK_DIR "SpellDialogue.sad"
+#define SFX_GUIDANCE_BANK_PATH          DIALOGUE_BANK_DIR "Guidance.sad"
+#define SFX_GLOVE_DIALOGUE_BANK_PATH    DIALOGUE_BANK_DIR "GloveDialogue.sad"
+#define SFX_CI_VILLAGERS_BANK_PATH      DIALOGUE_BANK_DIR "CI_Villagers.sad"
+#define SFX_CI_HELP_SPRITES_BANK_PATH   DIALOGUE_BANK_DIR "CI_HelpSprites.sad"
+#define SFX_CI_SPELL_DIALOGUE_BANK_PATH DIALOGUE_BANK_DIR "CI_SpellDialogue.sad"
+
 #define FIRST_THUNDER_SAMPLE 2
 #define NUM_THUNDER_SAMPLES  11
-#define THUNDER_DELAY        1
 
 static char* SFXBankFileNames[AUDIO_SFX_BANK_TYPE_LAST] = {
-	NULL,                                 //
-	"audio/sfx/game/ingame.sad",          //
-	"audio/sfx/game/editor.sad",          //
-	"audio/sfx/game/spells.sad",          //
-	"audio/sfx/creature/creature.sad",    //
-	"audio/sfx/script/scriptsfx.sad",     //
-	"audio/dialogue/HelpSprites.sad",     //
-	"audio/dialogue/Villagers.sad",       //
-	"audio/dialogue/VillagersBanter.sad", //
-	"audio/dialogue/SpellDialogue.sad",   //
-	"audio/dialogue/Guidance.sad",        //
+	NULL,                           //
+	SFX_IN_GAME_BANK_PATH,          //
+	SFX_EDITOR_BANK_PATH,           //
+	SFX_SPELLS_BANK_PATH,           //
+	SFX_CREATURE_BANK_PATH,         //
+	SFX_SCRIPT_BANK_PATH,           //
+	SFX_HELP_SPRITES_BANK_PATH,     //
+	SFX_VILLAGERS_BANK_PATH,        //
+	SFX_VILLAGERS_BANTER_BANK_PATH, //
+	SFX_SPELL_DIALOGUE_BANK_PATH,   //
+	SFX_GUIDANCE_BANK_PATH,         //
 #ifdef VERSION_BW1W130
-	"audio/dialogue/GloveDialogue.sad", //
+	SFX_GLOVE_DIALOGUE_BANK_PATH, //
 #endif
 #ifdef VERSION_BW1WCI
-	"audio/dialogue/CI_Villagers.sad",     //
-	"audio/dialogue/CI_HelpSprites.sad",   //
-	"audio/dialogue/CI_SpellDialogue.sad", //
+	SFX_CI_VILLAGERS_BANK_PATH,      //
+	SFX_CI_HELP_SPRITES_BANK_PATH,   //
+	SFX_CI_SPELL_DIALOGUE_BANK_PATH, //
 #endif
 };
 
@@ -51,7 +67,7 @@ void GAudio::InitSFX()
 void __stdcall GAudio::SheetLightningCallback(LH3DStorm* storm, LHPoint& pos, float radius)
 {
 	unsigned long sample = GetTickCount() % NUM_THUNDER_SAMPLES + FIRST_THUNDER_SAMPLE;
-	SoundTag::Create(pos, sample, false, LH_SAMPLE_PLAY_TYPE_ONCE, 0, false, true, ATMOS_TYPE_RAIN, THUNDER_DELAY);
+	SoundTag::Create(pos, sample, false, LH_SAMPLE_PLAY_TYPE_ONCE, 0, false, true, ATMOS_TYPE_RAIN, true);
 }
 
 // BW1W120 00429d20 BW1M119 inlined
@@ -238,9 +254,9 @@ LH_SampleInfo* GAudio::GetSoundEffectInfo(Base* object, unsigned long sample, AU
 }
 #endif
 
-void GAudio::StopPlayingSoundEffect(uint32_t sample, uint32_t object, AUDIO_SFX_BANK_TYPE type) const
+void GAudio::StopPlayingSoundEffect(uint32_t sample, uint32_t object_id, AUDIO_SFX_BANK_TYPE type) const
 {
-	AudioSystem->LHSampleStop(AudioBanks[type], object, sample);
+	AudioSystem->LHSampleStop(AudioBanks[type], object_id, sample);
 }
 
 void GAudio::StopPlayingSoundEffect(Base* object, unsigned long sample, AUDIO_SFX_BANK_TYPE type) const
@@ -255,9 +271,9 @@ void GAudio::StopPlayingSoundEffect(LH_SampleInfo* info) const
 }
 #endif
 
-bool32_t GAudio::IsSamplePlaying(unsigned long object, unsigned long sample, AUDIO_SFX_BANK_TYPE type) const
+bool32_t GAudio::IsSamplePlaying(unsigned long object_id, unsigned long sample, AUDIO_SFX_BANK_TYPE type) const
 {
-	return AudioSystem->LHSampleIsPlaying(GetBank(type), object, sample);
+	return AudioSystem->LHSampleIsPlaying(GetBank(type), object_id, sample);
 }
 
 bool32_t GAudio::IsSamplePlaying(Base* object, AUDIO_SFX_BANK_TYPE type) const
@@ -353,23 +369,27 @@ bool32_t GAudio::IsSampleLooped(Base* object, unsigned long sample, AUDIO_SFX_BA
 }
 #endif
 
-LH_SampleInfo* GAudio::SamplePlayAnimEffect(void* object, float distance, long* sound, int action, LH_AudioBank* bank,
-                                            bool32_t follow, float min_distance, float max_distance)
+LH_SampleInfo* GAudio::SamplePlayAnimEffect(void* object, float distance, long* animation_attributes,
+                                            int animation_action, LH_AudioBank* bank, bool32_t follow,
+                                            float min_distance, float max_distance)
 {
-	if (action)
+	const int playAction = 0;
+	if (animation_action != playAction)
 	{
-		return AudioSystem->LHSamplePlayAnimEffect(object, distance, sound, action, follow, bank, 0.0f, 0.0f);
+		return AudioSystem->LHSamplePlayAnimEffect(object, distance, animation_attributes, animation_action, follow,
+		                                           bank, 0.0f, 0.0f);
 	}
-	unsigned long          sample = AudioSystem->LHSampleGetAnimEffectNumber(sound, bank);
+	unsigned long          sample = AudioSystem->LHSampleGetAnimEffectNumber(animation_attributes, bank);
 	INTERFACE_ACTION_STATE state = GGame::g_game->MyInterface()->ActionState;
 	if (sample)
 	{
-		uint16_t condition = (uint16_t)AudioSystem->LHSampleGetUserParam(bank, sample);
-		if (GGame::g_game->help_system->IsInScriptWideScreen() && condition == SFX_PLAY_CONDITION_NOT_IN_WIDESCREEN)
+		uint16_t play_condition = (uint16_t)AudioSystem->LHSampleGetUserParam(bank, sample);
+		if (GGame::g_game->help_system->IsInScriptWideScreen() &&
+		    play_condition == SFX_PLAY_CONDITION_NOT_IN_WIDESCREEN)
 		{
 			return NULL;
 		}
-		if (IsInsideCitadel() && condition != SFX_PLAY_CONDITION_IN_CITADEL)
+		if (IsInsideCitadel() && play_condition != SFX_PLAY_CONDITION_IN_CITADEL)
 		{
 			return NULL;
 		}
@@ -380,7 +400,7 @@ LH_SampleInfo* GAudio::SamplePlayAnimEffect(void* object, float distance, long* 
 		}
 		if ((state == INTERFACE_ACTION_STATE_FIGHTING || state == INTERFACE_ACTION_STATE_FIGHT_APPLY ||
 		     state == INTERFACE_ACTION_STATE_FIGHT_SELECT) &&
-		    condition == SFX_PLAY_CONDITION_NOT_IN_FIGHT)
+		    play_condition == SFX_PLAY_CONDITION_NOT_IN_FIGHT)
 		{
 			return NULL;
 		}
