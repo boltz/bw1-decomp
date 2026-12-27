@@ -14,9 +14,6 @@
 #include "SingleMapFixedInfo.h"
 #include "WorshipSiteInfo.h"
 
-#ifndef VERSION_BW1W100
-#endif // VERSION_BW1W100
-
 GWorshipSiteUpgradeInfo GWorshipSiteUpgradeInfo::Infos[WORSHIP_SITE_UPGRADE_INFO_LAST];
 
 #ifndef VERSION_BW1W100
@@ -31,7 +28,7 @@ WorshipSiteUpgrade::WorshipSiteUpgrade(const MapCoords& coords, const GWorshipSi
 	}
 }
 
-void WorshipSiteUpgrade::ToBeDeleted(int delete_now)
+void WorshipSiteUpgrade::ToBeDeleted(bool32_t delete_now)
 {
 	if (GetWorshipSite() != NULL)
 	{
@@ -105,7 +102,7 @@ uint32_t WorshipSiteUpgrade::SaveObject(LHOSFile& file, const MapCoords* coords)
 {
 	char text[200];
 
-	uint32_t saved = CheckAndSetSaved();
+	bool32_t saved = CheckAndSetSaved();
 	if (saved)
 	{
 		MapCoords relative = (coords != NULL) ? (Pos - *coords) : Pos;
