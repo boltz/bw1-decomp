@@ -1885,7 +1885,7 @@ Black/Lobbybox.cpp:
 	.text       start:0x0060D470 end:0x00610A30
 	.rdata      start:0x00982D24 end:0x00982D50
 	.CRT$XCU    start:0x00A36A58 end:0x00A36A60 align:4
-	.data       start:0x00C64994 end:0x00C64A20
+	.data       start:0x00C64994 end:0x00C64A1E
 	.bss        start:0x00DB012C end:0x00DB0138
 
 Black/LocalBase.cpp:
@@ -1895,7 +1895,7 @@ Black/logo.cpp:
 	.text       start:0x00610B30 end:0x00612980
 	.rdata      start:0x00982D50 end:0x00982DD8
 	.CRT$XCU    start:0x00A36A60 end:0x00A36A74 align:4
-	.data       start:0x00C64A20 end:0x00C64B0C
+	.data       start:0x00C64A20 end:0x00C64B0C align:8
 	.bss        start:0x00DB0138 end:0x00DB6318
 
 Black/MagicCreatureSpellInfo.cpp:

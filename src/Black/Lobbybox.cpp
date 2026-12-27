@@ -36,6 +36,8 @@
 #include "FrontEnd.h"              /* For WCHAR2CHAR */
 #include "alexmfc.h"
 
+#define LOBBY_THUMBNAIL_PATH ".\\Online Maps\\Thumbs\\%s.thm"
+
 // BW1W120 00d31af4 BW1M119 01bb2e24
 LobbyBox* LobbyBox::Instance = NULL;
 
@@ -348,7 +350,7 @@ void __stdcall LobbyBox::ControlCallback(int message, SetupBox* box, SetupContro
 			if (setupgamedata::Current.UseCustomMap)
 			{
 				ServerLandscapeMap map(NULL);
-				sprintf(path, ".\\Online Maps\\Thumbs\\%s.thm", setupgamedata::Current.CustomMap.FileName);
+				sprintf(path, LOBBY_THUMBNAIL_PATH, setupgamedata::Current.CustomMap.FileName);
 				if (!map.LoadThumbnail(path))
 				{
 					box->MessageBoxA(HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ADDITION_42),
@@ -621,9 +623,9 @@ void LobbyBox::ProcessNetEvents(int internet, int keep_connection, SetupBox* box
 	char*           channelName;
 	char*           mserveName;
 	char*           checksumText;
-	bool32_t        mgj;
+	bool32_t        isMgjConnection;
 	unsigned long   gameDataLength;
-	void*           data;
+	void*           eventPayload;
 	LHPlayer*       player;
 	bool32_t        isPrivate;
 
@@ -743,12 +745,12 @@ void LobbyBox::ProcessNetEvents(int internet, int keep_connection, SetupBox* box
 		}
 		break;
 	case LH_NETEVENT_TYPE_LOBBY_CHAT_ON_CHANNEL: {
-		connection->GetChatOnChannelInfo(event, &channel, &player, &data, &isPrivate);
+		connection->GetChatOnChannelInfo(event, &channel, &player, &eventPayload, &isPrivate);
 		LHPlayer* me = channel->GetPlayer(connection->GetNetUser()->GetID());
 		LHPlayer* host = channel->GetPlayerList()->GetLast();
-		if (wcslen((wchar_t*)data) != 0)
+		if (wcslen((wchar_t*)eventPayload) != 0)
 		{
-			TextConversion conversion((char*)data);
+			TextConversion conversion((char*)eventPayload);
 			char           text[0x400];
 			strcpy(text, conversion.Narrow);
 			char* landscape = SkipTag(text, LandscapeLoadedTag);
@@ -798,7 +800,7 @@ void LobbyBox::ProcessNetEvents(int internet, int keep_connection, SetupBox* box
 			}
 			else
 			{
-				ChatList->AddString(LHSPrintfW(L"%s: %s", player->GetName(), data), isPrivate ? 0x80 : 0,
+				ChatList->AddString(LHSPrintfW(L"%s: %s", player->GetName(), eventPayload), isPrivate ? 0x80 : 0,
 				                    isPrivate ? 0xff : 0, isPrivate ? 0x80 : 0);
 			}
 		}
@@ -819,7 +821,7 @@ void LobbyBox::ProcessNetEvents(int internet, int keep_connection, SetupBox* box
 	}
 	case LH_NETEVENT_TYPE_LOBBY_CONNECT_TO_MSERVE: {
 		event->VDecode(LH_NETEVENT_TYPE_LOBBY_CONNECT_TO_MSERVE, &channelName, &mserveUser, &mserveInfo, &mserveName,
-		               &mgj, &gameDataLength, &data);
+		               &isMgjConnection, &gameDataLength, &eventPayload);
 		channel = connection->FindChannel(event->GetChannelName());
 		switch (mserveInfo.type)
 		{
@@ -852,11 +854,12 @@ void LobbyBox::ProcessNetEvents(int internet, int keep_connection, SetupBox* box
 		break;
 	}
 	case LH_NETEVENT_TYPE_INTERNAL_LOBBY_NEW_LOCAL_LOBBY_LIST: {
-		LHLocalLobbyInfo* selected = NULL;
-		int               index = GameList->GetSelected();
-		if (index >= 0)
+		LHLocalLobbyInfo* selectedLocalLobby = NULL;
+		int               selectedIndex = GameList->GetSelected();
+		if (selectedIndex >= 0)
 		{
-			selected = index < GameList->NumItems ? (LHLocalLobbyInfo*)GameList->ItemData[index] : NULL;
+			selectedLocalLobby =
+				selectedIndex < GameList->NumItems ? (LHLocalLobbyInfo*)GameList->ItemData[selectedIndex] : NULL;
 		}
 		GameList->DeleteAll();
 		for (LHLocalLobbyInfo* lobby = LHLobby::GetNextLocalLobby(NULL); lobby != NULL;
@@ -870,7 +873,7 @@ void LobbyBox::ProcessNetEvents(int internet, int keep_connection, SetupBox* box
 			                               lobby->GameStarted ? HelpTextData::GetTextL(HELP_TEXT_MPFE_PLAYING) : L""),
 			                    0, 0, 0);
 			GameList->SetItemData(GameList->NumItems - 1, (uint32_t)lobby);
-			if (lobby == selected)
+			if (lobby == selectedLocalLobby)
 			{
 				GameList->SelectedIndex = GameList->NumItems - 1;
 			}
@@ -920,10 +923,10 @@ void LobbyBox::SelectLobby()
 	}
 	if (GameList->GetItemData(GameList->SelectedIndex) != NULL)
 	{
-		LHLocalLobbyInfo* lobby = (LHLocalLobbyInfo*)GameList->GetItemData(GameList->SelectedIndex);
+		LHLocalLobbyInfo* localLobby = (LHLocalLobbyInfo*)GameList->GetItemData(GameList->SelectedIndex);
 		PlayerList->DeleteAll();
 		bool first = true;
-		for (LHLinkedListIterator<LHPlayer*> it(lobby->Players); it.MoreToDo(); it++)
+		for (LHLinkedListIterator<LHPlayer*> it(localLobby->Players); it.MoreToDo(); it++)
 		{
 			PlayerList->AddString(it.Get()->GetName(), 0, 0, 0);
 			if (first)
