@@ -101,13 +101,13 @@ static bool BWCheckFeatureIsEnabled(FeatureTableEntry* entry)
 			{
 				if (keys[i] + productHash == featureHash)
 				{
-					delete keys;
+					delete[] (uint8_t*)keys;
 					return true;
 				}
 			}
 		}
 	}
-	delete keys;
+	delete[] (uint8_t*)keys;
 	return false;
 }
 
