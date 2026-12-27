@@ -360,7 +360,7 @@ public:
 	uint8_t  BodyFlags;
 	uint8_t  ci_field_0x1085[0x3];
 #endif
-	uint32_t                ActionForced;
+	bool32_t                ActionForced;
 	bool32_t                ReactionsEnabled;
 	bool32_t                LearningEnabled;
 	uint32_t                field_0x1068;
