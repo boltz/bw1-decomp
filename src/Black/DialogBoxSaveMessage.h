@@ -39,7 +39,7 @@ public:
 	// BW1W120 005159c0 BW1M119 012b9930
 	~DialogBoxSaveMessage();
 	// BW1W120 00515cb0 BW1M119 012b9290
-	static void __stdcall ControlCallback(int event, SetupBox* box, SetupControl* control, int x, int y);
+	static void __stdcall ControlCallback(int event, SetupBox* box, SetupControl* control, int character, int y);
 };
 
 static_assert(sizeof(DialogBoxSaveMessage) == 0x24, "DialogBoxSaveMessage size is incorrect");
