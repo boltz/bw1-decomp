@@ -10,7 +10,7 @@
 
 bool32_t Creature::ForceActivityAndDecideAction(CREATURE_DESIRES desire, CreatureBelief* activity_object)
 {
-	FinishActionUnsuccessfully(NULL, 1, 1);
+	FinishActionUnsuccessfully(NULL, true, true);
 	mind->desires.MakeDesireFullyDominant(desire, GetInfo());
 	CreaturePlan plan;
 	plan.CreatureDesire = desire;
