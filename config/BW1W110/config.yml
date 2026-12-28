@@ -203,18 +203,6 @@ block_relocations:
   - source: 0x00FB0338
   - source: 0x00FB06C0
 add_relocations:
-  - source: 0x008C1FF0
-    type: x86_abs32
-    target: '??_ECreed@@UAEPAXI@Z'
-  - source: 0x008D2EE4
-    type: x86_abs32
-    target: '??_EFieldCrop@@UAEPAXI@Z'
-  - source: 0x008D3744
-    type: x86_abs32
-    target: '??_EPoo@@UAEPAXI@Z'
-  - source: 0x00920598
-    type: x86_abs32
-    target: '??_EGMobileObjectInfo@@UAEPAXI@Z'
 # Game code calls strnicmp by its old name (OLDNAMES maps it onto _strnicmp): libcmt's strnicmp comes in
 # only through its own members, 209th of its first pass.
   - source: 0x004058FC
@@ -3632,9 +3620,21 @@ add_relocations:
     target: '_jinit_color_converter'
     addend: 0x19d
 # CImmMouse's local vtable: deleting destructor.
+  - source: 0x008C1FF0
+    type: x86_abs32
+    target: '??_ECreed@@UAEPAXI@Z'
+  - source: 0x008D2EE4
+    type: x86_abs32
+    target: '??_EFieldCrop@@UAEPAXI@Z'
+  - source: 0x008D3744
+    type: x86_abs32
+    target: '??_EPoo@@UAEPAXI@Z'
   - source: 0x0091AB38
     type: x86_abs32
     target: '??_ECImmMouse@@UAEPAXI@Z'
+  - source: 0x00920598
+    type: x86_abs32
+    target: '??_EGMobileObjectInfo@@UAEPAXI@Z'
 # WorshipSpellIcon vtable entries.
   - source: 0x0098D784
     type: x86_abs32
