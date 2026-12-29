@@ -12,7 +12,40 @@ permissions:
   packages: read
 
 jobs:
+  toolkit:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/checkout@v4
+      with:
+        repository: openblack/decomp-toolkit
+        ref: 1487589ac2699fb6d2940bd3f563a8c5b97d9947
+        path: toolkit
+        persist-credentials: false
+    - name: Build and test the pinned extractor
+      working-directory: toolkit
+      run: |
+        set -eu
+        echo '24bc9bb6aa7436ea5b3475519d4411473ef8379bf7c4e33a8243e6e8e2ab74a7  ../.github/pball-dtk.patch' | sha256sum -c -
+        git apply ../.github/pball-dtk.patch
+        sudo apt-get update
+        sudo apt-get install -y musl-tools
+        rustup target add x86_64-unknown-linux-musl
+        export CARGO_PROFILE_RELEASE_OPT_LEVEL=2
+        cargo build --locked --release --target x86_64-unknown-linux-musl
+        cargo test --locked --release --target x86_64-unknown-linux-musl
+        cd target/x86_64-unknown-linux-musl/release
+        sha256sum dtk > dtk.sha256
+    - uses: actions/upload-artifact@v4
+      with:
+        name: pball-dtk
+        path: |
+          toolkit/target/x86_64-unknown-linux-musl/release/dtk
+          toolkit/target/x86_64-unknown-linux-musl/release/dtk.sha256
   build:
+    needs: toolkit
     # This is a *private* build container.
     # See docs/github_actions.md for more information.
     if: >-
@@ -37,6 +70,18 @@ jobs:
       with:
         persist-credentials: false
 
+    - uses: actions/download-artifact@v4
+      with:
+        name: pball-dtk
+        path: ci-tools
+    - name: Verify the shared extractor
+      run: |
+        set -eu
+        cd ci-tools
+        sha256sum -c dtk.sha256
+        chmod +x dtk
+        ./dtk --version
+
     # Copy the original files to the workspace
     - name: Prepare
       run: cp -a /orig .
@@ -58,7 +103,7 @@ jobs:
     # verbatim.
     - name: Build
       run: |
-        python configure.py --version ${{ matrix.version }}
+        python configure.py --dtk "$PWD/ci-tools/dtk" --version ${{ matrix.version }}
         ninja all_source build/${{ matrix.version }}/ok
 
     # Merge queue entries skip the progress report: it dominates the run time,
