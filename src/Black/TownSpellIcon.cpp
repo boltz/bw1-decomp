@@ -83,7 +83,7 @@ char* TownSpellIcon::GetInfoText(char* buffer)
 
 uint32_t TownSpellIcon::SaveObject(LHOSFile& file, const MapCoords* coords)
 {
-	return 1;
+	return true;
 }
 
 TownCentreSpellIcon::TownCentreSpellIcon(const MapCoords& coords, const GSpellIconInfo* icon_info,
@@ -101,7 +101,7 @@ void TownCentreSpellIcon::SetToZero()
 {
 	for (int i = 0; i < POWER_UP_TYPE_LAST; i++)
 	{
-		PowerUpEnabled[i] = 0;
+		PowerUpEnabled[i] = false;
 	}
 }
 

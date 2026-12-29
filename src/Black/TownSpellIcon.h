@@ -80,7 +80,7 @@ class TownCentreSpellIcon : public TownSpellIcon
 {
 public:
 	LHPTR<TownCentre> Centre;
-	uint32_t          PowerUpEnabled[POWER_UP_TYPE_LAST];
+	bool32_t          PowerUpEnabled[POWER_UP_TYPE_LAST];
 
 	// Override methods
 
