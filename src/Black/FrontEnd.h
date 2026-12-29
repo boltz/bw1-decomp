@@ -66,7 +66,7 @@ enum MAIN_MENU_TAB
 };
 
 // BW1W120 0053b4a0 BW1M119 015ccb10
-char* WCHAR2CHAR(char16_t* text);
+char* WCHAR2CHAR(wchar_t* text);
 // BW1W120 00545500 BW1M119 null
 void DeleteDirectoryContents(char* path);
 // BW1W120 00545630 BW1M119 null

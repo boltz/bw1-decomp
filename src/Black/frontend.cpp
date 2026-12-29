@@ -176,7 +176,7 @@ SetupBox*                  ProfileEditor::ActivatedBox;
 PROFILE_EDITOR_MESSAGE_BOX ProfileEditor::MessageBoxState;
 bool                       ProfileEditor::RestartRequired;
 bool                       ProfileEditor::NewProfileShown;
-char16_t                   ProfileEditor::InUseProfile[0x20];
+wchar_t                    ProfileEditor::InUseProfile[0x20];
 int                        ProfileEditor::InUseProfileIndex = -1;
 int                        ProfileEditor::LastProfileIndex = -1;
 
@@ -247,7 +247,7 @@ StartGameBox*            StartGameBox::Instance;
 SkirmishGameBox*         SkirmishGameBox::Instance;
 HistoryBox*              HistoryBox::Instance;
 
-char* WCHAR2CHAR(char16_t* text)
+char* WCHAR2CHAR(wchar_t* text)
 {
 	// BW1W120 00cd06f8 BW1M119 01bb1514
 	static char buffer[FRONT_END_TEXT_BUFFER_SIZE];
@@ -419,7 +419,8 @@ void FrontEnd::Close()
 
 void Plasma::Init()
 {
-	PinTexture = LH3DTexture::Create(FRONT_END_PIN_TEXTURE, 0x41, NULL, NULL);
+	PinTexture =
+		LH3DTexture::Create(FRONT_END_PIN_TEXTURE, LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, NULL, NULL);
 	PinMaterial =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_NZ, PinTexture);
 	PinMaterial->Flags |= LH3DMaterial::FLAG_NEED_TILLING;
@@ -1059,7 +1060,7 @@ void ProfileEditor::UpdateEditableControls()
 void ProfileEditor::InitControls()
 {
 	RebuildList();
-	char16_t name[0x100];
+	wchar_t name[0x100];
 	PlayerProfile::GetCurrentProfile(name);
 	int index = PlayerProfile::GetProfileIdx(name);
 	ProfileList->SetSelected(index);
@@ -1177,7 +1178,7 @@ void __stdcall ProfileEditor::ControlCallback(int message, SetupBox* box, SetupC
 		SetupControl* tattoo = box->FindControl(PROFILE_EDITOR_CONTROL_ID_TATTOO);
 		wcscpy(tattoo->label, HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_EDITTATOO));
 		// BW1W120 00cd0b40 BW1M119 019c6790
-		static char16_t* tooltips[PROFILE_EDITOR_NUM_TOOLTIPS] = {
+		static wchar_t* tooltips[PROFILE_EDITOR_NUM_TOOLTIPS] = {
 			HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_TATOOBACK),      //
 			HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_TATOOHEAD),      //
 			HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_TATOOCHEST),     //
@@ -1213,7 +1214,7 @@ void __stdcall ProfileEditor::ControlCallback(int message, SetupBox* box, SetupC
 		}
 		else
 		{
-			char16_t current[0x400];
+			wchar_t current[0x400];
 			wcscpy(current, LHNetGetCurrentUsedProfile());
 			Instance->RebuildList();
 			if (Instance->ProfileList->NumItems == 1)
@@ -1348,7 +1349,7 @@ void __stdcall ProfileEditor::ControlCallback(int message, SetupBox* box, SetupC
 			else if (InUseProfileIndex != selectedIndex && !FrontEnd::ProfileEditorDialog->ProfileAdded)
 			{
 				Instance->UpdateCurrentProfile();
-				char16_t name[0x100];
+				wchar_t name[0x100];
 				PlayerProfile::GetProfileNameByIndex(Instance->ProfileList->SelectedIndex, name);
 				PlayerProfile::SetCurrentProfile(name);
 				char userPath[0x400];
@@ -1374,7 +1375,7 @@ void __stdcall ProfileEditor::ControlCallback(int message, SetupBox* box, SetupC
 			else
 			{
 				Instance->UpdateCurrentProfile();
-				char16_t name[0x100];
+				wchar_t name[0x100];
 				PlayerProfile::GetProfileNameByIndex(Instance->ProfileList->SelectedIndex, name);
 				PlayerProfile::SetCurrentProfile(name);
 				Instance->UpdateEditableControls();
@@ -1391,7 +1392,7 @@ void __stdcall ProfileEditor::ControlCallback(int message, SetupBox* box, SetupC
 		    Instance->ProfileList->NumItems > 0)
 		{
 			MessageBoxState = PROFILE_EDITOR_MESSAGE_BOX_DELETE;
-			char16_t text[0x400];
+			wchar_t text[0x400];
 			swprintf(text,
 			         HelpTextDataBase::HelpTextDatabase.GetHelpText(
 						 HELP_TEXT_ID(HELP_TEXT_DIALOG_AERYOUSUREDELETE, HELP_TEXT_CI_DELETE)),
@@ -1422,7 +1423,7 @@ void __stdcall ProfileEditor::ControlCallback(int message, SetupBox* box, SetupC
 				if (Instance->ProfileList->SelectedIndex >= 0)
 				{
 					Instance->UpdateCurrentProfile();
-					char16_t name[0x100];
+					wchar_t name[0x100];
 					PlayerProfile::GetProfileNameByIndex(Instance->ProfileList->SelectedIndex, name);
 					PlayerProfile::SetCurrentProfile(name);
 					Instance->UpdateEditableControls();
@@ -1450,7 +1451,7 @@ void __stdcall ProfileEditor::ControlCallback(int message, SetupBox* box, SetupC
 					PlayerProfile::DeleteProfile(PlayerProfile::Profile.CurrentProfile);
 					if (PlayerProfile::GetNumberOfProfiles() != 0)
 					{
-						char16_t name[0x100];
+						wchar_t name[0x100];
 						PlayerProfile::GetProfileNameByIndex(0, name);
 						InUseProfileIndex = PlayerProfile::GetProfileIdx(InUseProfile);
 						if (InUseProfileIndex == -1 && InUseProfileIndex < PlayerProfile::GetNumberOfProfiles())
@@ -1510,7 +1511,7 @@ void __stdcall ProfileEditor::ControlCallback(int message, SetupBox* box, SetupC
 				if (LastProfileIndex != -1)
 				{
 					Instance->UpdateCurrentProfile();
-					char16_t name[0x100];
+					wchar_t name[0x100];
 					PlayerProfile::GetProfileNameByIndex(LastProfileIndex, name);
 					Instance->ProfileList->SelectedIndex = InUseProfileIndex;
 					PlayerProfile::SetCurrentProfile(name);
@@ -1527,7 +1528,7 @@ void __stdcall ProfileEditor::ControlCallback(int message, SetupBox* box, SetupC
 				else
 				{
 					Instance->UpdateCurrentProfile();
-					char16_t name[0x100];
+					wchar_t name[0x100];
 					PlayerProfile::GetProfileNameByIndex(0, name);
 					PlayerProfile::SetCurrentProfile(name);
 					Instance->UpdateEditableControls();
@@ -1711,8 +1712,8 @@ static void MMOptionsButton(SetupBox* box, SetupControl* control);
 void MainMenu::Init(uint32_t background_style, uint32_t tall_background,
                     void(__stdcall* callback)(int, SetupBox*, SetupControl*, int, int))
 {
-	char16_t profileName[0x100];
-	char16_t currentProfile[0x100];
+	wchar_t profileName[0x100];
+	wchar_t currentProfile[0x100];
 
 	DialogBoxBase::Init(background_style, tall_background, callback);
 	Instance = this;
@@ -1752,7 +1753,7 @@ void MMQuitButton(SetupBox* box, SetupControl* control)
 
 void MainMenu::InitControls()
 {
-	char16_t currentProfile[0x100];
+	wchar_t currentProfile[0x100];
 
 	PlayerProfile::SetCurrentProfile(LHNetGetCurrentProfileNameFromRegistry());
 	PlayerProfile::GetCurrentProfile(currentProfile);
