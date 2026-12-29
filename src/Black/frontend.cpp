@@ -180,6 +180,19 @@ char16_t                   ProfileEditor::InUseProfile[0x20];
 int                        ProfileEditor::InUseProfileIndex = -1;
 int                        ProfileEditor::LastProfileIndex = -1;
 
+#define FRONT_END_PIN_TEXTURE           "data\\textures\\pin.raw"
+#define FRONT_END_REGISTRY_KEY          "Software\\Lionhead Studios Ltd\\Black & White"
+#define FRONT_END_ADDRESS_BOOK          "%s\\addressbook.lhe"
+#define TATTOO_COLOUR_FILE              "data\\tattoocols.raw"
+#define SKIRMISH_PLAYGROUND_DIRECTORY   ".\\scripts\\playgrounds\\"
+#define SKIRMISH_PLAYGROUND_DIRECTORY_W L".\\scripts\\playgrounds\\"
+#define SKIRMISH_PLAYGROUND_EXTENSION   ".txt"
+#define SKIRMISH_PLAYGROUND_EXTENSION_W L".txt"
+#ifdef VERSION_BW1WCI
+#define SKIRMISH_FALLBACK_DIRECTORY "..\\scripts\\playgrounds\\"
+#define SKIRMISH_TYKE_MIND          ".\\Scripts\\CreatureMind\\T%s"
+#endif
+
 #define FRONT_END_CURSOR_SIZE         32
 #define FRONT_END_CURSOR_FRAMES       8
 #define FRONT_END_CURSOR_GRID         8
@@ -406,7 +419,7 @@ void FrontEnd::Close()
 
 void Plasma::Init()
 {
-	PinTexture = LH3DTexture::Create("data\\textures\\pin.raw", 0x41, NULL, NULL);
+	PinTexture = LH3DTexture::Create(FRONT_END_PIN_TEXTURE, 0x41, NULL, NULL);
 	PinMaterial =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_NZ, PinTexture);
 	PinMaterial->Flags |= LH3DMaterial::FLAG_NEED_TILLING;
@@ -507,8 +520,7 @@ void FrontEnd::Run()
 		PlayerProfile profile;
 		size = FRONT_END_USER_NAME_LENGTH - 1;
 		LHRegistrySetCurrentKey(LH_REG_KEY_TYPE_USER);
-		if (RegistryRetrieveString("Software\\Lionhead Studios Ltd\\Black & White", "FirstPlayerName", userName,
-		                           &size) != LH_OK)
+		if (RegistryRetrieveString(FRONT_END_REGISTRY_KEY, "FirstPlayerName", userName, &size) != LH_OK)
 		{
 			size = FRONT_END_USER_NAME_LENGTH - 1;
 			GetUserNameA(userName, &size);
@@ -726,7 +738,7 @@ void __stdcall NewProfileBox::ControlCallback(int message, SetupBox* box, SetupC
 				GGame::g_game->path_creator.GetCurrentUserPath(userPath);
 				if (GGame::Mail != NULL)
 				{
-					if (!GGame::Mail->ReloadSystem(LHSPrintf("%s\\addressbook.lhe", userPath)))
+					if (!GGame::Mail->ReloadSystem(LHSPrintf(FRONT_END_ADDRESS_BOOK, userPath)))
 					{
 						GGame::Mail->SetSystemState(false);
 					}
@@ -737,7 +749,7 @@ void __stdcall NewProfileBox::ControlCallback(int message, SetupBox* box, SetupC
 				}
 				else
 				{
-					GGame::Mail = LHLoadInGameEmailSystem(LHSPrintf("%s\\addressbook.lhe", userPath));
+					GGame::Mail = LHLoadInGameEmailSystem(LHSPrintf(FRONT_END_ADDRESS_BOOK, userPath));
 				}
 			}
 			else
@@ -1343,7 +1355,7 @@ void __stdcall ProfileEditor::ControlCallback(int message, SetupBox* box, SetupC
 				GGame::g_game->path_creator.GetCurrentUserPath(userPath);
 				if (GGame::Mail != NULL)
 				{
-					if (!GGame::Mail->ReloadSystem(LHSPrintf("%s\\addressbook.lhe", userPath)))
+					if (!GGame::Mail->ReloadSystem(LHSPrintf(FRONT_END_ADDRESS_BOOK, userPath)))
 					{
 						GGame::Mail->SetSystemState(false);
 					}
@@ -1354,7 +1366,7 @@ void __stdcall ProfileEditor::ControlCallback(int message, SetupBox* box, SetupC
 				}
 				else
 				{
-					GGame::Mail = LHLoadInGameEmailSystem(LHSPrintf("%s\\addressbook.lhe", userPath));
+					GGame::Mail = LHLoadInGameEmailSystem(LHSPrintf(FRONT_END_ADDRESS_BOOK, userPath));
 				}
 				Instance->UpdateEditableControls();
 				MakeRestartBox();
@@ -1591,7 +1603,7 @@ void AddOptionsTabs(int selected)
 	float x = (float)(400 - width / 2);
 	for (int i = 0; i < numTabs; i++)
 	{
-		char16_t* label;
+		wchar_t* label;
 		switch (i)
 		{
 		case OPTIONS_TAB_MAIN_MENU:
@@ -1656,7 +1668,7 @@ void AddMainMenuTabs(int selected)
 	float x = (float)(400 - width / 2);
 	for (int i = 0; i < MAIN_MENU_TAB_COUNT; i++)
 	{
-		char16_t* label;
+		wchar_t* label;
 		switch (i)
 		{
 		case MAIN_MENU_TAB_MAIN_MENU:
@@ -2616,7 +2628,7 @@ void TattooEditor::Init(uint32_t background_style, uint32_t tall_background,
 	}
 	RotateButton = NEW(2689) SetupBigButton(TATTOO_EDITOR_CONTROL_ID_ROTATE, 352, 450, L" ", 96,
 	                                        SETUP_TEXT_POSITION_RIGHT, BBSTYLE_ROTATION);
-	LHLoadData("data\\tattoocols.raw", ColourData, TATTOO_EDITOR_COLOUR_DATA_SIZE, NULL);
+	LHLoadData(TATTOO_COLOUR_FILE, ColourData, TATTOO_EDITOR_COLOUR_DATA_SIZE, NULL);
 	ColourPicker->SliderPosition = 0.5f;
 	BrightnessPicker->SliderPosition = 0.5f;
 	C3D = NULL;
@@ -3336,7 +3348,7 @@ void SkipBox::Init(uint32_t background_style, uint32_t tall_background,
 	Selected = 0;
 	for (int i = 0; i < SKIP_BOX_NUM_OPTIONS; i++)
 	{
-		const char16_t* label = L"";
+		const wchar_t* label = L"";
 		switch (i)
 		{
 		case 0:
@@ -3425,11 +3437,6 @@ void __stdcall SkipBox::ControlCallback(int message, SetupBox* box, SetupControl
 #define START_GAME_BOX_COLOUR    0xe0e0e0
 #define SKIRMISH_GAME_BOX_COLOUR 0xe0e0e0
 
-#define SKIRMISH_PLAYGROUND_DIRECTORY   ".\\scripts\\playgrounds\\"
-#define SKIRMISH_PLAYGROUND_DIRECTORY_W L".\\scripts\\playgrounds\\"
-#define SKIRMISH_PLAYGROUND_EXTENSION   ".txt"
-#define SKIRMISH_PLAYGROUND_EXTENSION_W L".txt"
-
 void StartGameBox::Init(uint32_t background_style, uint32_t tall_background,
                         void(__stdcall* callback)(int, SetupBox*, SetupControl*, int, int))
 {
@@ -3498,10 +3505,14 @@ void SkirmishGameBox::Init(uint32_t background_style, uint32_t tall_background,
 	StartButton = NEW(3599) SetupBigButton(SKIRMISH_GAME_BOX_CONTROL_ID_START, 730, 530, L"", 40,
 	                                       SETUP_TEXT_POSITION_LEFT, BBSTYLE_RIGHT_ARROW);
 	List = NEW(3600) SetupList(SKIRMISH_GAME_BOX_CONTROL_ID_LIST, 100, 110, 600, 380);
+#ifdef VERSION_BW1WCI
+	TykeCheckBox = NEW(3601) SetupCheckBox(SKIRMISH_GAME_BOX_CONTROL_ID_TYKE, 380, 500, false, BBSTYLE_CHECK_BOX_ON,
+	                                       HelpTextDataBase::PatchTextDatabase.GetHelpText(HELP_TEXT_PATCH_11), 40);
+#endif
 	List->DrawHighlightBox = true;
 }
 
-void SkirmishGameBox::Open(char16_t* title)
+void SkirmishGameBox::Open(wchar_t* title)
 {
 	DialogBoxBase::HideAll();
 	wcscpy(Text->label, title);
@@ -3510,7 +3521,7 @@ void SkirmishGameBox::Open(char16_t* title)
 	Show();
 }
 
-void SkirmishGameBox::AddLine(char16_t* name, char16_t* path)
+void SkirmishGameBox::AddLine(wchar_t* name, wchar_t* path)
 {
 	List->AddString(name, 0, 0, 0);
 	Paths.push_back(path);
@@ -3522,7 +3533,7 @@ void SkirmishGameBox::Destroy()
 	Instance = NULL;
 }
 
-static char16_t* GetPlaygroundName(char* file_name)
+static wchar_t* GetPlaygroundName(char* file_name)
 {
 	int length = strlen(file_name);
 	int extensionLength = sizeof(SKIRMISH_PLAYGROUND_EXTENSION) - 1;
@@ -3543,11 +3554,20 @@ void SkirmishGameBox::InitControls()
 	HANDLE           find = FindFirstFileA(SKIRMISH_PLAYGROUND_DIRECTORY "*" SKIRMISH_PLAYGROUND_EXTENSION, &findData);
 	List->DeleteAll();
 	Paths.clear();
+#ifdef VERSION_BW1WCI
+	if (find == INVALID_HANDLE_VALUE)
+	{
+		find = FindFirstFileA(SKIRMISH_FALLBACK_DIRECTORY "*" SKIRMISH_PLAYGROUND_EXTENSION, &findData);
+	}
+	char tykePath[128];
+	strcpy(tykePath, LHSPrintf(SKIRMISH_TYKE_MIND, LHLobby::UserFile));
+	TykeCheckBox->Hide(LHOSFile::Exists(tykePath) != LH_FILE_RESULT_OK);
+#endif
 	if (find != INVALID_HANDLE_VALUE)
 	{
 		do
 		{
-			char16_t* name = GetPlaygroundName(findData.cFileName);
+			wchar_t* name = GetPlaygroundName(findData.cFileName);
 			if (_stricmp("TwoGods", findData.cFileName) == 0)
 			{
 				name = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_LAST_LINES_01);
@@ -3569,7 +3589,7 @@ void SkirmishGameBox::InitControls()
 
 void __stdcall SkirmishGameBox::Callback(int message, SetupBox* box, SetupControl* control, int data1, int data2)
 {
-	char16_t name[_MAX_PATH];
+	wchar_t name[_MAX_PATH];
 	switch (message)
 	{
 	case SETUP_MESSAGE_UPDATE:
