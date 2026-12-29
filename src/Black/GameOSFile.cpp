@@ -428,7 +428,7 @@ bool32_t GameOSFile::SaveAllGame(char* filename)
 	}
 	else
 	{
-		DoSaveProblemRequestor(HelpTextDataBase::HelpTextDatabase.GetHelpText(0xd9c));
+		DoSaveProblemRequestor(HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ERRORHASOCCURED));
 	}
 	Saving = false;
 	GameSavingBox(true);
