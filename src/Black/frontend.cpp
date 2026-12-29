@@ -1667,7 +1667,7 @@ void AddMainMenuTabs(int selected)
 			break;
 #if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 		case MAIN_MENU_TAB_CONDITIONS:
-			label = HelpTextDataBase::MultiplayerTextDatabase.GetHelpText(19);
+			label = HelpTextDataBase::MultiplayerTextDatabase.GetHelpText(HELP_TEXT_MULTIPLAYER_MAIN_TAB);
 			break;
 #endif
 		default:
