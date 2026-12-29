@@ -3429,9 +3429,6 @@ void __stdcall SkipBox::ControlCallback(int message, SetupBox* box, SetupControl
 #define SKIRMISH_PLAYGROUND_DIRECTORY_W L".\\scripts\\playgrounds\\"
 #define SKIRMISH_PLAYGROUND_EXTENSION   ".txt"
 #define SKIRMISH_PLAYGROUND_EXTENSION_W L".txt"
-#define SKIRMISH_HELP_TEXT_TWO_GODS     6966
-#define SKIRMISH_HELP_TEXT_THREE_GODS   6967
-#define SKIRMISH_HELP_TEXT_FOUR_GODS    6968
 
 void StartGameBox::Init(uint32_t background_style, uint32_t tall_background,
                         void(__stdcall* callback)(int, SetupBox*, SetupControl*, int, int))
@@ -3553,15 +3550,15 @@ void SkirmishGameBox::InitControls()
 			char16_t* name = GetPlaygroundName(findData.cFileName);
 			if (_stricmp("TwoGods", findData.cFileName) == 0)
 			{
-				name = HelpTextDataBase::HelpTextDatabase.GetHelpText(SKIRMISH_HELP_TEXT_TWO_GODS);
+				name = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_LAST_LINES_01);
 			}
 			else if (_stricmp("ThreeGods", findData.cFileName) == 0)
 			{
-				name = HelpTextDataBase::HelpTextDatabase.GetHelpText(SKIRMISH_HELP_TEXT_THREE_GODS);
+				name = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_LAST_LINES_02);
 			}
 			else if (_stricmp("FourGods", findData.cFileName) == 0)
 			{
-				name = HelpTextDataBase::HelpTextDatabase.GetHelpText(SKIRMISH_HELP_TEXT_FOUR_GODS);
+				name = HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_LAST_LINES_03);
 			}
 			AddLine(name, CHAR2WCHAR(findData.cFileName));
 		} while (FindNextFileA(find, &findData));
