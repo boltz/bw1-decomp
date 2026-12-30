@@ -72,11 +72,8 @@ struct PSysProcessInfo;
 
 #define TEMPORARY_FILE_EXTENSION ".tmp"
 
-enum
-{
-	GAME_OS_FILE_MAX_LOAD_ATTEMPTS = 2,
-	GAME_OS_FILE_UNREAD_LOAD_ATTEMPTS = 1000,
-};
+#define GAME_OS_FILE_MAX_LOAD_ATTEMPTS    2
+#define GAME_OS_FILE_UNREAD_LOAD_ATTEMPTS 1000
 
 enum GAME_OS_FILE_CREATURE_FLAG
 {
@@ -89,9 +86,8 @@ class GameOSFile : public LHReleasedOSFile
 {
 public:
 	bool32_t                    MapFile;
-	char                        Filename[0x100]; /* 0x110 */
-	uint32_t                    field_0x210;
-	uint32_t                    Checksum; /* 0x214 */
+	char                        Filename[0x104]; /* 0x110 */
+	uint32_t                    Checksum;        /* 0x214 */
 	bool32_t                    Reading;
 	uint32_t                    field_0x21c;
 	LHLinkedList<GSaveLoadPtr*> SaveLoadPtrList; /* 0x220 */
