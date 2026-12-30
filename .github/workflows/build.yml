@@ -7,11 +7,22 @@ on:
   pull_request:
   merge_group:
 
+permissions:
+  contents: read
+  packages: read
+
 jobs:
   build:
     # This is a *private* build container.
     # See docs/github_actions.md for more information.
-    container: ghcr.io/openblack/bw1-build:main
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    container:
+      image: ${{ vars.BW1_BUILD_IMAGE }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
 
     runs-on: ubuntu-latest
     strategy:
@@ -23,22 +34,23 @@ jobs:
     # Checkout the repository
     - name: Checkout
       uses: actions/checkout@v4
+      with:
+        persist-credentials: false
 
     # Copy the original files to the workspace
     - name: Prepare
       run: cp -a /orig .
 
-    # Caching doesn't save much time and breaks some changesets such as inline header definitions
-    # # Restore cached files
-    # - name: Cache build
-    #   uses: actions/cache@v4
-    #   with:
-    #     path: |
-    #       build
-    #       .ninja_deps
-    #       .ninja_log
-    #     key: ${{ runner.os }}-${{ matrix.version }}-${{ github.sha }}
-    #     restore-keys: ${{ runner.os }}-${{ matrix.version }}-
+    - name: Verify VC6 libraries from the private image
+      run: |
+        set -eu
+        cd orig/libs/msvc6.5
+        echo '9bfe3af117de0d676f74448666b3b906cafaba15f21dbc04b88a359426a111e0  libc.lib' | sha256sum -c -
+        echo '348a220e94f90bd9f530514ae59ff9b044b76e2056f52b45df406c12d2156afb  OLDNAMES.LIB' | sha256sum -c -
+        echo '5f928a2b38f02e01e3011469efe4a98badcab80c  libc.lib' | sha1sum -c -
+        echo 'c1aa3076ed46f9a3750f8374d75ac059ee5188da  OLDNAMES.LIB' | sha1sum -c -
+        test "$(wc -c < libc.lib)" -eq 886594
+        test "$(wc -c < OLDNAMES.LIB)" -eq 65372
 
     # Build the project, link and verify the artifact hashes against
     # config/<version>/build.sha1. Static libs ship in the build container
