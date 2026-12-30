@@ -225,6 +225,8 @@
 #define ORIGINAL_LINE(line) ((line) + ((line) < 666 ? 4 : 6))
 #endif
 
+#define AUTO_SAVE_FILENAME "20.sav"
+
 #define LOAD_SAVE_BOX_HALF_HEIGHT   30
 #define LOAD_SAVE_BOX_SHADOW_HEIGHT 15
 #define LOAD_SAVE_BOX_EDGE_FRACTION 0.4f
@@ -234,7 +236,7 @@ void OldTypeWarning(const char* message);
 
 char*    GameOSFile::RevisionPrefix = "$Revisio";
 char*    GameOSFile::RevisionSuffix = "n: 183 $";
-char*    GameOSFile::AutoSaveFilename = "20.sav";
+char*    GameOSFile::AutoSaveFilename = AUTO_SAVE_FILENAME;
 uint32_t GameOSFile::AutoSaveInterval = 6000;
 uint32_t GameOSFile::LastAutoSaveTurn;
 uint32_t GameOSFile::SaveCount;
@@ -259,7 +261,7 @@ void GameSavingBox(bool finished);
 // BW1W120 005fa000 BW1M119 0110bf80
 void InputReset();
 // BW1W120 0054ca90 BW1M119 014367c0
-void DoSaveProblemRequestor(char16_t* message);
+void DoSaveProblemRequestor(wchar_t* message);
 // BW1W120 005580f0 BW1M119 01312550
 void ResetCameraIfNecessary();
 
@@ -428,7 +430,7 @@ bool32_t GameOSFile::SaveAllGame(char* filename)
 	}
 	else
 	{
-		DoSaveProblemRequestor(HelpTextDataBase::HelpTextDatabase.GetHelpText(0xd9c));
+		DoSaveProblemRequestor(HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_ERRORHASOCCURED));
 	}
 	Saving = false;
 	GameSavingBox(true);
@@ -515,17 +517,17 @@ bool32_t GameOSFile::LoadAllGame(char* filename)
 		}
 	}
 
-	GGame::g_game->script->Reset(1);
+	GGame::g_game->script->Reset(true);
 	GGame::g_game->ClearMap();
 	GPlayer* player = NULL;
 	while ((player = GGame::g_game->GetNextPlayerAndNeutral(player)) != NULL)
 	{
 		if (player->ComputerPlayer)
 		{
-			((Base*)player->ComputerPlayer)->ToBeDeleted(0);
+			((Base*)player->ComputerPlayer)->ToBeDeleted(false);
 			player->ComputerPlayer = 0;
 		}
-		GameThing::ProcessDeadList(1);
+		GameThing::ProcessDeadList(true);
 	}
 	GGame::g_game->landscape.Open(landscape);
 	GameThing* game = NULL;
@@ -1519,7 +1521,7 @@ void GameOSFile::WritePtr(GameThing* ptr)
 			if (!dynamic_cast<GameThing*>(ptr))
 			{
 				OldTypeWarning("Jeremy: failed miserably save has - tell me.");
-				WriteEnabled = 0;
+				WriteEnabled = false;
 				return;
 			}
 		}
@@ -1533,9 +1535,10 @@ void GameOSFile::WritePtr(GameThing* ptr)
 			LHLinkedNode<GSaveLoadPtr*>* node = SaveLoadPtrList.GetStart();
 			while (node)
 			{
-				if ((GameThing*)node->payload->ptr == ptr)
+				if (node->payload->ptr == ptr)
 				{
-					goto found;
+					WriteIt(index);
+					return;
 				}
 				node = node->next.Get();
 				--index;
@@ -1543,9 +1546,6 @@ void GameOSFile::WritePtr(GameThing* ptr)
 			SaveLoadPtrList.Add(NEW(1654) GSaveLoadPtr(ptr));
 			WriteIt(SaveLoadPtrList.count);
 			ptr->Save(*this);
-			return;
-		found:
-			WriteIt(index);
 			return;
 		}
 		switch (ptr->GetSaveType())
@@ -1615,7 +1615,7 @@ void GameOSFile::ReadPtr(GameThing** ptr)
 
 GSaveLoadPtr::GSaveLoadPtr(void* ptr)
 {
-	this->ptr = (uintptr_t)ptr;
+	this->ptr = ptr;
 }
 
 void GameOSFile::WritePtrArray(GameThing** ptr, uint32_t count)
@@ -1990,11 +1990,14 @@ bool32_t GameOSFile::AutoLoad()
 
 bool32_t GameOSFile::AutoSave(bool32_t force)
 {
-	if ((!GGame::g_game->help_system->WideScreen || !GGame::g_game->help_system->WideScreenControl) &&
-	    !GGame::g_game->IsMultiplayerGame() && GGame::g_game->LandNumber != GAME_LAND_NUMBER_PLAYGROUND &&
-	    ((GGame::g_game->data.GameTurn - LastAutoSaveTurn > AutoSaveInterval &&
-	      !(GGame::g_game->GameFlags & GAME_FLAG_PAUSED)) ||
-	     force))
+	if ((GGame::g_game->help_system->WideScreen && GGame::g_game->help_system->WideScreenControl) ||
+	    GGame::g_game->IsMultiplayerGame() || GGame::g_game->LandNumber == GAME_LAND_NUMBER_PLAYGROUND)
+	{
+		return false;
+	}
+	if ((GGame::g_game->data.GameTurn - LastAutoSaveTurn > AutoSaveInterval &&
+	     !(GGame::g_game->GameFlags & GAME_FLAG_PAUSED)) ||
+	    force)
 	{
 		LastAutoSaveTurn = GGame::g_game->data.GameTurn;
 		GGame::g_game->AutoSaved = true;
